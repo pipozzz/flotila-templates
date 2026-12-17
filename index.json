@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "templates": [
+    {
+      "name": "ghost",
+      "version": "1.0.0",
+      "title": "Ghost",
+      "description": "Publishing platform (blog, newsletter) with a MySQL database backed up daily.",
+      "path": "templates/ghost/template.yaml",
+      "sha256": "910ba138de10f60933fabc25884b5503016a7bcbcad338f1af20020c57c92602"
+    },
+    {
+      "name": "n8n",
+      "version": "1.0.0",
+      "title": "n8n",
+      "description": "Workflow automation with a PostgreSQL database backed up daily.",
+      "path": "templates/n8n/template.yaml",
+      "sha256": "00e844aec69aabb4af59161fc25af9bcb96dc1aa565951f8aab4c27f5ee1f172"
+    },
+    {
+      "name": "plausible",
+      "version": "1.0.0",
+      "title": "Plausible Analytics",
+      "description": "Privacy-friendly web analytics (Community Edition) with PostgreSQL for accounts, backed up daily, and ClickHouse for the events.",
+      "path": "templates/plausible/template.yaml",
+      "sha256": "7223b818292dd1a3c5ebea3bce011004ff0039c50d5e4dc00d514488a57131dc"
+    },
+    {
+      "name": "umami",
+      "version": "1.0.0",
+      "title": "Umami",
+      "description": "Privacy-friendly web analytics with a PostgreSQL database backed up daily.",
+      "path": "templates/umami/template.yaml",
+      "sha256": "466f0fa796456fefe166300261c7fbec07f3bc820bd25d3602afd5af9e289647"
+    },
+    {
+      "name": "uptime-kuma",
+      "version": "1.0.0",
+      "title": "Uptime Kuma",
+      "description": "Uptime monitoring and status pages; data on a volume.",
+      "path": "templates/uptime-kuma/template.yaml",
+      "sha256": "93ac8c7980db1eb567de98bcdb78b2fe829897c57e539cf6eb908003a00b6576"
+    },
+    {
+      "name": "wordpress",
+      "version": "1.0.0",
+      "title": "WordPress",
+      "description": "WordPress with a MySQL database backed up daily.",
+      "path": "templates/wordpress/template.yaml",
+      "sha256": "71ec230dc280e18a8a6252c217bf13237d8bc5c56e3789ea869fc82e5610712d"
+    }
+  ]
+}

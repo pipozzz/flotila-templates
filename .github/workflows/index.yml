@@ -1,0 +1,63 @@
+# Checks every template and keeps index.json (and its signature) in step
+# with the templates/ directory.
+#   pull requests: build the index (no key) and fail on any invalid template
+#   main: rebuild, sign with the INDEX_SIGNING_KEY secret, commit if changed
+name: index
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: index-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: registry
+      # The flotila CLI builds the index with the same checks the server
+      # runs. FLOTILA_REF (repository variable) picks its branch or tag.
+      - uses: actions/checkout@v4
+        with:
+          repository: pipozzz/flotila
+          ref: ${{ vars.FLOTILA_REF || 'main' }}
+          path: flotila
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: flotila/go.mod
+          cache-dependency-path: flotila/go.sum
+      - name: Build flotila
+        run: cd flotila && go build -o "$RUNNER_TEMP/flotila" ./cmd/flotila
+      - name: Check templates and build the index
+        if: github.event_name == 'pull_request'
+        run: |
+          cp registry/index.json "$RUNNER_TEMP/index.old.json"
+          "$RUNNER_TEMP/flotila" templates index -dir registry
+          if ! diff -q "$RUNNER_TEMP/index.old.json" registry/index.json >/dev/null; then
+            echo "::notice::index.json changes on merge (main rebuilds and signs it)"
+            git -C registry diff --stat
+          fi
+      - name: Rebuild, sign and commit the index
+        if: github.event_name != 'pull_request'
+        env:
+          INDEX_SIGNING_KEY: ${{ secrets.INDEX_SIGNING_KEY }}
+        run: |
+          key="$RUNNER_TEMP/index.key"
+          printf '%s\n' "$INDEX_SIGNING_KEY" > "$key"
+          "$RUNNER_TEMP/flotila" templates index -dir registry -key "$key"
+          rm -f "$key"
+          cd registry
+          if git diff --quiet -- index.json index.json.sig; then
+            echo "index.json is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json index.json.sig
+          git commit -m "Update index.json"
+          git push
