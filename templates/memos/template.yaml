@@ -1,0 +1,19 @@
+name: memos
+title: Memos
+version: "1.0.0"
+description: Lightweight note-taking with Markdown, tags and sharing; data on a volume.
+notes: "Open https://${domain} and register: the first account becomes the host (admin)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. memos.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the neosmemo/memos image", default: stable}
+apps:
+  "${name}":
+    image: "neosmemo/memos:${version}"
+    labels: {template: memos}
+    services:
+      - name: web
+        port: 5230
+        domains: ["${domain}"]
+        health_path: /healthz
+        memory_mb: 128
+        volumes: [{name: data, path: /var/opt/memos}]

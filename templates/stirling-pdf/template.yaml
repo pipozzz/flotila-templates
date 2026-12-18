@@ -1,0 +1,20 @@
+name: stirling-pdf
+title: Stirling-PDF
+version: "1.0.0"
+description: PDF toolbox in the browser (merge, split, convert, OCR, sign); stateless.
+notes: "Open https://${domain}. Anyone who can reach it can use it: add basic auth or allowed IPs on the service if it should stay private."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pdf.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the stirlingtools/stirling-pdf image", default: latest}
+apps:
+  "${name}":
+    image: "stirlingtools/stirling-pdf:${version}"
+    labels: {template: stirling-pdf}
+    env:
+      SYSTEM_ENABLEANALYTICS: "false"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /api/v1/info/status
+        memory_mb: 1024

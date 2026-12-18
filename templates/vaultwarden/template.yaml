@@ -1,0 +1,31 @@
+name: vaultwarden
+title: Vaultwarden
+version: "1.0.0"
+description: Password manager compatible with the Bitwarden apps, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} to create your account, then set signups to false (SIGNUPS_ALLOWED) if nobody else should register. With an admin token, https://${domain}/admin opens the admin page."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. vault.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the vaultwarden/server image", default: latest}
+  - {name: signups, title: Signups allowed, description: "true or false", default: "true"}
+  - {name: admin_token, title: Admin token, description: "Opens the admin page /admin; empty keeps it off"}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "vaultwarden/server:${version}"
+    labels: {template: vaultwarden}
+    env:
+      DOMAIN: "https://${domain}"
+      SIGNUPS_ALLOWED: "${signups}"
+      ADMIN_TOKEN: "${admin_token}"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /alive
+        memory_mb: 256
+        volumes: [{name: data, path: /data}]

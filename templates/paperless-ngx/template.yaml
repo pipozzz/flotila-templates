@@ -1,0 +1,53 @@
+name: paperless-ngx
+title: Paperless-ngx
+version: "1.0.0"
+description: Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Documents live on the media volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. docs.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/paperless-ngx/paperless-ngx image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: ocr_language, title: OCR language, description: "Tesseract code(s), e.g. eng or deu+eng", default: eng}
+  - {name: timezone, title: Time zone, default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/paperless-ngx/paperless-ngx:${version}"
+    labels: {template: paperless-ngx}
+    env:
+      PAPERLESS_URL: "https://${domain}"
+      # Health checks come with the node address as Host; the edge only
+      # forwards the domain, and CSRF still trusts PAPERLESS_URL only.
+      PAPERLESS_ALLOWED_HOSTS: "*"
+      PAPERLESS_SECRET_KEY: "${secret_key}"
+      PAPERLESS_ADMIN_USER: "${admin_user}"
+      PAPERLESS_ADMIN_PASSWORD: "${admin_password}"
+      PAPERLESS_OCR_LANGUAGE: "${ocr_language}"
+      PAPERLESS_TIME_ZONE: "${timezone}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: PAPERLESS_DBHOST
+          port: PAPERLESS_DBPORT
+          user: PAPERLESS_DBUSER
+          password: PAPERLESS_DBPASS
+          database: PAPERLESS_DBNAME
+      - db: "${name}-redis"
+        env: PAPERLESS_REDIS
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        health_path: /accounts/login/
+        memory_mb: 2048
+        volumes:
+          - {name: data, path: /usr/src/paperless/data}
+          - {name: media, path: /usr/src/paperless/media}
+          - {name: consume, path: /usr/src/paperless/consume}

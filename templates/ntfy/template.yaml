@@ -1,0 +1,28 @@
+name: ntfy
+title: ntfy
+version: "1.0.0"
+description: Push notifications to phones and desktops over plain HTTP; message cache and users on a volume.
+notes: "Publish with curl -d hi https://${domain}/mytopic and subscribe in the ntfy app with https://${domain} as the server. Anyone may publish until you add users (ntfy user add, through flotila exec)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. ntfy.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the binwiederhier/ntfy image", default: latest}
+  - {name: default_access, title: Default access, description: "read-write, read-only, write-only or deny-all", default: read-write}
+apps:
+  "${name}":
+    image: "binwiederhier/ntfy:${version}"
+    labels: {template: ntfy}
+    env:
+      NTFY_BASE_URL: "https://${domain}"
+      NTFY_BEHIND_PROXY: "true"
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: "${default_access}"
+      NTFY_ATTACHMENT_CACHE_DIR: /var/lib/ntfy/attachments
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        command: ["serve"]
+        health_path: /v1/health
+        memory_mb: 128
+        volumes: [{name: data, path: /var/lib/ntfy}]

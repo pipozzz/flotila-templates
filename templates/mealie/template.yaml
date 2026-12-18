@@ -1,0 +1,36 @@
+name: mealie
+title: Mealie
+version: "1.0.0"
+description: Recipe manager and meal planner with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in as changeme@example.com / MyPassword, then change the email and password."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. recipes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/mealie-recipes/mealie image", default: latest}
+  - {name: signup, title: Signup allowed, description: "true or false", default: "false"}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/mealie-recipes/mealie:${version}"
+    labels: {template: mealie}
+    env:
+      BASE_URL: "https://${domain}"
+      ALLOW_SIGNUP: "${signup}"
+      DB_ENGINE: postgres
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: POSTGRES_SERVER
+          port: POSTGRES_PORT
+          user: POSTGRES_USER
+          password: POSTGRES_PASSWORD
+          database: POSTGRES_DB
+    services:
+      - name: web
+        port: 9000
+        domains: ["${domain}"]
+        health_path: /api/app/about
+        memory_mb: 512
+        volumes: [{name: data, path: /app/data}]

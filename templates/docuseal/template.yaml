@@ -1,0 +1,30 @@
+name: docuseal
+title: DocuSeal
+version: "1.0.0"
+description: Document signing (a DocuSign alternative) with a PostgreSQL database backed up daily; documents on a volume.
+notes: "Open https://${domain} to create the admin account. Sending signature requests by email needs SMTP settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sign.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the docuseal/docuseal image", default: latest}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "docuseal/docuseal:${version}"
+    labels: {template: docuseal}
+    env:
+      HOST: "${domain}"
+      FORCE_SSL: "true"
+      SECRET_KEY_BASE: "${secret_key_base}"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /up
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

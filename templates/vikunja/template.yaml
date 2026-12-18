@@ -1,0 +1,36 @@
+name: vikunja
+title: Vikunja
+version: "1.0.0"
+description: To-do lists, kanban boards and projects, with a PostgreSQL database backed up daily; attachments on a volume.
+notes: "Open https://${domain} and register the first account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tasks.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the vikunja/vikunja image", default: latest}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "vikunja/vikunja:${version}"
+    labels: {template: vikunja}
+    env:
+      VIKUNJA_SERVICE_PUBLICURL: "https://${domain}/"
+      VIKUNJA_SERVICE_JWTSECRET: "${jwt_secret}"
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_SSLMODE: disable
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: VIKUNJA_DATABASE_HOST
+          user: VIKUNJA_DATABASE_USER
+          password: VIKUNJA_DATABASE_PASSWORD
+          database: VIKUNJA_DATABASE_DATABASE
+    services:
+      - name: web
+        port: 3456
+        domains: ["${domain}"]
+        health_path: /api/v1/info
+        memory_mb: 256
+        volumes: [{name: files, path: /app/vikunja/files, uid: 1000}]

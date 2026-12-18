@@ -1,0 +1,24 @@
+name: jellyfin
+title: Jellyfin
+version: "1.0.0"
+description: Media server for films, series and music; configuration, cache and media on volumes.
+notes: "Open https://${domain} to run the setup wizard. Media goes into the media volume (/media); there is no hardware transcoding."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. media.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the jellyfin/jellyfin image", default: latest}
+apps:
+  "${name}":
+    image: "jellyfin/jellyfin:${version}"
+    labels: {template: jellyfin}
+    env:
+      JELLYFIN_PublishedServerUrl: "https://${domain}"
+    services:
+      - name: web
+        port: 8096
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 1024
+        volumes:
+          - {name: config, path: /config}
+          - {name: cache, path: /cache}
+          - {name: media, path: /media}

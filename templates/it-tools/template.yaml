@@ -1,0 +1,18 @@
+name: it-tools
+title: IT Tools
+version: "1.0.0"
+description: Handy tools for developers in the browser (encoders, generators, converters); static, stateless.
+notes: "Open https://${domain}."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tools.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the corentinth/it-tools image", default: latest}
+apps:
+  "${name}":
+    image: "corentinth/it-tools:${version}"
+    labels: {template: it-tools}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

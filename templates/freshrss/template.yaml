@@ -1,0 +1,25 @@
+name: freshrss
+title: FreshRSS
+version: "1.0.0"
+description: RSS and Atom feed reader with a web UI and Fever/Google Reader APIs for mobile apps; data on a volume.
+notes: "Open https://${domain} to run the installer (choose SQLite) and create the admin account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. rss.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the freshrss/freshrss image", default: latest}
+  - {name: timezone, title: Time zone, default: UTC}
+apps:
+  "${name}":
+    image: "freshrss/freshrss:${version}"
+    labels: {template: freshrss}
+    env:
+      TZ: "${timezone}"
+      CRON_MIN: "*/20"
+      TRUSTED_PROXY: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        memory_mb: 256
+        volumes:
+          - {name: data, path: /var/www/FreshRSS/data}
+          - {name: extensions, path: /var/www/FreshRSS/extensions}

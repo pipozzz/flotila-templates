@@ -1,0 +1,43 @@
+name: listmonk
+title: listmonk
+version: "1.0.0"
+description: Newsletter and mailing list manager with a PostgreSQL database backed up daily.
+notes: "Open https://${domain}/admin and sign in as ${admin_user} with the admin password you chose. Set up SMTP under Settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. lists.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the listmonk/listmonk image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "listmonk/listmonk:${version}"
+    labels: {template: listmonk}
+    env:
+      LISTMONK_app__address: "0.0.0.0:9000"
+      LISTMONK_app__root_url: "https://${domain}"
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_ADMIN_USER: "${admin_user}"
+      LISTMONK_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: LISTMONK_db__host
+          port: LISTMONK_db__port
+          user: LISTMONK_db__user
+          password: LISTMONK_db__password
+          database: LISTMONK_db__database
+    services:
+      - name: web
+        port: 9000
+        domains: ["${domain}"]
+        # Installs the schema on the first start and upgrades it on later
+        # ones (idempotent), then serves.
+        command: ["/bin/sh", "-c", "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && exec ./listmonk --config ''"]
+        # One instance: campaigns would otherwise be sent by each.
+        count: 1
+        health_path: /health
+        memory_mb: 256

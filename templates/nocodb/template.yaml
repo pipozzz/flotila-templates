@@ -1,0 +1,30 @@
+name: nocodb
+title: NocoDB
+version: "1.0.0"
+description: Spreadsheet-style database (an Airtable alternative) with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} to create the first (super admin) account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. nocodb.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the nocodb/nocodb image", default: latest}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "nocodb/nocodb:${version}"
+    labels: {template: nocodb}
+    env:
+      NC_PUBLIC_URL: "https://${domain}"
+      NC_AUTH_JWT_SECRET: "${jwt_secret}"
+      NC_DISABLE_TELE: "true"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /api/v1/health
+        memory_mb: 1024
+        volumes: [{name: data, path: /usr/app/data}]
