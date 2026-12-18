@@ -1,0 +1,34 @@
+name: hedgedoc
+title: HedgeDoc
+version: "1.0.0"
+description: Collaborative Markdown editor with a PostgreSQL database backed up daily; uploads on a volume.
+notes: "Open https://${domain} and register (email sign-up is on). Set CMD_ALLOW_EMAIL_REGISTER=false afterwards to close it."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pad.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the quay.io/hedgedoc/hedgedoc image", default: latest}
+  - {name: session_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "quay.io/hedgedoc/hedgedoc:${version}"
+    labels: {template: hedgedoc}
+    env:
+      CMD_DOMAIN: "${domain}"
+      CMD_PROTOCOL_USESSL: "true"
+      CMD_URL_ADDPORT: "false"
+      CMD_SESSION_SECRET: "${session_secret}"
+      CMD_ALLOW_ANONYMOUS: "false"
+      CMD_ALLOW_EMAIL_REGISTER: "true"
+    databases:
+      - db: "${name}-db"
+        env: CMD_DB_URL
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /status
+        memory_mb: 256
+        volumes: [{name: uploads, path: /hedgedoc/public/uploads, uid: 10000}]

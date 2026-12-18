@@ -1,0 +1,36 @@
+name: shlink
+title: Shlink
+version: "1.0.0"
+description: URL shortener with visit statistics and a REST API, with a PostgreSQL database backed up daily.
+notes: "Short links are https://${domain}/<code>. Manage them with the API key you chose in the Shlink web client (app.shlink.io) or the REST API."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. s.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the shlinkio/shlink image", default: stable}
+  - {name: api_key, title: API key, description: "First API key, for the web client and the REST API", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "shlinkio/shlink:${version}"
+    labels: {template: shlink}
+    env:
+      DEFAULT_DOMAIN: "${domain}"
+      IS_HTTPS_ENABLED: "true"
+      INITIAL_API_KEY: "${api_key}"
+      DB_DRIVER: postgres
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /rest/health
+        memory_mb: 256

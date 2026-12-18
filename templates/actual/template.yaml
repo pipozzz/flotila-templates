@@ -1,0 +1,19 @@
+name: actual
+title: Actual Budget
+version: "1.0.0"
+description: Local-first personal finance and envelope budgeting; data on a volume.
+notes: "Open https://${domain} to set the server password."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. budget.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the actualbudget/actual-server image", default: latest}
+apps:
+  "${name}":
+    image: "actualbudget/actual-server:${version}"
+    labels: {template: actual}
+    services:
+      - name: web
+        port: 5006
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 256
+        volumes: [{name: data, path: /data}]

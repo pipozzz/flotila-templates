@@ -1,0 +1,48 @@
+name: nextcloud
+title: Nextcloud
+version: "1.0.0"
+description: Files, calendar, contacts and office in one place, with PostgreSQL backed up daily and Redis for locking and caching.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. The first start installs Nextcloud and takes a few minutes. Files live on the html volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. cloud.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the nextcloud image", default: "apache"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "nextcloud:${version}"
+    labels: {template: nextcloud}
+    env:
+      NEXTCLOUD_TRUSTED_DOMAINS: "${domain}"
+      NEXTCLOUD_ADMIN_USER: "${admin_user}"
+      NEXTCLOUD_ADMIN_PASSWORD: "${admin_password}"
+      OVERWRITEPROTOCOL: https
+      OVERWRITEHOST: "${domain}"
+      TRUSTED_PROXIES: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+      PHP_MEMORY_LIMIT: 512M
+      PHP_UPLOAD_LIMIT: 1G
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: POSTGRES_HOST
+          user: POSTGRES_USER
+          password: POSTGRES_PASSWORD
+          database: POSTGRES_DB
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_HOST_PORT
+          password: REDIS_HOST_PASSWORD
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /status.php
+        memory_mb: 1024
+        volumes: [{name: html, path: /var/www/html}]

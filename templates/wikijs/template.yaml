@@ -1,0 +1,32 @@
+name: wikijs
+title: Wiki.js
+version: "1.0.0"
+description: Wiki with a Markdown and visual editor, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} to create the administrator account and set the site URL to https://${domain}."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wiki.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/requarks/wiki image", default: "2"}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/requarks/wiki:${version}"
+    labels: {template: wikijs}
+    env:
+      DB_TYPE: postgres
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASS
+          database: DB_NAME
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /healthz
+        memory_mb: 512

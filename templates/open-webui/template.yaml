@@ -1,0 +1,27 @@
+name: open-webui
+title: Open WebUI
+version: "1.0.0"
+description: Chat interface for LLMs (OpenAI-compatible APIs and Ollama); data on a volume.
+notes: "Open https://${domain} and register: the first account becomes the administrator. Add model connections (an OpenAI-compatible API key or an Ollama URL) in the admin settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chat.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/open-webui/open-webui image", default: main}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/open-webui/open-webui:${version}"
+    labels: {template: open-webui}
+    env:
+      WEBUI_URL: "https://${domain}"
+      WEBUI_SECRET_KEY: "${secret_key}"
+      ENABLE_OLLAMA_API: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 2048
+        volumes: [{name: data, path: /app/backend/data}]

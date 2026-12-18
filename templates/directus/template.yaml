@@ -1,0 +1,40 @@
+name: directus
+title: Directus
+version: "1.0.0"
+description: Headless CMS and instant REST/GraphQL API over a PostgreSQL database backed up daily; uploads on a volume.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. cms.example.com", required: true}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: version, title: Version, description: "Tag of the directus/directus image", default: "11"}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: secret, title: Secret, description: "Signs tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "directus/directus:${version}"
+    labels: {template: directus}
+    env:
+      PUBLIC_URL: "https://${domain}"
+      SECRET: "${secret}"
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASSWORD: "${admin_password}"
+      DB_CLIENT: pg
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 8055
+        domains: ["${domain}"]
+        health_path: /server/health
+        memory_mb: 512
+        volumes: [{name: uploads, path: /directus/uploads, uid: 1000}]

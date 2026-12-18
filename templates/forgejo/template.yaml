@@ -1,0 +1,39 @@
+name: forgejo
+title: Forgejo
+version: "1.0.0"
+description: Community-run Git hosting (a Gitea fork) with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off).
+notes: "Open https://${domain} and register: the first account becomes the administrator. Repositories live on the data volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. git.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the codeberg.org/forgejo/forgejo image", default: "11"}
+  - {name: secret_key, title: Secret key, description: "Encrypts stored secrets; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "codeberg.org/forgejo/forgejo:${version}"
+    labels: {template: forgejo}
+    env:
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__server__DOMAIN: "${domain}"
+      FORGEJO__server__ROOT_URL: "https://${domain}/"
+      FORGEJO__server__DISABLE_SSH: "true"
+      FORGEJO__server__START_SSH_SERVER: "false"
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__SECRET_KEY: "${secret_key}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: FORGEJO__database__HOST
+          user: FORGEJO__database__USER
+          password: FORGEJO__database__PASSWD
+          database: FORGEJO__database__NAME
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /api/healthz
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

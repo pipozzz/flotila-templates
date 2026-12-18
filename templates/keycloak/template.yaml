@@ -1,0 +1,40 @@
+name: keycloak
+title: Keycloak
+version: "1.0.0"
+description: Identity and access management (SSO with OpenID Connect and SAML) with a PostgreSQL database backed up daily.
+notes: "Open https://${domain}/admin and sign in as ${admin_user} with the admin password you chose, then create a permanent admin: the bootstrap one is temporary."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. auth.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the quay.io/keycloak/keycloak image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "quay.io/keycloak/keycloak:${version}"
+    labels: {template: keycloak}
+    env:
+      KC_HOSTNAME: "https://${domain}"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_DB: postgres
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${admin_user}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: KC_DB_URL_HOST
+          port: KC_DB_URL_PORT
+          user: KC_DB_USERNAME
+          password: KC_DB_PASSWORD
+          database: KC_DB_URL_DATABASE
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        command: ["start"]
+        health_path: /realms/master
+        memory_mb: 1024
