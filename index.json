@@ -2,12 +2,156 @@
   "schema": 1,
   "templates": [
     {
+      "name": "actual",
+      "version": "1.0.0",
+      "title": "Actual Budget",
+      "description": "Local-first personal finance and envelope budgeting; data on a volume.",
+      "path": "templates/actual/template.yaml",
+      "sha256": "7b2fbdc60ce5333397a3d86ed8afccd92a1df871986aaee318b3ed5754970453"
+    },
+    {
+      "name": "directus",
+      "version": "1.0.0",
+      "title": "Directus",
+      "description": "Headless CMS and instant REST/GraphQL API over a PostgreSQL database backed up daily; uploads on a volume.",
+      "path": "templates/directus/template.yaml",
+      "sha256": "3b024acbfb36fbb51b962458dae897f366ac49f58d558af2e52645f8cf965c6d"
+    },
+    {
+      "name": "docmost",
+      "version": "1.0.0",
+      "title": "Docmost",
+      "description": "Collaborative wiki and documentation (a Confluence/Notion alternative), with PostgreSQL backed up daily and Redis; files on a volume.",
+      "path": "templates/docmost/template.yaml",
+      "sha256": "a1477e06c52ff088e1865e82c39b3edfd83681c0579c7aa73d8f0fccbf7b25e8"
+    },
+    {
+      "name": "docuseal",
+      "version": "1.0.0",
+      "title": "DocuSeal",
+      "description": "Document signing (a DocuSign alternative) with a PostgreSQL database backed up daily; documents on a volume.",
+      "path": "templates/docuseal/template.yaml",
+      "sha256": "573efe8a2038f8b18317212bae399124f97c8a3eacd76667a1d5b16dffd59aa6"
+    },
+    {
+      "name": "excalidraw",
+      "version": "1.0.0",
+      "title": "Excalidraw",
+      "description": "Virtual whiteboard for hand-drawn-style diagrams; static, drawings stay in the browser.",
+      "path": "templates/excalidraw/template.yaml",
+      "sha256": "4903a0b1af4ecc14b2bce0174de685a4e3c03a52300dba90eea9fe22a2d89e9f"
+    },
+    {
+      "name": "flowise",
+      "version": "1.0.0",
+      "title": "Flowise",
+      "description": "Visual builder for LLM apps and agents, with a PostgreSQL database backed up daily; files on a volume.",
+      "path": "templates/flowise/template.yaml",
+      "sha256": "5de7c10b7e34dc9e243f56191c7e33b90b613df710612f592cd2d2a717f1a6c1"
+    },
+    {
+      "name": "forgejo",
+      "version": "1.0.0",
+      "title": "Forgejo",
+      "description": "Community-run Git hosting (a Gitea fork) with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off).",
+      "path": "templates/forgejo/template.yaml",
+      "sha256": "d80a4ce781c6aae681ee5ef070c2d9a6d6f7df5b009fb811bae80a5d5a9c71e1"
+    },
+    {
+      "name": "freshrss",
+      "version": "1.0.0",
+      "title": "FreshRSS",
+      "description": "RSS and Atom feed reader with a web UI and Fever/Google Reader APIs for mobile apps; data on a volume.",
+      "path": "templates/freshrss/template.yaml",
+      "sha256": "d3e6f3fdeb1c22e8acb90e83d35fb65a9b66d9a9b70b19404cd266415b54cc4b"
+    },
+    {
       "name": "ghost",
       "version": "1.0.0",
       "title": "Ghost",
       "description": "Publishing platform (blog, newsletter) with a MySQL database backed up daily.",
       "path": "templates/ghost/template.yaml",
       "sha256": "910ba138de10f60933fabc25884b5503016a7bcbcad338f1af20020c57c92602"
+    },
+    {
+      "name": "gitea",
+      "version": "1.0.0",
+      "title": "Gitea",
+      "description": "Git hosting with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off).",
+      "path": "templates/gitea/template.yaml",
+      "sha256": "d71e06fdc0a1add26a9cec34b7b9112ca45883fbbaa3eb69f2fa24821c8a8cc9"
+    },
+    {
+      "name": "grafana",
+      "version": "1.0.0",
+      "title": "Grafana",
+      "description": "Dashboards and alerting over your metrics, logs and databases, with a PostgreSQL database backed up daily.",
+      "path": "templates/grafana/template.yaml",
+      "sha256": "5b1abd28352bc74573cbfb106bc24645479084ecb6e9508dac435172aadbcaf5"
+    },
+    {
+      "name": "hedgedoc",
+      "version": "1.0.0",
+      "title": "HedgeDoc",
+      "description": "Collaborative Markdown editor with a PostgreSQL database backed up daily; uploads on a volume.",
+      "path": "templates/hedgedoc/template.yaml",
+      "sha256": "c62716d30255f189a5d7129c3e50858d21289ef71ed00146762d70f47b45fd38"
+    },
+    {
+      "name": "it-tools",
+      "version": "1.0.0",
+      "title": "IT Tools",
+      "description": "Handy tools for developers in the browser (encoders, generators, converters); static, stateless.",
+      "path": "templates/it-tools/template.yaml",
+      "sha256": "f0e1bc30875462427815ec6bc13bbb9ce2258fa2b3078e4aee3ab263efcc6a29"
+    },
+    {
+      "name": "jellyfin",
+      "version": "1.0.0",
+      "title": "Jellyfin",
+      "description": "Media server for films, series and music; configuration, cache and media on volumes.",
+      "path": "templates/jellyfin/template.yaml",
+      "sha256": "68cad70ee545944d6bf90252640fa5e99d253332616525953b9e8b31306604e7"
+    },
+    {
+      "name": "keycloak",
+      "version": "1.0.0",
+      "title": "Keycloak",
+      "description": "Identity and access management (SSO with OpenID Connect and SAML) with a PostgreSQL database backed up daily.",
+      "path": "templates/keycloak/template.yaml",
+      "sha256": "3a99be3d7f51be7a6ab1a939e89fc4e3038507d6a4a46347c7b995cd7bc24ec4"
+    },
+    {
+      "name": "listmonk",
+      "version": "1.0.0",
+      "title": "listmonk",
+      "description": "Newsletter and mailing list manager with a PostgreSQL database backed up daily.",
+      "path": "templates/listmonk/template.yaml",
+      "sha256": "df5d3f4a1cbcd6f77a10f91f2311535cfe8c40c76abe05b54e935e71ada6868f"
+    },
+    {
+      "name": "mealie",
+      "version": "1.0.0",
+      "title": "Mealie",
+      "description": "Recipe manager and meal planner with a PostgreSQL database backed up daily.",
+      "path": "templates/mealie/template.yaml",
+      "sha256": "9d622e384fa1c148f8e9877e5415133d6babdf645d1f8af881f619d512cfa4d5"
+    },
+    {
+      "name": "memos",
+      "version": "1.0.0",
+      "title": "Memos",
+      "description": "Lightweight note-taking with Markdown, tags and sharing; data on a volume.",
+      "path": "templates/memos/template.yaml",
+      "sha256": "a3b5aaed28341c9868c45da5133e04bf148afa88fd0068e63f31c9f85725d2ab"
+    },
+    {
+      "name": "metabase",
+      "version": "1.0.0",
+      "title": "Metabase",
+      "description": "Business intelligence: questions, dashboards and alerts over your databases, with its own PostgreSQL database backed up daily.",
+      "path": "templates/metabase/template.yaml",
+      "sha256": "630e243984d511f3c2c7b83fc0a5911c5bbb6917db3f855bd04a343c31e615fc"
     },
     {
       "name": "n8n",
@@ -18,12 +162,76 @@
       "sha256": "00e844aec69aabb4af59161fc25af9bcb96dc1aa565951f8aab4c27f5ee1f172"
     },
     {
+      "name": "nextcloud",
+      "version": "1.0.0",
+      "title": "Nextcloud",
+      "description": "Files, calendar, contacts and office in one place, with PostgreSQL backed up daily and Redis for locking and caching.",
+      "path": "templates/nextcloud/template.yaml",
+      "sha256": "a66226eaf5e791eff3b380761f3a8830cddc1062424225bf07d2daa6eb7ade49"
+    },
+    {
+      "name": "nocodb",
+      "version": "1.0.0",
+      "title": "NocoDB",
+      "description": "Spreadsheet-style database (an Airtable alternative) with a PostgreSQL database backed up daily.",
+      "path": "templates/nocodb/template.yaml",
+      "sha256": "2f8b2eb951339c65b22137ce8b576a9921a6449e327eca56d1b19183a1a43329"
+    },
+    {
+      "name": "ntfy",
+      "version": "1.0.0",
+      "title": "ntfy",
+      "description": "Push notifications to phones and desktops over plain HTTP; message cache and users on a volume.",
+      "path": "templates/ntfy/template.yaml",
+      "sha256": "c485724f04ba6bc57b2d850b7062176572fd9f2ca29ccf9828f565a48a2aa25c"
+    },
+    {
+      "name": "open-webui",
+      "version": "1.0.0",
+      "title": "Open WebUI",
+      "description": "Chat interface for LLMs (OpenAI-compatible APIs and Ollama); data on a volume.",
+      "path": "templates/open-webui/template.yaml",
+      "sha256": "98ac582711e629926a4987a40ac4e3ce1259eecfb56e56298f320a087b0c7331"
+    },
+    {
+      "name": "paperless-ngx",
+      "version": "1.0.0",
+      "title": "Paperless-ngx",
+      "description": "Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes.",
+      "path": "templates/paperless-ngx/template.yaml",
+      "sha256": "f24b1043e1ad12fcbeacd53f02ee3ecf0faa93c40337e74b507e422d4b185d4a"
+    },
+    {
       "name": "plausible",
       "version": "1.0.0",
       "title": "Plausible Analytics",
       "description": "Privacy-friendly web analytics (Community Edition) with PostgreSQL for accounts, backed up daily, and ClickHouse for the events.",
       "path": "templates/plausible/template.yaml",
       "sha256": "7223b818292dd1a3c5ebea3bce011004ff0039c50d5e4dc00d514488a57131dc"
+    },
+    {
+      "name": "redmine",
+      "version": "1.0.0",
+      "title": "Redmine",
+      "description": "Project management and issue tracking with a PostgreSQL database backed up daily; attachments on a volume.",
+      "path": "templates/redmine/template.yaml",
+      "sha256": "07782f5263a99c33d1c87597ae8f9fb8bff6d822f212c8f3f26031008baa004d"
+    },
+    {
+      "name": "shlink",
+      "version": "1.0.0",
+      "title": "Shlink",
+      "description": "URL shortener with visit statistics and a REST API, with a PostgreSQL database backed up daily.",
+      "path": "templates/shlink/template.yaml",
+      "sha256": "b80ca240f3edcc18b87efebd57f239ea4db7e756e18ad0d2c4eacd52f5e9b2fd"
+    },
+    {
+      "name": "stirling-pdf",
+      "version": "1.0.0",
+      "title": "Stirling-PDF",
+      "description": "PDF toolbox in the browser (merge, split, convert, OCR, sign); stateless.",
+      "path": "templates/stirling-pdf/template.yaml",
+      "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
     },
     {
       "name": "umami",
@@ -40,6 +248,30 @@
       "description": "Uptime monitoring and status pages; data on a volume.",
       "path": "templates/uptime-kuma/template.yaml",
       "sha256": "93ac8c7980db1eb567de98bcdb78b2fe829897c57e539cf6eb908003a00b6576"
+    },
+    {
+      "name": "vaultwarden",
+      "version": "1.0.0",
+      "title": "Vaultwarden",
+      "description": "Password manager compatible with the Bitwarden apps, with a PostgreSQL database backed up daily.",
+      "path": "templates/vaultwarden/template.yaml",
+      "sha256": "a6f83ea78010c745fd33656dd89f784473dea2c7ce479cb8aa6a5ee87df44952"
+    },
+    {
+      "name": "vikunja",
+      "version": "1.0.0",
+      "title": "Vikunja",
+      "description": "To-do lists, kanban boards and projects, with a PostgreSQL database backed up daily; attachments on a volume.",
+      "path": "templates/vikunja/template.yaml",
+      "sha256": "0464ad6a894c04a9ce8d08cef2aa6ae9f340d68a7b20c880c953122140c4240d"
+    },
+    {
+      "name": "wikijs",
+      "version": "1.0.0",
+      "title": "Wiki.js",
+      "description": "Wiki with a Markdown and visual editor, with a PostgreSQL database backed up daily.",
+      "path": "templates/wikijs/template.yaml",
+      "sha256": "5667b33be22e0450aa7eeb0f4c2e960e0f47c80912b9dba5bf1e58d80fa97c89"
     },
     {
       "name": "wordpress",
