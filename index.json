@@ -43,11 +43,11 @@
     },
     {
       "name": "flowise",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Flowise",
       "description": "Visual builder for LLM apps and agents, with a PostgreSQL database backed up daily; files on a volume.",
       "path": "templates/flowise/template.yaml",
-      "sha256": "5de7c10b7e34dc9e243f56191c7e33b90b613df710612f592cd2d2a717f1a6c1"
+      "sha256": "901b7437a8f2e43959f1f4e06cb2132cc78adf92780a2788d67f8f553f50975b"
     },
     {
       "name": "forgejo",
@@ -147,11 +147,11 @@
     },
     {
       "name": "metabase",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Metabase",
       "description": "Business intelligence: questions, dashboards and alerts over your databases, with its own PostgreSQL database backed up daily.",
       "path": "templates/metabase/template.yaml",
-      "sha256": "630e243984d511f3c2c7b83fc0a5911c5bbb6917db3f855bd04a343c31e615fc"
+      "sha256": "2d745f6786df10cf934e78321c2f44ef26b23a24ad2de4da316fd9ec89d092c4"
     },
     {
       "name": "n8n",
