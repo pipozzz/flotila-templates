@@ -1,0 +1,36 @@
+name: planka
+title: PLANKA
+version: "1.0.0"
+description: Kanban boards for teams (a Trello alternative) with real-time updates, with a PostgreSQL database backed up daily; attachments on a volume.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. boards.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/plankanban/planka image", default: latest}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/plankanban/planka:${version}"
+    labels: {template: planka}
+    env:
+      BASE_URL: "https://${domain}"
+      SECRET_KEY: "${secret_key}"
+      TRUST_PROXY: "true"
+      DEFAULT_ADMIN_EMAIL: "${admin_email}"
+      DEFAULT_ADMIN_PASSWORD: "${admin_password}"
+      DEFAULT_ADMIN_NAME: Admin
+      DEFAULT_ADMIN_USERNAME: admin
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 1337
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 512
+        volumes: [{name: data, path: /app/data, uid: 1000}]

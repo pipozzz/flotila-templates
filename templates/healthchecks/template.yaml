@@ -1,0 +1,40 @@
+name: healthchecks
+title: Healthchecks
+version: "1.0.0"
+description: Cron job and heartbeat monitoring that alerts when a ping does not arrive on time, with a PostgreSQL database backed up daily.
+notes: "Create the first account in the app's terminal: ./manage.py createsuperuser, then sign in at https://${domain} with email and password. Set up email (EMAIL_HOST and friends) for sign-up links and alerts."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. hc.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the healthchecks/healthchecks image", default: latest}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "healthchecks/healthchecks:${version}"
+    labels: {template: healthchecks}
+    env:
+      SITE_ROOT: "https://${domain}"
+      SITE_NAME: Healthchecks
+      SECRET_KEY: "${secret_key}"
+      ALLOWED_HOSTS: "*"
+      DB: postgres
+      REGISTRATION_OPEN: "False"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it migrates on start and sends the alerts itself.
+        count: 1
+        health_path: /api/v3/status/
+        memory_mb: 384

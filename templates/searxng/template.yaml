@@ -1,0 +1,22 @@
+name: searxng
+title: SearXNG
+version: "1.0.0"
+description: Privacy-respecting metasearch engine that queries many search engines without tracking; stateless.
+notes: "Open https://${domain}. Set it as your browser's search engine with https://${domain}/search?q=%s."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. search.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the searxng/searxng image", default: latest}
+  - {name: secret, title: Secret, description: "Signs the image proxy and settings; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "searxng/searxng:${version}"
+    labels: {template: searxng}
+    env:
+      SEARXNG_BASE_URL: "https://${domain}/"
+      SEARXNG_SECRET: "${secret}"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /healthz
+        memory_mb: 256

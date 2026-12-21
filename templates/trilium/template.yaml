@@ -1,0 +1,19 @@
+name: trilium
+title: Trilium Notes
+version: "1.0.0"
+description: Hierarchical note-taking for large personal knowledge bases, with scripting, sync and encryption (TriliumNext); data on a volume.
+notes: "Open https://${domain} to set the password."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the triliumnext/trilium image", default: latest}
+apps:
+  "${name}":
+    image: "triliumnext/trilium:${version}"
+    labels: {template: trilium}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /api/health-check
+        memory_mb: 512
+        volumes: [{name: data, path: /home/node/trilium-data}]
