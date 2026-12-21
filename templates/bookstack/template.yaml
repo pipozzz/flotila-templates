@@ -1,0 +1,38 @@
+name: bookstack
+title: BookStack
+version: "1.0.0"
+description: Wiki organised as shelves, books, chapters and pages, with a MariaDB database backed up daily. Needs a flotila newer than 0.12 (secret length).
+notes: "Open https://${domain} and sign in as admin@admin.com with the password password, then change both right away."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wiki.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/bookstack image", default: latest}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/bookstack:${version}"
+    labels: {template: bookstack}
+    env:
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      TZ: Etc/UTC
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /login
+        memory_mb: 512
+        volumes: [{name: config, path: /config}]
