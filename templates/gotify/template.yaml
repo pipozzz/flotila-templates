@@ -1,0 +1,24 @@
+name: gotify
+title: Gotify
+version: "1.0.0"
+description: Self-hosted push notifications with a REST API, web UI and Android app; data on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. push.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the gotify/server image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+apps:
+  "${name}":
+    image: "gotify/server:${version}"
+    labels: {template: gotify}
+    env:
+      GOTIFY_DEFAULTUSER_NAME: "${admin_user}"
+      GOTIFY_DEFAULTUSER_PASS: "${admin_password}"
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 128
+        volumes: [{name: data, path: /app/data}]

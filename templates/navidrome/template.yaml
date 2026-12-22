@@ -1,0 +1,24 @@
+name: navidrome
+title: Navidrome
+version: "1.0.0"
+description: Music streaming server compatible with Subsonic apps; library and music on volumes.
+notes: "Open https://${domain} to create the admin account. Put music on the music volume (or mount it elsewhere and change the volume)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. music.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the deluan/navidrome image", default: latest}
+apps:
+  "${name}":
+    image: "deluan/navidrome:${version}"
+    labels: {template: navidrome}
+    env:
+      ND_BASEURL: ""
+      ND_LOGLEVEL: info
+    services:
+      - name: web
+        port: 4533
+        domains: ["${domain}"]
+        health_path: /ping
+        memory_mb: 256
+        volumes:
+          - {name: data, path: /data}
+          - {name: music, path: /music}

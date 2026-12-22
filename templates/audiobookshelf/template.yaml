@@ -1,0 +1,23 @@
+name: audiobookshelf
+title: Audiobookshelf
+version: "1.0.0"
+description: Audiobook and podcast server with progress sync and mobile apps; library, metadata and media on volumes.
+notes: "Open https://${domain} to create the root account. Add libraries for /audiobooks and /podcasts."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. books.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/advplyr/audiobookshelf image", default: latest}
+apps:
+  "${name}":
+    image: "ghcr.io/advplyr/audiobookshelf:${version}"
+    labels: {template: audiobookshelf}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /healthcheck
+        memory_mb: 512
+        volumes:
+          - {name: config, path: /config}
+          - {name: metadata, path: /metadata}
+          - {name: audiobooks, path: /audiobooks}
+          - {name: podcasts, path: /podcasts}

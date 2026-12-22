@@ -1,0 +1,39 @@
+name: glitchtip
+title: GlitchTip
+version: "1.0.0"
+description: Error tracking compatible with the Sentry SDKs, plus uptime monitoring and logs, with PostgreSQL backed up daily and Redis.
+notes: "Open https://${domain} and register the first account. Set EMAIL_URL (e.g. smtp://user:password@host:587) for invites and alerts."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. errors.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the glitchtip/glitchtip image", default: latest}
+  - {name: from_email, title: From email, description: "Sender of the emails", default: "glitchtip@example.com"}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "glitchtip/glitchtip:${version}"
+    labels: {template: glitchtip}
+    env:
+      GLITCHTIP_DOMAIN: "https://${domain}"
+      SECRET_KEY: "${secret_key}"
+      DEFAULT_FROM_EMAIL: "${from_email}"
+      EMAIL_URL: "consolemail://"
+      PORT: "8000"
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+        env: VALKEY_URL
+    # Migrates the database before each new image starts.
+    release: ["./bin/run-migrate.sh"]
+    services:
+      # One process serves HTTP and works through the task queue.
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        health_path: /_health/
+        memory_mb: 768

@@ -1,0 +1,22 @@
+name: homarr
+title: Homarr
+version: "1.0.0"
+description: Customizable dashboard for your services with integrations and widgets; data on a volume.
+notes: "Open https://${domain} to go through the onboarding and create the admin account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/homarr-labs/homarr image", default: latest}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored secrets; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/homarr-labs/homarr:${version}"
+    labels: {template: homarr}
+    env:
+      SECRET_ENCRYPTION_KEY: "${encryption_key}"
+    services:
+      - name: web
+        port: 7575
+        domains: ["${domain}"]
+        health_path: /api/health/live
+        memory_mb: 512
+        volumes: [{name: data, path: /appdata}]

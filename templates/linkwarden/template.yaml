@@ -1,0 +1,36 @@
+name: linkwarden
+title: Linkwarden
+version: "1.0.0"
+description: Bookmark manager that archives each page (screenshot, PDF, readable copy), with PostgreSQL backed up daily and Meilisearch for search; archives on a volume.
+notes: "Open https://${domain} and register the first account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. links.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/linkwarden/linkwarden image", default: latest}
+  - {name: nextauth_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-search":
+    kind: meilisearch
+apps:
+  "${name}":
+    image: "ghcr.io/linkwarden/linkwarden:${version}"
+    labels: {template: linkwarden}
+    env:
+      NEXTAUTH_URL: "https://${domain}/api/v1/auth"
+      NEXTAUTH_SECRET: "${nextauth_secret}"
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-search"
+        env: MEILI_HOST
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /login
+        # The first start migrates the database and archives with a headless
+        # browser.
+        start_timeout: 10m
+        memory_mb: 1536
+        volumes: [{name: data, path: /data/data}]

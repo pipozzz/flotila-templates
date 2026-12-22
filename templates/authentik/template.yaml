@@ -1,0 +1,45 @@
+name: authentik
+title: authentik
+version: "1.0.0"
+description: Identity provider with single sign-on (OAuth2/OpenID Connect, SAML, LDAP, proxy), a server and a worker, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in as akadmin with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. auth.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/goauthentik/server image", default: "2026.11"}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "akadmin signs in with it", required: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions and tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/goauthentik/server:${version}"
+    labels: {template: authentik}
+    env:
+      AUTHENTIK_WEB__BASE_URL: "https://${domain}"
+      AUTHENTIK_SECRET_KEY: "${secret_key}"
+      AUTHENTIK_BOOTSTRAP_EMAIL: "${admin_email}"
+      AUTHENTIK_BOOTSTRAP_PASSWORD: "${admin_password}"
+      AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: AUTHENTIK_POSTGRESQL__HOST
+          port: AUTHENTIK_POSTGRESQL__PORT
+          user: AUTHENTIK_POSTGRESQL__USER
+          password: AUTHENTIK_POSTGRESQL__PASSWORD
+          database: AUTHENTIK_POSTGRESQL__NAME
+    services:
+      - name: web
+        command: ["server"]
+        port: 9000
+        domains: ["${domain}"]
+        health_path: /-/health/live/
+        start_timeout: 10m
+        memory_mb: 1024
+      - name: worker
+        command: ["worker"]
+        count: 1
+        memory_mb: 1024
