@@ -1,0 +1,41 @@
+name: ghostfolio
+title: Ghostfolio
+version: "1.0.0"
+description: Wealth management for stocks, ETFs and crypto that tracks your portfolio's performance, with PostgreSQL backed up daily and Redis as the cache.
+notes: "Open https://${domain} right away and click Get Started: the first account becomes the admin. Ghostfolio signs in with a security token instead of a password: keep the token it shows."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wealth.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghostfolio/ghostfolio image", default: latest}
+  - {name: access_token_salt, title: Access token salt, description: "Hashes the security tokens; generated if empty", secret: true}
+  - {name: jwt_secret_key, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghostfolio/ghostfolio:${version}"
+    labels: {template: ghostfolio}
+    env:
+      HOST: 0.0.0.0
+      PORT: "3333"
+      ROOT_URL: "https://${domain}"
+      ACCESS_TOKEN_SALT: "${access_token_salt}"
+      JWT_SECRET_KEY: "${jwt_secret_key}"
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    services:
+      - name: web
+        port: 3333
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v1/health
+        memory_mb: 1024

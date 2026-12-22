@@ -1,0 +1,29 @@
+name: komga
+title: Komga
+version: "1.0.0"
+description: Media server for comics, manga and e-books with a web reader, OPDS and Kobo sync; its database, settings and the library on volumes.
+notes: "Open https://${domain} right away: the first visitor creates the admin account. Put your books on the data volume and add a library pointing at a folder under /data. The SQLite database is on the config volume: back it up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. comics.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the gotson/komga image", default: latest}
+  - {name: timezone, title: Time zone, default: UTC}
+apps:
+  "${name}":
+    image: "gotson/komga:${version}"
+    labels: {template: komga}
+    env:
+      TZ: "${timezone}"
+      # The JVM takes 75% of the memory below instead of its default 25%.
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+    services:
+      - name: web
+        port: 25600
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /actuator/health
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes:
+          - {name: config, path: /config}
+          - {name: data, path: /data}

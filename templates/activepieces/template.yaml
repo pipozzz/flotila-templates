@@ -1,0 +1,51 @@
+name: activepieces
+title: Activepieces
+version: "1.0.0"
+description: Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} right away and sign up: the first account becomes the platform admin. Webhook and app triggers use https://${domain}."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. automate.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/activepieces/activepieces image", default: latest}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored connections (32 hex characters); generated if empty", secret: true, length: 32}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    extensions: [vector]
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/activepieces/activepieces:${version}"
+    labels: {template: activepieces}
+    env:
+      AP_FRONTEND_URL: "https://${domain}"
+      AP_ENCRYPTION_KEY: "${encryption_key}"
+      AP_JWT_SECRET: "${jwt_secret}"
+      AP_ENVIRONMENT: prod
+      AP_DB_TYPE: POSTGRES
+      AP_CONTAINER_TYPE: WORKER_AND_APP
+      AP_EXECUTION_MODE: UNSANDBOXED
+      AP_ENGINE_EXECUTABLE_PATH: dist/packages/engine/main.js
+      AP_WEBHOOK_TIMEOUT_SECONDS: "30"
+      AP_TRIGGER_DEFAULT_POLL_INTERVAL: "5"
+      AP_FLOW_TIMEOUT_SECONDS: "600"
+      AP_TELEMETRY_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env: AP_POSTGRES_URL
+      - db: "${name}-redis"
+        env: AP_REDIS_URL
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v1/health
+        # The first start migrates the database and installs pieces.
+        start_timeout: 10m
+        memory_mb: 2048
+        # Downloaded pieces and the engine's cache: kept across restarts.
+        volumes: [{name: cache, path: /usr/src/app/cache}]

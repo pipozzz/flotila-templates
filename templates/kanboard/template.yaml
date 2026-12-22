@@ -1,0 +1,29 @@
+name: kanboard
+title: Kanboard
+version: "1.0.0"
+description: Simple kanban project management with swimlanes, subtasks and automatic actions, with a PostgreSQL database backed up daily; attachments and plugins on volumes.
+notes: "Open https://${domain} and sign in as admin / admin, then change the password right away (My profile, Change password)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. kanban.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the kanboard/kanboard image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "kanboard/kanboard:${version}"
+    labels: {template: kanboard}
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /healthcheck.php
+        memory_mb: 256
+        volumes:
+          - {name: data, path: /var/www/app/data}
+          - {name: plugins, path: /var/www/app/plugins}

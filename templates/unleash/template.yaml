@@ -1,0 +1,33 @@
+name: unleash
+title: Unleash
+version: "1.0.0"
+description: Feature flag management with gradual rollouts, targeting and SDKs for most languages, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose, then create API tokens for your SDKs under Admin settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. flags.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the unleashorg/unleash-server image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it (only set when the admin is created)", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "unleashorg/unleash-server:${version}"
+    labels: {template: unleash}
+    env:
+      UNLEASH_URL: "https://${domain}"
+      DATABASE_SSL: "false"
+      UNLEASH_DEFAULT_ADMIN_USERNAME: "${admin_user}"
+      UNLEASH_DEFAULT_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 4242
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health
+        memory_mb: 512

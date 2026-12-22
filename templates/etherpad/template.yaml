@@ -1,0 +1,40 @@
+name: etherpad
+title: Etherpad
+version: "1.0.0"
+description: Real-time collaborative text editor (pads with authorship colours, chat and history), with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and create a pad. The admin area is https://${domain}/admin: sign in as admin with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pad.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the etherpad/etherpad image", default: latest}
+  - {name: admin_password, title: Admin password, description: "Password of the admin user for /admin", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "etherpad/etherpad:${version}"
+    labels: {template: etherpad}
+    env:
+      NODE_ENV: production
+      DB_TYPE: postgres
+      ADMIN_PASSWORD: "${admin_password}"
+      TRUST_PROXY: "true"
+      DEFAULT_PAD_TEXT: " "
+      SOFFICE: "null"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASS
+          database: DB_NAME
+    services:
+      - name: web
+        port: 9001
+        domains: ["${domain}"]
+        # One instance: open pads live in the memory of one process.
+        count: 1
+        health_path: /health
+        memory_mb: 512

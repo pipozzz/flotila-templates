@@ -1,0 +1,45 @@
+name: gatus
+title: Gatus
+version: "1.0.0"
+description: Status page and uptime monitoring of HTTP, TCP, DNS and ICMP endpoints configured in one YAML file, with a PostgreSQL database for results backed up daily. Needs flotila 0.13 or newer (config files).
+notes: "Open https://${domain} for the status page. Add endpoints in the app's config file /etc/gatus/config.yaml (service web, Config files): saving it redeploys Gatus."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. status.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the twinproduction/gatus image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "twinproduction/gatus:${version}"
+    labels: {template: gatus}
+    env:
+      GATUS_CONFIG_PATH: /etc/gatus/config.yaml
+      # lib/pq asks for TLS by default.
+      PGSSLMODE: disable
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health
+        memory_mb: 128
+        files:
+          - path: /etc/gatus/config.yaml
+            # ${DATABASE_URL} is expanded by Gatus from its env.
+            content: |
+              storage:
+                type: postgres
+                path: "${DATABASE_URL}"
+              endpoints:
+                - name: status-page
+                  group: self
+                  url: "https://${domain}/health"
+                  interval: 5m
+                  conditions:
+                    - "[STATUS] == 200"
+                    - "[BODY].status == UP"

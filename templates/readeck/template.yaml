@@ -1,0 +1,30 @@
+name: readeck
+title: Readeck
+version: "1.0.0"
+description: Read-it-later app that saves web pages, articles and videos for offline reading with highlights and e-book export, with a PostgreSQL database backed up daily and the saved content on a volume.
+notes: "Open https://${domain} right away: the first visitor creates the admin account. The saved pages are files on the data volume: back them up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. read.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the codeberg.org/readeck/readeck image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "codeberg.org/readeck/readeck:${version}"
+    labels: {template: readeck}
+    env:
+      PGSSLMODE: disable
+    databases:
+      - db: "${name}-db"
+        env: READECK_DATABASE_SOURCE
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/info
+        memory_mb: 512
+        volumes: [{name: data, path: /readeck}]

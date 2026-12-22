@@ -1,0 +1,40 @@
+name: linkding
+title: linkding
+version: "1.0.0"
+description: Minimal bookmark manager with tags, archiving and browser extensions, with a PostgreSQL database backed up daily and favicons and previews on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Install the browser extension or the bookmarklet from Settings > Integrations."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. links.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the sissbruecker/linkding image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "sissbruecker/linkding:${version}"
+    labels: {template: linkding}
+    env:
+      LD_DB_ENGINE: postgres
+      LD_SUPERUSER_NAME: "${admin_user}"
+      LD_SUPERUSER_PASSWORD: "${admin_password}"
+      LD_CSRF_TRUSTED_ORIGINS: "https://${domain}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: LD_DB_HOST
+          port: LD_DB_PORT
+          user: LD_DB_USER
+          password: LD_DB_PASSWORD
+          database: LD_DB_DATABASE
+    services:
+      - name: web
+        port: 9090
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health
+        memory_mb: 512
+        volumes: [{name: data, path: /etc/linkding/data}]

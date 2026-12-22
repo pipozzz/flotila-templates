@@ -1,0 +1,66 @@
+name: node-red
+title: Node-RED
+version: "1.0.0"
+description: Low-code flow editor for wiring APIs, devices and services together, with the editor behind a sign-in; flows, credentials and installed nodes on a volume. Needs flotila 0.13 or newer (config files).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Flows, credentials and nodes installed from the palette are on the data volume. HTTP-in endpoints of your flows are public at the same domain."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. flows.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the nodered/node-red image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in to the editor with it", required: true}
+  - {name: credential_secret, title: Credential secret, description: "Encrypts the credentials of your flows; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "nodered/node-red:${version}"
+    labels: {template: node-red}
+    env:
+      NODE_RED_ADMIN_USER: "${admin_user}"
+      NODE_RED_ADMIN_PASSWORD: "${admin_password}"
+      NODE_RED_CREDENTIAL_SECRET: "${credential_secret}"
+      TZ: UTC
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint passes these to Node-RED: the settings file
+        # below (outside the data volume) protects the editor with the admin
+        # user from the env.
+        command: ["--settings", "/etc/node-red/settings.js"]
+        port: 1880
+        domains: ["${domain}"]
+        # One instance: flows live in files on the volume.
+        count: 1
+        health_path: /
+        memory_mb: 512
+        # The image runs as uid 1000 (node-red).
+        volumes: [{name: data, path: /data, uid: 1000}]
+        files:
+          - path: /etc/node-red/settings.js
+            content: |
+              const crypto = require("crypto");
+              const same = (a, b) => {
+                const x = crypto.createHash("sha256").update(String(a)).digest();
+                const y = crypto.createHash("sha256").update(String(b)).digest();
+                return crypto.timingSafeEqual(x, y);
+              };
+              const admin = process.env.NODE_RED_ADMIN_USER || "admin";
+              module.exports = {
+                flowFile: "flows.json",
+                flowFilePretty: true,
+                credentialSecret: process.env.NODE_RED_CREDENTIAL_SECRET,
+                uiPort: process.env.PORT || 1880,
+                adminAuth: {
+                  type: "credentials",
+                  users: function (username) {
+                    return Promise.resolve(username === admin ? { username: admin, permissions: "*" } : null);
+                  },
+                  authenticate: function (username, password) {
+                    const ok = !!process.env.NODE_RED_ADMIN_PASSWORD &&
+                      same(username, admin) && same(password, process.env.NODE_RED_ADMIN_PASSWORD);
+                    return Promise.resolve(ok ? { username: admin, permissions: "*" } : null);
+                  }
+                },
+                functionExternalModules: true,
+                exportGlobalContextKeys: false,
+                logging: { console: { level: "info", metrics: false, audit: false } },
+                editorTheme: { projects: { enabled: false } }
+              };
