@@ -10,6 +10,38 @@
       "sha256": "7b2fbdc60ce5333397a3d86ed8afccd92a1df871986aaee318b3ed5754970453"
     },
     {
+      "name": "audiobookshelf",
+      "version": "1.0.0",
+      "title": "Audiobookshelf",
+      "description": "Audiobook and podcast server with progress sync and mobile apps; library, metadata and media on volumes.",
+      "path": "templates/audiobookshelf/template.yaml",
+      "sha256": "9dfa9c9946f8bb78be37c8a348a3b4c1183e72026dedc1742b58709d5712638b"
+    },
+    {
+      "name": "authentik",
+      "version": "1.0.0",
+      "title": "authentik",
+      "description": "Identity provider with single sign-on (OAuth2/OpenID Connect, SAML, LDAP, proxy), a server and a worker, with a PostgreSQL database backed up daily.",
+      "path": "templates/authentik/template.yaml",
+      "sha256": "e41a7969549e57894d1c855ac2d54e932db253d2b855d3ce8e14052e9fa8b050"
+    },
+    {
+      "name": "changedetection",
+      "version": "1.0.0",
+      "title": "changedetection.io",
+      "description": "Watches web pages for changes and notifies you (price drops, restocks, updates); behind flotila sign-in, data on a volume.",
+      "path": "templates/changedetection/template.yaml",
+      "sha256": "a28f22ea0b2144f3c73955366a67c66759438755f876a55b6a6045275d06ce7d"
+    },
+    {
+      "name": "chatwoot",
+      "version": "1.0.0",
+      "title": "Chatwoot",
+      "description": "Customer support inbox for live chat, email and social channels (an Intercom/Zendesk alternative), a web service and a worker, with PostgreSQL (pgvector) backed up daily, Redis and S3 storage for attachments.",
+      "path": "templates/chatwoot/template.yaml",
+      "sha256": "1c4d7c3e72420865018363cf469b16ec6b18986a38fc73ec02dad45f462d8d4a"
+    },
+    {
       "name": "directus",
       "version": "1.0.0",
       "title": "Directus",
@@ -82,6 +114,22 @@
       "sha256": "d71e06fdc0a1add26a9cec34b7b9112ca45883fbbaa3eb69f2fa24821c8a8cc9"
     },
     {
+      "name": "glitchtip",
+      "version": "1.0.0",
+      "title": "GlitchTip",
+      "description": "Error tracking compatible with the Sentry SDKs, plus uptime monitoring and logs, with PostgreSQL backed up daily and Redis.",
+      "path": "templates/glitchtip/template.yaml",
+      "sha256": "11136d62756ed9cf59bfc483a3ef71097fa3566e4161b966d8ec818e1dfb402a"
+    },
+    {
+      "name": "gotify",
+      "version": "1.0.0",
+      "title": "Gotify",
+      "description": "Self-hosted push notifications with a REST API, web UI and Android app; data on a volume.",
+      "path": "templates/gotify/template.yaml",
+      "sha256": "ecc7eaeb659c653ab56532414206441cb21cf221ca4c95cbaf975c41b19d8dee"
+    },
+    {
       "name": "grafana",
       "version": "1.0.0",
       "title": "Grafana",
@@ -90,12 +138,28 @@
       "sha256": "5b1abd28352bc74573cbfb106bc24645479084ecb6e9508dac435172aadbcaf5"
     },
     {
+      "name": "healthchecks",
+      "version": "1.0.0",
+      "title": "Healthchecks",
+      "description": "Cron job and heartbeat monitoring that alerts when a ping does not arrive on time, with a PostgreSQL database backed up daily.",
+      "path": "templates/healthchecks/template.yaml",
+      "sha256": "607743b4b8054b075f70bd6149c9292804debc37d00a0109da729e2f59828144"
+    },
+    {
       "name": "hedgedoc",
       "version": "1.0.0",
       "title": "HedgeDoc",
       "description": "Collaborative Markdown editor with a PostgreSQL database backed up daily; uploads on a volume.",
       "path": "templates/hedgedoc/template.yaml",
       "sha256": "c62716d30255f189a5d7129c3e50858d21289ef71ed00146762d70f47b45fd38"
+    },
+    {
+      "name": "homarr",
+      "version": "1.0.0",
+      "title": "Homarr",
+      "description": "Customizable dashboard for your services with integrations and widgets; data on a volume.",
+      "path": "templates/homarr/template.yaml",
+      "sha256": "92bafe6fc94bb5e297f22da5ce983d36d6df0e8d21f7b1ff8564fe5d6f4d6f2e"
     },
     {
       "name": "it-tools",
@@ -122,12 +186,28 @@
       "sha256": "3a99be3d7f51be7a6ab1a939e89fc4e3038507d6a4a46347c7b995cd7bc24ec4"
     },
     {
+      "name": "linkwarden",
+      "version": "1.0.0",
+      "title": "Linkwarden",
+      "description": "Bookmark manager that archives each page (screenshot, PDF, readable copy), with PostgreSQL backed up daily and Meilisearch for search; archives on a volume.",
+      "path": "templates/linkwarden/template.yaml",
+      "sha256": "3f718ec4c0ebaf7fcad04c7b462005a93dc8a87ae681a051bd553014f2891945"
+    },
+    {
       "name": "listmonk",
       "version": "1.0.0",
       "title": "listmonk",
       "description": "Newsletter and mailing list manager with a PostgreSQL database backed up daily.",
       "path": "templates/listmonk/template.yaml",
       "sha256": "df5d3f4a1cbcd6f77a10f91f2311535cfe8c40c76abe05b54e935e71ada6868f"
+    },
+    {
+      "name": "mattermost",
+      "version": "1.0.0",
+      "title": "Mattermost",
+      "description": "Team chat with channels, threads, calls and integrations (a Slack alternative), with a PostgreSQL database backed up daily; files and plugins on volumes.",
+      "path": "templates/mattermost/template.yaml",
+      "sha256": "a5c960288c5c23cd86af9091e0dae03ede57f70191325a060baacd79305d5dd5"
     },
     {
       "name": "mealie",
@@ -154,12 +234,28 @@
       "sha256": "2d745f6786df10cf934e78321c2f44ef26b23a24ad2de4da316fd9ec89d092c4"
     },
     {
+      "name": "miniflux",
+      "version": "1.0.0",
+      "title": "Miniflux",
+      "description": "Minimalist, fast feed reader with a Fever/Google Reader API for mobile apps, with a PostgreSQL database backed up daily.",
+      "path": "templates/miniflux/template.yaml",
+      "sha256": "59537aef6ed0b0453d8285f373ef160c881893c751464f6ccc53a67a12816e97"
+    },
+    {
       "name": "n8n",
       "version": "1.0.0",
       "title": "n8n",
       "description": "Workflow automation with a PostgreSQL database backed up daily.",
       "path": "templates/n8n/template.yaml",
       "sha256": "00e844aec69aabb4af59161fc25af9bcb96dc1aa565951f8aab4c27f5ee1f172"
+    },
+    {
+      "name": "navidrome",
+      "version": "1.0.0",
+      "title": "Navidrome",
+      "description": "Music streaming server compatible with Subsonic apps; library and music on volumes.",
+      "path": "templates/navidrome/template.yaml",
+      "sha256": "fc61ba3ee74cbe07da728f4b4a1d51eb8ab6ece3079107ea0cbc75af18848262"
     },
     {
       "name": "nextcloud",
@@ -202,6 +298,14 @@
       "sha256": "f24b1043e1ad12fcbeacd53f02ee3ecf0faa93c40337e74b507e422d4b185d4a"
     },
     {
+      "name": "planka",
+      "version": "1.0.0",
+      "title": "PLANKA",
+      "description": "Kanban boards for teams (a Trello alternative) with real-time updates, with a PostgreSQL database backed up daily; attachments on a volume.",
+      "path": "templates/planka/template.yaml",
+      "sha256": "41363e3b06bf7aef3493c1b12cdc3dde68168d8567bc7556a1591415ac080d97"
+    },
+    {
       "name": "plausible",
       "version": "1.0.0",
       "title": "Plausible Analytics",
@@ -218,6 +322,14 @@
       "sha256": "07782f5263a99c33d1c87597ae8f9fb8bff6d822f212c8f3f26031008baa004d"
     },
     {
+      "name": "searxng",
+      "version": "1.0.0",
+      "title": "SearXNG",
+      "description": "Privacy-respecting metasearch engine that queries many search engines without tracking; stateless.",
+      "path": "templates/searxng/template.yaml",
+      "sha256": "e59b726216c78ec03dff0ff070d9ced170e7f38120b39ae8c69ce2050c7aeb99"
+    },
+    {
       "name": "shlink",
       "version": "1.0.0",
       "title": "Shlink",
@@ -232,6 +344,14 @@
       "description": "PDF toolbox in the browser (merge, split, convert, OCR, sign); stateless.",
       "path": "templates/stirling-pdf/template.yaml",
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
+    },
+    {
+      "name": "trilium",
+      "version": "1.0.0",
+      "title": "Trilium Notes",
+      "description": "Hierarchical note-taking for large personal knowledge bases, with scripting, sync and encryption (TriliumNext); data on a volume.",
+      "path": "templates/trilium/template.yaml",
+      "sha256": "e402d49cdc23bb19ecb163790bbfd874665d971085fa6186023b74b35c81b0c9"
     },
     {
       "name": "umami",
