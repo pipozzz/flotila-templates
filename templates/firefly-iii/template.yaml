@@ -1,7 +1,7 @@
 name: firefly-iii
 title: Firefly III
 version: "1.0.0"
-description: Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.23 (secret length).
+description: Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
 notes: "Open https://${domain} right away: the first visitor registers the owner account."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. money.example.com", required: true}
