@@ -1,6 +1,6 @@
 # Monica
 
-Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:monica` (or `monica`): Templates, or an
 environment's **From template**.

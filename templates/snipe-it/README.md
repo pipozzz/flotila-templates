@@ -1,6 +1,6 @@
 # Snipe-IT
 
-IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:snipe-it` (or `snipe-it`): Templates, or an
 environment's **From template**.

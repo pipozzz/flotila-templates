@@ -1,6 +1,6 @@
 # LibreChat
 
-Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs a flotila newer than 0.24 (secret length).
+Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:librechat` (or `librechat`): Templates, or an
 environment's **From template**.

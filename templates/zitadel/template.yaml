@@ -1,7 +1,7 @@
 name: zitadel
 title: Zitadel
 version: "1.0.0"
-description: Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+description: Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
 notes: "Open https://${domain}/ui/console and sign in as ${admin_user}@zitadel.${domain} with the admin password you chose. Keep the masterkey in the app's env: it encrypts the stored keys."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. auth.example.com", required: true}

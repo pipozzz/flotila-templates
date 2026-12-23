@@ -1,7 +1,7 @@
 name: snipe-it
 title: Snipe-IT
 version: "1.0.0"
-description: IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+description: IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).
 notes: "Open https://${domain} right away: the setup wizard checks the configuration and creates the first admin account. Email (password resets, alerts) needs MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDR and MAIL_FROM_NAME in the env."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. assets.example.com", required: true}

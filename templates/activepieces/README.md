@@ -1,6 +1,6 @@
 # Activepieces
 
-Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs a flotila newer than 0.24 (secret length).
+Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:activepieces` (or `activepieces`): Templates, or an
 environment's **From template**.
