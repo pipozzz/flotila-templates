@@ -1,0 +1,38 @@
+name: yourls
+title: YOURLS
+version: "1.0.0"
+description: Your own URL shortener with click statistics, a bookmarklet, an API and plugins, with a MariaDB database backed up daily.
+notes: "Open https://${domain}/admin/install.php and click Install YOURLS to create the tables, then sign in at https://${domain}/admin/ as ${admin_user} with the admin password you chose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. go.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the yourls image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: cookie_key, title: Cookie key, description: "Signs sign-in cookies; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "yourls:${version}"
+    labels: {template: yourls}
+    env:
+      YOURLS_SITE: "https://${domain}"
+      YOURLS_USER: "${admin_user}"
+      YOURLS_PASS: "${admin_password}"
+      YOURLS_COOKIEKEY: "${cookie_key}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: YOURLS_DB_HOST
+          user: YOURLS_DB_USER
+          password: YOURLS_DB_PASS
+          database: YOURLS_DB_NAME
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # Answers before and after the install, without signing in.
+        health_path: /admin/install.php
+        memory_mb: 256

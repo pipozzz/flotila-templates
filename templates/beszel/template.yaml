@@ -1,0 +1,24 @@
+name: beszel
+title: Beszel
+version: "1.0.0"
+description: Lightweight server monitoring hub with CPU, memory, disk, network and Docker stats, history and alerts from agents on your hosts; its PocketBase data on a volume backed up daily.
+notes: "Open https://${domain} right away: the first visitor creates the admin account. Then add a system: the hub shows the command or docker-compose file that installs the agent on that host (the agent connects to https://${domain} with its token)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. monitor.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the henrygd/beszel image", default: latest}
+apps:
+  "${name}":
+    image: "henrygd/beszel:${version}"
+    labels: {template: beszel}
+    env:
+      APP_URL: "https://${domain}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8090
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 256
+        volumes: [{name: data, path: /beszel_data}]

@@ -1,0 +1,34 @@
+name: karakeep
+title: Karakeep
+version: "1.0.0"
+description: Bookmark-everything app (formerly Hoarder) for links, notes and images with full-text search, tags and lists, with Meilisearch for search; its SQLite database and crawled assets on a volume.
+notes: "Open https://${domain} right away and sign up: the first account becomes the admin. Then set DISABLE_SIGNUPS=true in the app's env if nobody else should register. The headless Chrome crawler is left out: pages are fetched with plain HTTP requests (no screenshots, no JavaScript); to add it, run the karakeep-chrome image where the app can reach it and set BROWSER_WEB_URL. The database and assets are files on the data volume: back them up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. bookmarks.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/karakeep-app/karakeep image (release is the newest stable version, latest follows the main branch)", default: release}
+  - {name: nextauth_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-search":
+    kind: meilisearch
+apps:
+  "${name}":
+    image: "ghcr.io/karakeep-app/karakeep:${version}"
+    labels: {template: karakeep}
+    env:
+      DATA_DIR: /data
+      NEXTAUTH_URL: "https://${domain}"
+      NEXTAUTH_SECRET: "${nextauth_secret}"
+    databases:
+      - db: "${name}-search"
+        env: MEILI_ADDR
+        env_parts:
+          password: MEILI_MASTER_KEY
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its SQLite database on start.
+        count: 1
+        health_path: /api/health
+        memory_mb: 1024
+        volumes: [{name: data, path: /data}]

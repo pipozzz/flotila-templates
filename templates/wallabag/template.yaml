@@ -1,0 +1,57 @@
+name: wallabag
+title: wallabag
+version: "1.0.0"
+description: Read-it-later app that saves web articles for reading later in the browser, e-readers and mobile apps, with a PostgreSQL database backed up daily; saved images on a volume.
+notes: "Open https://${domain} and sign in as wallabag / wallabag, then change the password right away (Config, User information and Password). Sign-up is off; add users in Internal settings. Email needs SYMFONY__ENV__MAILER_DSN and SYMFONY__ENV__FROM_EMAIL in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. read.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the wallabag/wallabag image", default: latest}
+  - {name: secret, title: Secret, description: "Signs sessions and tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "wallabag/wallabag:${version}"
+    labels: {template: wallabag}
+    env:
+      SYMFONY__ENV__DOMAIN_NAME: "https://${domain}"
+      SYMFONY__ENV__SECRET: "${secret}"
+      SYMFONY__ENV__DATABASE_DRIVER: pdo_pgsql
+      SYMFONY__ENV__FOSUSER_REGISTRATION: "false"
+      SYMFONY__ENV__SERVER_NAME: wallabag
+      # The image creates databases only with a superuser password; flotila's
+      # database exists already, the release command below sets it up.
+      POPULATE_DATABASE: "False"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: SYMFONY__ENV__DATABASE_HOST
+          port: SYMFONY__ENV__DATABASE_PORT
+          user: SYMFONY__ENV__DATABASE_USER
+          password: SYMFONY__ENV__DATABASE_PASSWORD
+          database: SYMFONY__ENV__DATABASE_NAME
+    # Installs wallabag (schema, the wallabag admin, settings) into the empty
+    # database on the first deploy, migrates it on later ones.
+    release:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        cd /var/www/wallabag
+        envsubst < /etc/wallabag/parameters.template.yml > app/config/parameters.yml
+        rm -rf var/cache
+        if [ "$(psql "$DATABASE_URL" -tAc "SELECT to_regclass('public.wallabag_user') IS NOT NULL")" = t ]; then
+          exec su -c "php bin/console doctrine:migrations:migrate --env=prod --no-interaction" -s /bin/sh nobody
+        fi
+        exec su -c "php bin/console wallabag:install --env=prod -n" -s /bin/sh nobody
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /api/info
+        start_timeout: 10m
+        memory_mb: 512
+        # The image runs PHP as nobody and does not chown this directory.
+        volumes: [{name: images, path: /var/www/wallabag/web/assets/images, uid: 65534}]

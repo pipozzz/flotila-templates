@@ -1,0 +1,42 @@
+name: zipline
+title: Zipline
+version: "1.0.0"
+description: File upload and URL shortener server for ShareX, Flameshot and the browser, with embeds, folders and invites, with PostgreSQL backed up daily and S3 storage for the uploads.
+notes: "Open https://${domain} right away: the first visitor creates the super admin account. Then set up ShareX or another uploader from the user menu (Integrations)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. files.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/diced/zipline image", default: latest}
+  - {name: core_secret, title: Secret, description: "Signs sessions and tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-files":
+    kind: s3
+    backup: {schedule: "0 4 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/diced/zipline:${version}"
+    labels: {template: zipline}
+    env:
+      CORE_SECRET: "${core_secret}"
+      CORE_PORT: "3000"
+      CORE_HOSTNAME: 0.0.0.0
+      CORE_TRUST_PROXY: "true"
+      CORE_RETURN_HTTPS_URLS: "true"
+      DATASOURCE_TYPE: s3
+      DATASOURCE_S3_FORCE_PATH_STYLE: "true"
+    databases:
+      - db: "${name}-db"
+      # Sets DATASOURCE_S3_ENDPOINT and the _ACCESS_KEY_ID, _SECRET_ACCESS_KEY,
+      # _BUCKET and _REGION next to it.
+      - db: "${name}-files"
+        env: DATASOURCE_S3_ENDPOINT
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/healthcheck
+        memory_mb: 512

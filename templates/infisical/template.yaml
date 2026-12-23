@@ -1,0 +1,39 @@
+name: infisical
+title: Infisical
+version: "1.0.0"
+description: Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} right away and sign up: the first account becomes the server admin. Keep the encryption key in the app's env: without it the stored secrets cannot be decrypted. Set the SMTP_* variables to invite other users."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. secrets.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the infisical/infisical image", default: latest}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts every stored secret (32 hex characters); generated if empty", secret: true, length: 32}
+  - {name: auth_secret, title: Auth secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "infisical/infisical:${version}"
+    labels: {template: infisical}
+    env:
+      SITE_URL: "https://${domain}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      AUTH_SECRET: "${auth_secret}"
+      NODE_ENV: production
+      TELEMETRY_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env: DB_CONNECTION_URI
+      - db: "${name}-redis"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/status
+        start_timeout: 10m
+        memory_mb: 1024

@@ -1,0 +1,60 @@
+name: odoo
+title: Odoo
+version: "1.0.0"
+description: Open source business apps (CRM, sales, invoicing, inventory, website, projects and more) in one suite, with a PostgreSQL database backed up daily and its filestore on a volume. Needs flotila 0.11 or newer (start order).
+notes: "Open https://${domain} and sign in as admin with the admin password you chose; change the login to your email in Preferences. Install apps from the Apps menu. The database is created on the first start (a few minutes). Outgoing mail is set up in Settings → Technical → Outgoing Mail Servers."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. erp.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the odoo image (a major version such as 19.0; a database is not upgraded to a newer major on its own)", default: "19.0"}
+  - {name: admin_password, title: Admin password, description: "Password of the admin user, set when the database is created", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "odoo:${version}"
+    labels: {template: odoo}
+    env:
+      ODOO_ADMIN_PASSWORD: "${admin_password}"
+      PGSSLMODE: disable
+    databases:
+      # Odoo and psql both read the PG* variables; the link user owns the
+      # database flotila created, which Odoo uses as its only database.
+      - db: "${name}-db"
+        env_parts:
+          host: PGHOST
+          port: PGPORT
+          user: PGUSER
+          password: PGPASSWORD
+          database: PGDATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Installs the base module into the empty database on the first
+        # start (with the filestore on the volume), sets the admin password,
+        # then serves only that database behind the edge.
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            until pg_isready -q; do sleep 2; done
+            ready=$(psql -tAc "select 1 from pg_tables where tablename = 'ir_module_module'")
+            if [ -z "$ready" ]; then
+              odoo -i base --stop-after-init --no-http
+              echo "env.ref('base.user_admin').password = __import__('os').environ['ODOO_ADMIN_PASSWORD']; env.cr.commit()" | odoo shell --no-http
+            fi
+            exec odoo --proxy-mode --no-database-list
+        port: 8069
+        # Start after the database is up: a slow image pull must not start
+        # it with links rendered before the database existed.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it creates its database on the first start.
+        count: 1
+        health_path: /web/health
+        start_timeout: 10m
+        memory_mb: 1536
+        # The image runs as the odoo user (uid 100).
+        volumes: [{name: data, path: /var/lib/odoo, uid: 100}]

@@ -1,0 +1,52 @@
+name: monica
+title: Monica
+version: "1.0.0"
+description: Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} right away: the first visitor registers the first account (sign-up is closed after it). Reminder emails need MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION and MAIL_FROM_ADDRESS in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. monica.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the monica image", default: latest}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+  - {name: hash_salt, title: Hash salt, description: "Salts the IDs in URLs; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "monica:${version}"
+    labels: {template: monica}
+    env:
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      HASH_SALT: "${hash_salt}"
+      APP_ENV: production
+      APP_TRUSTED_PROXIES: "*"
+      APP_DISABLE_SIGNUP: "true"
+      DB_CONNECTION: mysql
+      LOG_CHANNEL: stderr
+    databases:
+      - db: "${name}-db"
+        # The image parses DATABASE_URL itself and expects a query string.
+        env: FLOTILA_DATABASE_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /login
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: storage, path: /var/www/html/storage}]
+      - name: cron
+        # Scheduled tasks: reminders and the contacts' stay-in-touch emails.
+        command: ["cron.sh"]
+        count: 1
+        memory_mb: 256

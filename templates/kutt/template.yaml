@@ -1,0 +1,49 @@
+name: kutt
+title: Kutt
+version: "1.0.0"
+description: URL shortener with custom domains, link statistics, expiring and password-protected links and an API, with PostgreSQL backed up daily and Redis as its cache.
+notes: "Open https://${domain} right away: the first visitor creates the admin account. Sign-up and anonymous links are off; set DISALLOW_REGISTRATION=false in the app's env to let others register (MAIL_* variables for verification emails)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. go.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the kutt/kutt image", default: latest}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "kutt/kutt:${version}"
+    labels: {template: kutt}
+    env:
+      DEFAULT_DOMAIN: "${domain}"
+      JWT_SECRET: "${jwt_secret}"
+      TRUST_PROXY: "true"
+      DB_CLIENT: pg
+      DB_SSL: "false"
+      REDIS_ENABLED: "true"
+      DISALLOW_REGISTRATION: "true"
+      DISALLOW_ANONYMOUS_LINKS: "true"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v2/health
+        memory_mb: 256
