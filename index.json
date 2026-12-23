@@ -2,6 +2,14 @@
   "schema": 1,
   "templates": [
     {
+      "name": "activepieces",
+      "version": "1.0.0",
+      "title": "Activepieces",
+      "description": "Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/activepieces/template.yaml",
+      "sha256": "c633b2a9b569a8e7381877d8065290b9f78e0f1875c44effce172ac682e55ce2"
+    },
+    {
       "name": "actual",
       "version": "1.0.0",
       "title": "Actual Budget",
@@ -66,6 +74,14 @@
       "sha256": "573efe8a2038f8b18317212bae399124f97c8a3eacd76667a1d5b16dffd59aa6"
     },
     {
+      "name": "etherpad",
+      "version": "1.0.0",
+      "title": "Etherpad",
+      "description": "Real-time collaborative text editor (pads with authorship colours, chat and history), with a PostgreSQL database backed up daily.",
+      "path": "templates/etherpad/template.yaml",
+      "sha256": "5efbaf5c63e8832b4edcf2d1a7afaa5d19f4a2d859c9ffdf07fa503cf3d1c488"
+    },
+    {
       "name": "excalidraw",
       "version": "1.0.0",
       "title": "Excalidraw",
@@ -98,12 +114,28 @@
       "sha256": "d3e6f3fdeb1c22e8acb90e83d35fb65a9b66d9a9b70b19404cd266415b54cc4b"
     },
     {
+      "name": "gatus",
+      "version": "1.0.0",
+      "title": "Gatus",
+      "description": "Status page and uptime monitoring of HTTP, TCP, DNS and ICMP endpoints configured in one YAML file, with a PostgreSQL database for results backed up daily. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/gatus/template.yaml",
+      "sha256": "9b907259ee0f42b5d15e4cc1be3fa7e9af1ea7c76c66c5c7f7d6d260fdcefd7f"
+    },
+    {
       "name": "ghost",
       "version": "1.0.0",
       "title": "Ghost",
       "description": "Publishing platform (blog, newsletter) with a MySQL database backed up daily.",
       "path": "templates/ghost/template.yaml",
       "sha256": "910ba138de10f60933fabc25884b5503016a7bcbcad338f1af20020c57c92602"
+    },
+    {
+      "name": "ghostfolio",
+      "version": "1.0.0",
+      "title": "Ghostfolio",
+      "description": "Wealth management for stocks, ETFs and crypto that tracks your portfolio's performance, with PostgreSQL backed up daily and Redis as the cache.",
+      "path": "templates/ghostfolio/template.yaml",
+      "sha256": "dd375e36b2b05b1f30d8e8c2e9041e8cf3a136c75c203af7b421b30ffca1d7e6"
     },
     {
       "name": "gitea",
@@ -178,12 +210,68 @@
       "sha256": "68cad70ee545944d6bf90252640fa5e99d253332616525953b9e8b31306604e7"
     },
     {
+      "name": "joplin",
+      "version": "1.0.0",
+      "title": "Joplin Server",
+      "description": "Sync server for the Joplin note-taking apps, with sharing and publishing of notes, with a PostgreSQL database backed up daily (notes and attachments are stored in it). Needs flotila 0.13 or newer (health check host).",
+      "path": "templates/joplin/template.yaml",
+      "sha256": "195fb890e258941d5c251865ba39e7b888712923c47ffc1b71ff6c9333360dd9"
+    },
+    {
+      "name": "kanboard",
+      "version": "1.0.0",
+      "title": "Kanboard",
+      "description": "Simple kanban project management with swimlanes, subtasks and automatic actions, with a PostgreSQL database backed up daily; attachments and plugins on volumes.",
+      "path": "templates/kanboard/template.yaml",
+      "sha256": "d90d8b7c052c43d8d0fe6c956125f4fff35aaa0d090c0c6e886b51f05272210d"
+    },
+    {
+      "name": "kavita",
+      "version": "1.0.0",
+      "title": "Kavita",
+      "description": "Reading server for manga, comics and e-books with a web reader and OPDS; its database, settings and the library on volumes.",
+      "path": "templates/kavita/template.yaml",
+      "sha256": "b29e93ca9de4ee226bdbbcb9f8274086e80027dbe09af83982d8209fb9a96ff4"
+    },
+    {
       "name": "keycloak",
       "version": "1.0.0",
       "title": "Keycloak",
       "description": "Identity and access management (SSO with OpenID Connect and SAML) with a PostgreSQL database backed up daily.",
       "path": "templates/keycloak/template.yaml",
       "sha256": "3a99be3d7f51be7a6ab1a939e89fc4e3038507d6a4a46347c7b995cd7bc24ec4"
+    },
+    {
+      "name": "kimai",
+      "version": "1.0.0",
+      "title": "Kimai",
+      "description": "Time tracking for freelancers and teams with customers, projects, timesheets and invoices, with a MySQL database backed up daily; data and plugins on volumes.",
+      "path": "templates/kimai/template.yaml",
+      "sha256": "04adadbb1ea869960d4269fc051da113cbaae9eba0311baf9c61ba6387951887"
+    },
+    {
+      "name": "komga",
+      "version": "1.0.0",
+      "title": "Komga",
+      "description": "Media server for comics, manga and e-books with a web reader, OPDS and Kobo sync; its database, settings and the library on volumes.",
+      "path": "templates/komga/template.yaml",
+      "sha256": "b40a0062fa2d13e38abecf5ad4079f69cc5195f7170b73bbd29077b09f185bd3"
+    },
+    {
+      "name": "librechat",
+      "version": "1.0.0",
+      "title": "LibreChat",
+      "description": "Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/librechat/template.yaml",
+      "sha256": "093fb4dece99c2bec2c8bdf01fa0a21a13c4bc88d3f2117fd9e4f6bcdad5260a"
+    },
+    {
+      "name": "linkding",
+      "version": "1.0.0",
+      "title": "linkding",
+      "description": "Minimal bookmark manager with tags, archiving and browser extensions, with a PostgreSQL database backed up daily and favicons and previews on a volume.",
+      "path": "templates/linkding/template.yaml",
+      "sha256": "6c9a94473ac9cc4e58c9af4f4c712c3ed725aaf49a46103a75618fe5f9d8c708"
     },
     {
       "name": "linkwarden",
@@ -274,6 +362,14 @@
       "sha256": "2f8b2eb951339c65b22137ce8b576a9921a6449e327eca56d1b19183a1a43329"
     },
     {
+      "name": "node-red",
+      "version": "1.0.0",
+      "title": "Node-RED",
+      "description": "Low-code flow editor for wiring APIs, devices and services together, with the editor behind a sign-in; flows, credentials and installed nodes on a volume. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/node-red/template.yaml",
+      "sha256": "0ffef2a66e945eac0b5dcc85667f41b4625742f6b419ab40cf4fe4f85da5e76a"
+    },
+    {
       "name": "ntfy",
       "version": "1.0.0",
       "title": "ntfy",
@@ -314,6 +410,22 @@
       "sha256": "7223b818292dd1a3c5ebea3bce011004ff0039c50d5e4dc00d514488a57131dc"
     },
     {
+      "name": "pocket-id",
+      "version": "1.0.0",
+      "title": "Pocket ID",
+      "description": "Simple OpenID Connect provider that signs users in with passkeys only, with a PostgreSQL database backed up daily (uploads stored in it too).",
+      "path": "templates/pocket-id/template.yaml",
+      "sha256": "5e6acd22f794be423a6c7ee02fb11b35a98de88323e83bcbc14f5ae539d02cbb"
+    },
+    {
+      "name": "readeck",
+      "version": "1.0.0",
+      "title": "Readeck",
+      "description": "Read-it-later app that saves web pages, articles and videos for offline reading with highlights and e-book export, with a PostgreSQL database backed up daily and the saved content on a volume.",
+      "path": "templates/readeck/template.yaml",
+      "sha256": "5c9ff433a66ebc64ccaf1287093eba609a271fbc04cfb7d698467a75c6a9c53e"
+    },
+    {
       "name": "redmine",
       "version": "1.0.0",
       "title": "Redmine",
@@ -328,6 +440,14 @@
       "description": "Privacy-respecting metasearch engine that queries many search engines without tracking; stateless.",
       "path": "templates/searxng/template.yaml",
       "sha256": "e59b726216c78ec03dff0ff070d9ced170e7f38120b39ae8c69ce2050c7aeb99"
+    },
+    {
+      "name": "semaphore",
+      "version": "1.0.0",
+      "title": "Semaphore UI",
+      "description": "Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/semaphore/template.yaml",
+      "sha256": "92280ad11f45fb340326c434d38fd322fcc16b2aaecb6592700d4c6171612241"
     },
     {
       "name": "shlink",
@@ -346,6 +466,14 @@
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
     },
     {
+      "name": "tandoor",
+      "version": "1.0.0",
+      "title": "Tandoor Recipes",
+      "description": "Recipe manager with meal planning, shopping lists and recipe import from websites, with a PostgreSQL database backed up daily; images and files on a volume.",
+      "path": "templates/tandoor/template.yaml",
+      "sha256": "8d4535838a200ccd0fdaa0959eab8764c4033e236a8fab4b36e0ac52f1f45be8"
+    },
+    {
       "name": "trilium",
       "version": "1.0.0",
       "title": "Trilium Notes",
@@ -360,6 +488,14 @@
       "description": "Privacy-friendly web analytics with a PostgreSQL database backed up daily.",
       "path": "templates/umami/template.yaml",
       "sha256": "466f0fa796456fefe166300261c7fbec07f3bc820bd25d3602afd5af9e289647"
+    },
+    {
+      "name": "unleash",
+      "version": "1.0.0",
+      "title": "Unleash",
+      "description": "Feature flag management with gradual rollouts, targeting and SDKs for most languages, with a PostgreSQL database backed up daily.",
+      "path": "templates/unleash/template.yaml",
+      "sha256": "e6a2b4ed4818b26ed8e838e671e8db7f88ca8edf912a6fa865ccb27a2bdf19c7"
     },
     {
       "name": "uptime-kuma",
@@ -386,6 +522,14 @@
       "sha256": "0464ad6a894c04a9ce8d08cef2aa6ae9f340d68a7b20c880c953122140c4240d"
     },
     {
+      "name": "wakapi",
+      "version": "1.0.0",
+      "title": "Wakapi",
+      "description": "Self-hosted, WakaTime-compatible backend for coding statistics from your editor's WakaTime plugin, with a PostgreSQL database backed up daily.",
+      "path": "templates/wakapi/template.yaml",
+      "sha256": "d451bda1c01cad0895cba497736e7a114ae498a4ff288f3dbe80ac7caa3e0ab6"
+    },
+    {
       "name": "wikijs",
       "version": "1.0.0",
       "title": "Wiki.js",
@@ -394,12 +538,28 @@
       "sha256": "5667b33be22e0450aa7eeb0f4c2e960e0f47c80912b9dba5bf1e58d80fa97c89"
     },
     {
+      "name": "windmill",
+      "version": "1.0.0",
+      "title": "Windmill",
+      "description": "Developer platform for scripts, workflows and internal tools (Python, TypeScript, Go, Bash, SQL) with a server app and a worker app, with a PostgreSQL database backed up daily.",
+      "path": "templates/windmill/template.yaml",
+      "sha256": "cc18fb4e8094388433449471b24e1c965cb2e357e1600f390db3d7dc5d45aa9d"
+    },
+    {
       "name": "wordpress",
       "version": "1.0.0",
       "title": "WordPress",
       "description": "WordPress with a MySQL database backed up daily.",
       "path": "templates/wordpress/template.yaml",
       "sha256": "71ec230dc280e18a8a6252c217bf13237d8bc5c56e3789ea869fc82e5610712d"
+    },
+    {
+      "name": "zitadel",
+      "version": "1.0.0",
+      "title": "Zitadel",
+      "description": "Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/zitadel/template.yaml",
+      "sha256": "9c235bc1fd7d71226d79b507fe20cbb431c69121a394d079d304b913fb3acc7f"
     }
   ]
 }
