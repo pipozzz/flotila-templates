@@ -1,7 +1,7 @@
 name: activepieces
 title: Activepieces
 version: "1.0.0"
-description: Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs a flotila newer than 0.24 (secret length).
+description: Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs flotila 0.24.1 or newer (secret length).
 notes: "Open https://${domain} right away and sign up: the first account becomes the platform admin. Webhook and app triggers use https://${domain}."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. automate.example.com", required: true}

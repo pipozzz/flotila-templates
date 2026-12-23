@@ -1,7 +1,7 @@
 name: monica
 title: Monica
 version: "1.0.0"
-description: Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+description: Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).
 notes: "Open https://${domain} right away: the first visitor registers the first account (sign-up is closed after it). Reminder emails need MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION and MAIL_FROM_ADDRESS in the env."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. monica.example.com", required: true}

@@ -1,6 +1,6 @@
 # Zitadel
 
-Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:zitadel` (or `zitadel`): Templates, or an
 environment's **From template**.

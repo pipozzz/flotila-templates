@@ -1,6 +1,6 @@
 # Semaphore UI
 
-Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:semaphore` (or `semaphore`): Templates, or an
 environment's **From template**.

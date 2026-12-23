@@ -1,6 +1,6 @@
 # Infisical
 
-Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs a flotila newer than 0.24 (secret length).
+Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:infisical` (or `infisical`): Templates, or an
 environment's **From template**.
