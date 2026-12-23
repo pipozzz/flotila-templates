@@ -5,9 +5,9 @@
       "name": "activepieces",
       "version": "1.0.0",
       "title": "Activepieces",
-      "description": "Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Workflow automation with hundreds of integrations and AI agents (a Zapier alternative), with PostgreSQL (pgvector) backed up daily and Redis for the job queue. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/activepieces/template.yaml",
-      "sha256": "c633b2a9b569a8e7381877d8065290b9f78e0f1875c44effce172ac682e55ce2"
+      "sha256": "3bd1054f7a40ca306ccdf85af630e1be697d20b328f34b17388d19c67c2d74cc"
     },
     {
       "name": "actual",
@@ -253,9 +253,9 @@
       "name": "infisical",
       "version": "1.0.0",
       "title": "Infisical",
-      "description": "Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/infisical/template.yaml",
-      "sha256": "4d27189552dfb4fa163090c28afee87664040daea043655850b39054be5c730d"
+      "sha256": "2378ab9b46dc047d81f58d3b398e87064487a346813da49bef217cf0938f08c2"
     },
     {
       "name": "it-tools",
@@ -341,9 +341,9 @@
       "name": "librechat",
       "version": "1.0.0",
       "title": "LibreChat",
-      "description": "Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/librechat/template.yaml",
-      "sha256": "093fb4dece99c2bec2c8bdf01fa0a21a13c4bc88d3f2117fd9e4f6bcdad5260a"
+      "sha256": "4109d7eb92f02b6509ffe5d895d2e10c8e6e0dc61b329f486f80afe47861bb19"
     },
     {
       "name": "linkding",
@@ -421,9 +421,9 @@
       "name": "monica",
       "version": "1.0.0",
       "title": "Monica",
-      "description": "Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/monica/template.yaml",
-      "sha256": "2cfebcc9721808f33927b2e426609cf7da7c7f1503d14675473461ca094cc891"
+      "sha256": "dd1012199b832a811119040a277202132c07bb9e3f769fa541f17f617b2542cb"
     },
     {
       "name": "n8n",
@@ -565,9 +565,9 @@
       "name": "semaphore",
       "version": "1.0.0",
       "title": "Semaphore UI",
-      "description": "Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/semaphore/template.yaml",
-      "sha256": "92280ad11f45fb340326c434d38fd322fcc16b2aaecb6592700d4c6171612241"
+      "sha256": "51fb7d2f410fdee4bad89a7ba82efe96c10dcfe6ac33f3e2bc2d4498c0eab03b"
     },
     {
       "name": "shlink",
@@ -581,9 +581,9 @@
       "name": "snipe-it",
       "version": "1.0.0",
       "title": "Snipe-IT",
-      "description": "IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).",
+      "description": "IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/snipe-it/template.yaml",
-      "sha256": "c5ebc5b125a187545aead1aa6aca71c83d6c981f11a8e5a5ba0a17cb8f02b798"
+      "sha256": "3ad5598f1220df39cd48a1ec6eaa374ce9615b02d790c172e7a941d017a44af6"
     },
     {
       "name": "stirling-pdf",
@@ -725,9 +725,9 @@
       "name": "zitadel",
       "version": "1.0.0",
       "title": "Zitadel",
-      "description": "Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).",
+      "description": "Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/zitadel/template.yaml",
-      "sha256": "9c235bc1fd7d71226d79b507fe20cbb431c69121a394d079d304b913fb3acc7f"
+      "sha256": "25fed4bf94cf7ae24eab2eae0e758f6adfc890d10392bd3193989e111cf2fd02"
     }
   ]
 }
