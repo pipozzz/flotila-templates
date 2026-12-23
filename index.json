@@ -34,6 +34,14 @@
       "sha256": "e41a7969549e57894d1c855ac2d54e932db253d2b855d3ce8e14052e9fa8b050"
     },
     {
+      "name": "beszel",
+      "version": "1.0.0",
+      "title": "Beszel",
+      "description": "Lightweight server monitoring hub with CPU, memory, disk, network and Docker stats, history and alerts from agents on your hosts; its PocketBase data on a volume backed up daily.",
+      "path": "templates/beszel/template.yaml",
+      "sha256": "e11971a8d3a5babd053e2b8f1c6802fa3696d5f15aa3f768e6c4addb226c38f9"
+    },
+    {
       "name": "changedetection",
       "version": "1.0.0",
       "title": "changedetection.io",
@@ -48,6 +56,14 @@
       "description": "Customer support inbox for live chat, email and social channels (an Intercom/Zendesk alternative), a web service and a worker, with PostgreSQL (pgvector) backed up daily, Redis and S3 storage for attachments.",
       "path": "templates/chatwoot/template.yaml",
       "sha256": "1c4d7c3e72420865018363cf469b16ec6b18986a38fc73ec02dad45f462d8d4a"
+    },
+    {
+      "name": "cyberchef",
+      "version": "1.0.0",
+      "title": "CyberChef",
+      "description": "The \"Cyber Swiss Army Knife\" for encoding, decoding, encryption, compression and data analysis in the browser; static, stateless.",
+      "path": "templates/cyberchef/template.yaml",
+      "sha256": "3a3a68e619677694a4b82c6c64247bd24e09297b29c3f45b0d5687a65461efc8"
     },
     {
       "name": "directus",
@@ -72,6 +88,22 @@
       "description": "Document signing (a DocuSign alternative) with a PostgreSQL database backed up daily; documents on a volume.",
       "path": "templates/docuseal/template.yaml",
       "sha256": "573efe8a2038f8b18317212bae399124f97c8a3eacd76667a1d5b16dffd59aa6"
+    },
+    {
+      "name": "dolibarr",
+      "version": "1.0.0",
+      "title": "Dolibarr",
+      "description": "ERP and CRM for small businesses (contacts, quotes, invoices, orders, stock, projects, HR, accounting), with a MariaDB database backed up daily; documents and custom modules on volumes. Needs flotila 0.11 or newer (start order).",
+      "path": "templates/dolibarr/template.yaml",
+      "sha256": "997828e706b5d17b353434d9c56afdf743029dce9f2773cd00aaef8c96634553"
+    },
+    {
+      "name": "drawio",
+      "version": "1.0.0",
+      "title": "draw.io",
+      "description": "Diagram editor for flowcharts, network and UML diagrams (diagrams.net); stateless, diagrams are saved to your device or cloud storage.",
+      "path": "templates/drawio/template.yaml",
+      "sha256": "6810fb327a59fbe45fe9281d39bfce82b75095361b0dc8b61f65512d390d6f0e"
     },
     {
       "name": "etherpad",
@@ -194,6 +226,22 @@
       "sha256": "92bafe6fc94bb5e297f22da5ce983d36d6df0e8d21f7b1ff8564fe5d6f4d6f2e"
     },
     {
+      "name": "homebox",
+      "version": "1.0.0",
+      "title": "Homebox",
+      "description": "Home inventory and organization system for items, locations, warranties and maintenance with labels and QR codes, with a PostgreSQL database backed up daily and attachments on a volume.",
+      "path": "templates/homebox/template.yaml",
+      "sha256": "4b247ea9fc0b28347a56dbeb4a8e28f4b2db5c3cc5dcfbb30a81d7978cdb1df2"
+    },
+    {
+      "name": "infisical",
+      "version": "1.0.0",
+      "title": "Infisical",
+      "description": "Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/infisical/template.yaml",
+      "sha256": "4d27189552dfb4fa163090c28afee87664040daea043655850b39054be5c730d"
+    },
+    {
       "name": "it-tools",
       "version": "1.0.0",
       "title": "IT Tools",
@@ -224,6 +272,14 @@
       "description": "Simple kanban project management with swimlanes, subtasks and automatic actions, with a PostgreSQL database backed up daily; attachments and plugins on volumes.",
       "path": "templates/kanboard/template.yaml",
       "sha256": "d90d8b7c052c43d8d0fe6c956125f4fff35aaa0d090c0c6e886b51f05272210d"
+    },
+    {
+      "name": "karakeep",
+      "version": "1.0.0",
+      "title": "Karakeep",
+      "description": "Bookmark-everything app (formerly Hoarder) for links, notes and images with full-text search, tags and lists, with Meilisearch for search; its SQLite database and crawled assets on a volume.",
+      "path": "templates/karakeep/template.yaml",
+      "sha256": "f0121ba903c69070d4127726f0562687812d1f65e02e3c018c6eecb4a09b2722"
     },
     {
       "name": "kavita",
@@ -258,6 +314,14 @@
       "sha256": "b40a0062fa2d13e38abecf5ad4079f69cc5195f7170b73bbd29077b09f185bd3"
     },
     {
+      "name": "kutt",
+      "version": "1.0.0",
+      "title": "Kutt",
+      "description": "URL shortener with custom domains, link statistics, expiring and password-protected links and an API, with PostgreSQL backed up daily and Redis as its cache.",
+      "path": "templates/kutt/template.yaml",
+      "sha256": "bd45b1becbf7e57127f1295efca87925c4fb148352f2a34c613167dbf8f3c22c"
+    },
+    {
       "name": "librechat",
       "version": "1.0.0",
       "title": "LibreChat",
@@ -288,6 +352,14 @@
       "description": "Newsletter and mailing list manager with a PostgreSQL database backed up daily.",
       "path": "templates/listmonk/template.yaml",
       "sha256": "df5d3f4a1cbcd6f77a10f91f2311535cfe8c40c76abe05b54e935e71ada6868f"
+    },
+    {
+      "name": "lubelogger",
+      "version": "1.0.0",
+      "title": "LubeLogger",
+      "description": "Vehicle maintenance and fuel mileage tracker with service records, reminders, taxes and attachments; its LiteDB database, documents and keys on volumes.",
+      "path": "templates/lubelogger/template.yaml",
+      "sha256": "c328ad74232b8326c66968f5142859e78912c749e3dfa2db62f4938b4ff95a98"
     },
     {
       "name": "mattermost",
@@ -328,6 +400,14 @@
       "description": "Minimalist, fast feed reader with a Fever/Google Reader API for mobile apps, with a PostgreSQL database backed up daily.",
       "path": "templates/miniflux/template.yaml",
       "sha256": "59537aef6ed0b0453d8285f373ef160c881893c751464f6ccc53a67a12816e97"
+    },
+    {
+      "name": "monica",
+      "version": "1.0.0",
+      "title": "Monica",
+      "description": "Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/monica/template.yaml",
+      "sha256": "2cfebcc9721808f33927b2e426609cf7da7c7f1503d14675473461ca094cc891"
     },
     {
       "name": "n8n",
@@ -378,6 +458,14 @@
       "sha256": "c485724f04ba6bc57b2d850b7062176572fd9f2ca29ccf9828f565a48a2aa25c"
     },
     {
+      "name": "odoo",
+      "version": "1.0.0",
+      "title": "Odoo",
+      "description": "Open source business apps (CRM, sales, invoicing, inventory, website, projects and more) in one suite, with a PostgreSQL database backed up daily and its filestore on a volume. Needs flotila 0.11 or newer (start order).",
+      "path": "templates/odoo/template.yaml",
+      "sha256": "7a8b21c7a77e7295d8b72a511b333e82ec072a4de903c8f841cc38e6915d1640"
+    },
+    {
       "name": "open-webui",
       "version": "1.0.0",
       "title": "Open WebUI",
@@ -418,6 +506,14 @@
       "sha256": "5e6acd22f794be423a6c7ee02fb11b35a98de88323e83bcbc14f5ae539d02cbb"
     },
     {
+      "name": "privatebin",
+      "version": "1.0.0",
+      "title": "PrivateBin",
+      "description": "Minimalist pastebin where the server has zero knowledge of the pastes (encrypted in the browser), with expiry, burn after reading and discussions; pastes on a volume.",
+      "path": "templates/privatebin/template.yaml",
+      "sha256": "92050f41e591e563174f100654141dcbb0512d27bf1f17c2e595f649748e56d7"
+    },
+    {
       "name": "readeck",
       "version": "1.0.0",
       "title": "Readeck",
@@ -442,6 +538,14 @@
       "sha256": "e59b726216c78ec03dff0ff070d9ced170e7f38120b39ae8c69ce2050c7aeb99"
     },
     {
+      "name": "seerr",
+      "version": "1.0.0",
+      "title": "Seerr",
+      "description": "Media request manager for Jellyfin, Plex and Emby with Sonarr and Radarr integration (the merged Overseerr and Jellyseerr), with a PostgreSQL database backed up daily and its settings on a volume.",
+      "path": "templates/seerr/template.yaml",
+      "sha256": "291c50b64c67f478117d60f7dc6a48d68f16db0318ef44bd117fd28e0d87aa2a"
+    },
+    {
       "name": "semaphore",
       "version": "1.0.0",
       "title": "Semaphore UI",
@@ -456,6 +560,14 @@
       "description": "URL shortener with visit statistics and a REST API, with a PostgreSQL database backed up daily.",
       "path": "templates/shlink/template.yaml",
       "sha256": "b80ca240f3edcc18b87efebd57f239ea4db7e756e18ad0d2c4eacd52f5e9b2fd"
+    },
+    {
+      "name": "snipe-it",
+      "version": "1.0.0",
+      "title": "Snipe-IT",
+      "description": "IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).",
+      "path": "templates/snipe-it/template.yaml",
+      "sha256": "c5ebc5b125a187545aead1aa6aca71c83d6c981f11a8e5a5ba0a17cb8f02b798"
     },
     {
       "name": "stirling-pdf",
@@ -480,6 +592,14 @@
       "description": "Hierarchical note-taking for large personal knowledge bases, with scripting, sync and encryption (TriliumNext); data on a volume.",
       "path": "templates/trilium/template.yaml",
       "sha256": "e402d49cdc23bb19ecb163790bbfd874665d971085fa6186023b74b35c81b0c9"
+    },
+    {
+      "name": "twenty",
+      "version": "1.0.0",
+      "title": "Twenty",
+      "description": "Open-source CRM (a Salesforce alternative) with a server app and a worker app, with a PostgreSQL database backed up daily, Redis for the job queue and S3 storage for files.",
+      "path": "templates/twenty/template.yaml",
+      "sha256": "5cc5dcb5416356ff3b6f5e301829c2154492ad219414813b1ae96a62b898aaf7"
     },
     {
       "name": "umami",
@@ -530,6 +650,22 @@
       "sha256": "d451bda1c01cad0895cba497736e7a114ae498a4ff288f3dbe80ac7caa3e0ab6"
     },
     {
+      "name": "wallabag",
+      "version": "1.0.0",
+      "title": "wallabag",
+      "description": "Read-it-later app that saves web articles for reading later in the browser, e-readers and mobile apps, with a PostgreSQL database backed up daily; saved images on a volume.",
+      "path": "templates/wallabag/template.yaml",
+      "sha256": "78ce4ed29f58348e15c4062de2c00de89d3015875e2393dd7682905a3b979099"
+    },
+    {
+      "name": "wallos",
+      "version": "1.0.0",
+      "title": "Wallos",
+      "description": "Personal subscription tracker for recurring costs with reminders, statistics and currency conversion; its SQLite database and uploaded logos on volumes backed up daily.",
+      "path": "templates/wallos/template.yaml",
+      "sha256": "018ab79bc92e750813411d5fa097a4b2c6ae22e9e99356548461ac0335bb4eef"
+    },
+    {
       "name": "wikijs",
       "version": "1.0.0",
       "title": "Wiki.js",
@@ -552,6 +688,22 @@
       "description": "WordPress with a MySQL database backed up daily.",
       "path": "templates/wordpress/template.yaml",
       "sha256": "71ec230dc280e18a8a6252c217bf13237d8bc5c56e3789ea869fc82e5610712d"
+    },
+    {
+      "name": "yourls",
+      "version": "1.0.0",
+      "title": "YOURLS",
+      "description": "Your own URL shortener with click statistics, a bookmarklet, an API and plugins, with a MariaDB database backed up daily.",
+      "path": "templates/yourls/template.yaml",
+      "sha256": "07c47a84d797dea0a7d8d2c939ccf10381af43f5778b19aac350b5d13485fe94"
+    },
+    {
+      "name": "zipline",
+      "version": "1.0.0",
+      "title": "Zipline",
+      "description": "File upload and URL shortener server for ShareX, Flameshot and the browser, with embeds, folders and invites, with PostgreSQL backed up daily and S3 storage for the uploads.",
+      "path": "templates/zipline/template.yaml",
+      "sha256": "585ee54fdc36e86f2695a5e8da8465e1b17558709024ec23f88f92c2a746eeae"
     },
     {
       "name": "zitadel",
