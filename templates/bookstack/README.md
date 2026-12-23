@@ -1,6 +1,6 @@
 # BookStack
 
-Wiki organised as shelves, books, chapters and pages, with a MariaDB database backed up daily. Needs a flotila newer than 0.24 (secret length).
+Wiki organised as shelves, books, chapters and pages, with a MariaDB database backed up daily. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:bookstack` (or `bookstack`): Templates, or an
 environment's **From template**.

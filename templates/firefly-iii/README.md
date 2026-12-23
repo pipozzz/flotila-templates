@@ -1,6 +1,6 @@
 # Firefly III
 
-Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
 
 Deploy it in flotila as `official:firefly-iii` (or `firefly-iii`): Templates, or an
 environment's **From template**.
