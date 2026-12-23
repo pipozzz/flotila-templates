@@ -1,0 +1,84 @@
+name: mautic
+title: Mautic
+version: "1.0.0"
+description: Marketing automation for email campaigns, segments, landing pages, forms and lead scoring (a HubSpot alternative), with a MySQL database backed up daily and its configuration and media on volumes. Needs flotila 0.13 or newer (config files).
+notes: "Mautic installs itself on the first start (a few minutes): then open https://${domain} and sign in as ${admin_user} with the admin password you chose. Set up email sending in Settings → Configuration → Email Settings. The scheduled jobs (segments, campaigns) and the queue workers run in the same container as the web server."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. marketing.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the mautic/mautic image (an apache variant, e.g. 7-apache)", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_email, title: Admin email, description: "Email address of the admin account", required: true}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: time_zone, title: Time zone, description: "PHP's time zone, e.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: mysql
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "mautic/mautic:${version}"
+    labels: {template: mautic}
+    env:
+      # Read only by the install below (not MAUTIC_*: Mautic reads those as settings).
+      INSTALL_URL: "https://${domain}"
+      INSTALL_ADMIN_USERNAME: "${admin_user}"
+      INSTALL_ADMIN_EMAIL: "${admin_email}"
+      INSTALL_ADMIN_PASSWORD: "${admin_password}"
+      MAUTIC_TRUSTED_PROXIES: '["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"]'
+      MAUTIC_MESSENGER_DSN_EMAIL: "doctrine://default"
+      MAUTIC_MESSENGER_DSN_HIT: "doctrine://default"
+      DOCKER_MAUTIC_ROLE: mautic_web
+      DOCKER_MAUTIC_WORKERS_CONSUME_EMAIL: "1"
+      DOCKER_MAUTIC_WORKERS_CONSUME_HIT: "1"
+      DOCKER_MAUTIC_WORKERS_CONSUME_FAILED: "1"
+      PHP_INI_VALUE_DATE_TIMEZONE: "${time_zone}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: MAUTIC_DB_HOST
+          port: MAUTIC_DB_PORT
+          user: MAUTIC_DB_USER
+          password: MAUTIC_DB_PASSWORD
+          database: MAUTIC_DB_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it installs and migrates its database on start, and
+        # the cron jobs and workers run inside it.
+        count: 1
+        health_path: /s/login
+        start_timeout: 10m
+        memory_mb: 1536
+        # The image's entrypoint hands these to www-data.
+        volumes:
+          - {name: config, path: /var/www/html/config}
+          - {name: logs, path: /var/www/html/var/logs}
+          - {name: files, path: /var/www/html/docroot/media/files}
+          - {name: images, path: /var/www/html/docroot/media/images}
+        files:
+          # Replaces the image's web role script: services of an app do not
+          # share volumes, so the cron and worker roles (which need the
+          # config volume's local.php) run here in the background. It also
+          # installs Mautic from the env on the first start instead of the
+          # open web installer.
+          - path: /entrypoint_mautic_web.sh
+            mode: "0755"
+            content: |
+              #!/bin/bash
+              source /startup/logger.sh
+              installed() {
+                php -r "include('${MAUTIC_VOLUME_CONFIG}/local.php'); exit(!empty(\$parameters['db_driver']) && !empty(\$parameters['site_url']) ? 0 : 1);"
+              }
+              if installed; then
+                log "[mautic_web]: Mautic is already installed, running migrations..."
+                su -s /bin/bash "$MAUTIC_WWW_USER" -c 'php "$MAUTIC_CONSOLE" doctrine:migrations:migrate -n'
+              else
+                log "[mautic_web]: installing Mautic for $INSTALL_URL..."
+                su -s /bin/bash "$MAUTIC_WWW_USER" -c 'php "$MAUTIC_CONSOLE" mautic:install --force --admin_username="$INSTALL_ADMIN_USERNAME" --admin_email="$INSTALL_ADMIN_EMAIL" --admin_password="$INSTALL_ADMIN_PASSWORD" --admin_firstname=Admin --admin_lastname=Mautic "$INSTALL_URL"' || exit 1
+              fi
+              unset INSTALL_ADMIN_PASSWORD
+              DOCKER_MAUTIC_ROLE=mautic_cron /entrypoint_mautic_cron.sh &
+              DOCKER_MAUTIC_ROLE=mautic_worker /entrypoint_mautic_worker.sh &
+              exec apache2-foreground

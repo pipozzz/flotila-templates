@@ -1,0 +1,38 @@
+name: huginn
+title: Huginn
+version: "1.0.0"
+description: Agents that watch websites, feeds and APIs and act on what they find (an IFTTT/Zapier alternative you host), web and job workers in one app, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. New users sign up with the invitation code in the app's INVITATION_CODE env. Set the SMTP_* variables for email agents and password resets."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. huginn.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/huginn/huginn image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it (at least 8 characters)", required: true}
+  - {name: app_secret_token, title: Secret token, description: "Signs sessions; generated if empty", secret: true}
+  - {name: invitation_code, title: Invitation code, description: "Needed to sign up; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/huginn/huginn:${version}"
+    labels: {template: huginn}
+    env:
+      DOMAIN: "${domain}"
+      APP_SECRET_TOKEN: "${app_secret_token}"
+      INVITATION_CODE: "${invitation_code}"
+      SEED_USERNAME: "${admin_user}"
+      SEED_PASSWORD: "${admin_password}"
+      TIMEZONE: UTC
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /users/sign_in
+        start_timeout: 10m
+        memory_mb: 1024

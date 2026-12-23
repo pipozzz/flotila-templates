@@ -1,0 +1,28 @@
+name: pgadmin
+title: pgAdmin
+version: "1.0.0"
+description: Web administration and query tool for PostgreSQL servers; its settings and saved servers on a volume backed up daily.
+notes: "Open https://${domain} and sign in with ${admin_email} and the password you chose. Add a server with the host and port from a database's credentials in flotila."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pgadmin.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dpage/pgadmin4 image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+apps:
+  "${name}":
+    image: "dpage/pgadmin4:${version}"
+    labels: {template: pgadmin}
+    env:
+      PGADMIN_DEFAULT_EMAIL: "${admin_email}"
+      PGADMIN_DEFAULT_PASSWORD: "${admin_password}"
+      PGADMIN_DISABLE_POSTFIX: "true"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its SQLite configuration database is on a volume.
+        count: 1
+        health_path: /misc/ping
+        memory_mb: 512
+        volumes: [{name: data, path: /var/lib/pgadmin, uid: 5050}]

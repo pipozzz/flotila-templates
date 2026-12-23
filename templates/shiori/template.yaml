@@ -1,0 +1,35 @@
+name: shiori
+title: Shiori
+version: "1.0.0"
+description: Simple bookmark manager with offline archives of the pages, tags and a browser extension, with a PostgreSQL database backed up daily and archives and thumbnails on a volume.
+notes: "Open https://${domain} right away and sign in as shiori with the password gopher (created on the first start), then add your own owner account in Settings → Accounts and delete the shiori account. Install the browser extension or the bookmarklet to save pages."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. bookmarks.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/go-shiori/shiori image", default: latest}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/go-shiori/shiori:${version}"
+    labels: {template: shiori}
+    env:
+      SHIORI_HTTP_SECRET_KEY: "${secret_key}"
+      SHIORI_DIR: /shiori
+      # lib/pq asks for TLS by default.
+      PGSSLMODE: disable
+    databases:
+      - db: "${name}-db"
+        env: SHIORI_DATABASE_URL
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /system/liveness
+        memory_mb: 256
+        volumes: [{name: data, path: /shiori}]

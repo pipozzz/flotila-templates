@@ -1,0 +1,64 @@
+name: homepage
+title: Homepage
+version: "1.0.0"
+description: Fast, static application dashboard with service links, bookmarks and widgets for over 100 services, behind its own password; configured in YAML files kept by flotila. Needs flotila 0.13 or newer (config files, health check host).
+notes: "Open https://${domain} and sign in with the password you chose. The dashboard is set up in the app's config files in /app/config (service web, Config files: settings.yaml, services.yaml, bookmarks.yaml, widgets.yaml): saving one redeploys Homepage. Put API keys of widgets in the env as HOMEPAGE_VAR_NAME and write {{HOMEPAGE_VAR_NAME}} in the files. Docker and Kubernetes discovery are not available."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/gethomepage/homepage image", default: latest}
+  - {name: password, title: Password, description: "You sign in to the dashboard with it", required: true}
+  - {name: auth_secret, title: Auth secret, description: "Signs the sign-in cookies; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/gethomepage/homepage:${version}"
+    labels: {template: homepage}
+    env:
+      HOMEPAGE_ALLOWED_HOSTS: "${domain}"
+      HOMEPAGE_EXTERNAL_URL: "https://${domain}"
+      # Homepage's own sign-in gate (a password; OIDC with HOMEPAGE_OIDC_*).
+      HOMEPAGE_AUTH_ENABLED: "true"
+      HOMEPAGE_AUTH_SECRET: "${auth_secret}"
+      HOMEPAGE_AUTH_PASSWORD: "${password}"
+      # Logs only to the output: /app/config holds just the files below.
+      LOG_TARGETS: stdout
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # Homepage answers only the hosts in HOMEPAGE_ALLOWED_HOSTS.
+        health: {path: /api/healthcheck, host: "${domain}"}
+        memory_mb: 256
+        # The configuration lives in these files (no volume); Homepage copies
+        # its defaults for the others (docker.yaml, custom.css, ...) at start.
+        files:
+          - path: /app/config/settings.yaml
+            content: |
+              title: Homepage
+              theme: dark
+              color: slate
+              headerStyle: boxed
+              layout:
+                Apps:
+                  style: row
+                  columns: 3
+          - path: /app/config/services.yaml
+            content: |
+              - Apps:
+                  - Homepage:
+                      href: https://${domain}
+                      description: This dashboard; edit services.yaml in flotila
+                      icon: homepage.png
+          - path: /app/config/bookmarks.yaml
+            content: |
+              - Links:
+                  - flotila docs:
+                      - abbr: FL
+                        href: https://flotila.dev/
+          - path: /app/config/widgets.yaml
+            content: |
+              - resources:
+                  cpu: true
+                  memory: true
+              - search:
+                  provider: duckduckgo
+                  target: _blank

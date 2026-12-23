@@ -1,0 +1,41 @@
+name: glpi
+title: GLPI
+version: "1.0.0"
+description: IT service management with a helpdesk, asset inventory, licenses, contracts, projects and a knowledge base, with a MariaDB database backed up daily; configuration, documents and marketplace plugins on a volume backed up daily.
+notes: "Open https://${domain} and sign in as glpi / glpi, then change the passwords of the default accounts glpi, tech, normal and post-only right away (Administration, Users) or disable them. Set the URL of the application to https://${domain} in Setup, General. The first start installs the database (a few minutes). Email is set up in Setup, Notifications."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. helpdesk.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the glpi/glpi image", default: latest}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "glpi/glpi:${version}"
+    labels: {template: glpi}
+    env:
+      GLPI_CRONTAB_ENABLED: "1"
+    databases:
+      # With all five variables set the image installs the database on the
+      # first start and updates it on later ones.
+      - db: "${name}-db"
+        env_parts:
+          host: GLPI_DB_HOST
+          port: GLPI_DB_PORT
+          user: GLPI_DB_USER
+          password: GLPI_DB_PASSWORD
+          database: GLPI_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # Public status (JSON) without signing in.
+        health_path: /status.php
+        start_timeout: 10m
+        memory_mb: 1024
+        # The image runs as www-data (uid 33) and does not chown the volume.
+        volumes: [{name: data, path: /var/glpi, uid: 33}]

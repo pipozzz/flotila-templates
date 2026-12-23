@@ -1,0 +1,47 @@
+name: affine
+title: AFFiNE
+version: "1.0.0"
+description: Workspace for docs, whiteboards and databases in one (a Notion/Miro alternative) with real-time collaboration, with PostgreSQL (pgvector) backed up daily, Redis, and its uploaded files and key on volumes backed up daily.
+notes: "Open https://${domain} right away: the first-run setup creates the administrator account. Search indexing is off (no indexer service); set the MAILER_* variables to send invitations."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. affine.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/toeverything/affine image", default: stable}
+databases:
+  "${name}-db":
+    kind: postgres
+    extensions: [vector]
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/toeverything/affine:${version}"
+    labels: {template: affine}
+    env:
+      AFFINE_SERVER_EXTERNAL_URL: "https://${domain}"
+      AFFINE_SERVER_HOST: "${domain}"
+      AFFINE_SERVER_HTTPS: "true"
+      AFFINE_INDEXER_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_SERVER_HOST
+          port: REDIS_SERVER_PORT
+          password: REDIS_SERVER_PASSWORD
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The predeploy script migrates the database and creates the
+        # signing key in the config volume once, then the server starts.
+        command: ["sh", "-c", "node ./scripts/self-host-predeploy.js && exec node ./dist/main.js"]
+        port: 3010
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /info
+        start_timeout: 10m
+        memory_mb: 2048
+        volumes:
+          - {name: storage, path: /root/.affine/storage}
+          - {name: config, path: /root/.affine/config}

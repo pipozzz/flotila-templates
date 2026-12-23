@@ -1,0 +1,52 @@
+name: lychee
+title: Lychee
+version: "1.0.0"
+description: Photo management with albums, sharing, smart albums and EXIF/map views, with a PostgreSQL database backed up daily; photos on a volume backed up daily. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} right away: the first visitor creates the admin account. Email (password resets, notifications) needs MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM_ADDRESS in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. photos.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/lycheeorg/lychee image", default: latest}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 42}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/lycheeorg/lychee:${version}"
+    labels: {template: lychee}
+    env:
+      # The image wants a base64 key of exactly 32 bytes: 42 hex characters
+      # and "A=" are 44 base64 characters that decode to 32 bytes.
+      APP_KEY: "base64:${app_key}A="
+      APP_URL: "https://${domain}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      TIMEZONE: UTC
+      TRUSTED_PROXIES: "*"
+      DB_CONNECTION: pgsql
+      # Uploads are processed in the web service (no separate queue worker).
+      QUEUE_CONNECTION: sync
+      CACHE_STORE: file
+      SESSION_DRIVER: file
+      LOG_CHANNEL: stderr
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /up
+        start_timeout: 10m
+        memory_mb: 1024
+        # The entrypoint chowns the uploads to www-data before it drops root.
+        volumes: [{name: uploads, path: /app/public/uploads}]

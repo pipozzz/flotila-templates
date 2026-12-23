@@ -1,0 +1,55 @@
+name: onedev
+title: OneDev
+version: "1.0.0"
+description: Self-hosted Git server with code search, pull requests, issues, boards, packages and CI/CD, with a PostgreSQL database backed up daily and repositories on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Clone over HTTPS (SSH is off). CI jobs need an executor: the server's Docker executor does not work here (no Docker socket), so add agents (Administration → Agents) on machines with Docker, or a Kubernetes executor."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. git.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the 1dev/server image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: admin_email, title: Admin email, description: "Email address of the admin account", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "1dev/server:${version}"
+    labels: {template: onedev}
+    env:
+      hibernate_dialect: io.onedev.server.persistence.PostgreSQLDialect
+      hibernate_connection_driver_class: org.postgresql.Driver
+      # Set up the server on the first start instead of the setup page.
+      initial_user: "${admin_user}"
+      initial_password: "${admin_password}"
+      initial_email: "${admin_email}"
+      initial_server_url: "https://${domain}"
+    databases:
+      - db: "${name}-db"
+        env: ONEDEV_DATABASE_URL
+        env_parts:
+          hostport: ONEDEV_DB_HOSTPORT
+          user: hibernate_connection_username
+          password: hibernate_connection_password
+          database: ONEDEV_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # OneDev takes a JDBC URL: built from the link's parts, then the
+        # image's own start script.
+        command:
+          - bash
+          - -c
+          - |
+            export hibernate_connection_url="jdbc:postgresql://$ONEDEV_DB_HOSTPORT/$ONEDEV_DB_NAME"
+            exec /root/bin/entrypoint.sh
+        port: 6610
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # 503 while it starts or upgrades.
+        health_path: /readyz
+        start_timeout: 10m
+        memory_mb: 2048
+        volumes: [{name: data, path: /opt/onedev}]
