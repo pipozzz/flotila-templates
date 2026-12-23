@@ -1,0 +1,45 @@
+name: zitadel
+title: Zitadel
+version: "1.0.0"
+description: Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain}/ui/console and sign in as ${admin_user}@zitadel.${domain} with the admin password you chose. Keep the masterkey in the app's env: it encrypts the stored keys."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. auth.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/zitadel/zitadel image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it: at least 8 characters with upper and lower case, a number and a symbol", required: true}
+  - {name: masterkey, title: Masterkey, description: "Encrypts keys in the database, exactly 32 characters; generated if empty", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/zitadel/zitadel:${version}"
+    labels: {template: zitadel}
+    env:
+      ZITADEL_MASTERKEY: "${masterkey}"
+      ZITADEL_EXTERNALDOMAIN: "${domain}"
+      ZITADEL_EXTERNALPORT: "443"
+      ZITADEL_EXTERNALSECURE: "true"
+      ZITADEL_TLS_ENABLED: "false"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: "${admin_user}"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: "${admin_password}"
+      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: "false"
+      # The built-in login: the new one (Login V2) is a second container that
+      # reads a token from a volume shared with this one.
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "false"
+    databases:
+      - db: "${name}-db"
+        env: ZITADEL_DATABASE_POSTGRES_DSN
+    services:
+      - name: web
+        command: ["start-from-init", "--masterkeyFromEnv", "--tlsMode", "external"]
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /debug/healthz
+        # The first start creates the schema and the first instance.
+        start_timeout: 10m
+        memory_mb: 1024

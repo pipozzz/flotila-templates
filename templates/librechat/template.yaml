@@ -1,0 +1,60 @@
+name: librechat
+title: LibreChat
+version: "1.0.0"
+description: Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} and register: the first account becomes the admin. Then add the API keys of your model providers to the app's env (e.g. OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_KEY; the value user_provided lets each user enter their own) and set ALLOW_REGISTRATION to false once everyone has an account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chat.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/danny-avila/librechat image", default: latest}
+  - {name: registration, title: Registration allowed, description: "true or false", default: "true"}
+  - {name: creds_key, title: Credentials key, description: "Encrypts stored API keys (64 hex characters); generated if empty", secret: true}
+  - {name: creds_iv, title: Credentials IV, description: "32 hex characters; generated if empty", secret: true, length: 32}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+  - {name: jwt_refresh_secret, title: JWT refresh secret, description: "Signs refresh tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+  "${name}-search":
+    kind: meilisearch
+apps:
+  "${name}":
+    image: "ghcr.io/danny-avila/librechat:${version}"
+    labels: {template: librechat}
+    env:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      NODE_ENV: production
+      DOMAIN_CLIENT: "https://${domain}"
+      DOMAIN_SERVER: "https://${domain}"
+      # Behind flotila's edge (one proxy hop).
+      TRUST_PROXY: "1"
+      NO_INDEX: "true"
+      CREDS_KEY: "${creds_key}"
+      CREDS_IV: "${creds_iv}"
+      JWT_SECRET: "${jwt_secret}"
+      JWT_REFRESH_SECRET: "${jwt_refresh_secret}"
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_REGISTRATION: "${registration}"
+      ALLOW_SOCIAL_LOGIN: "false"
+      ALLOW_SOCIAL_REGISTRATION: "false"
+      ALLOW_UNVERIFIED_EMAIL_LOGIN: "true"
+      SEARCH: "true"
+      MEILI_NO_ANALYTICS: "true"
+    databases:
+      - db: "${name}-db"
+        env: MONGO_URI
+      - db: "${name}-search"
+        env: MEILI_HOST
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 3080
+        domains: ["${domain}"]
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 1024
+        # The image runs as uid 1000 (node).
+        volumes:
+          - {name: uploads, path: /app/uploads, uid: 1000}
+          - {name: images, path: /app/client/public/images, uid: 1000}

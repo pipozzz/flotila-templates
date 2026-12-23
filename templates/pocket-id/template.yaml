@@ -1,0 +1,34 @@
+name: pocket-id
+title: Pocket ID
+version: "1.0.0"
+description: Simple OpenID Connect provider that signs users in with passkeys only, with a PostgreSQL database backed up daily (uploads stored in it too).
+notes: "Open https://${domain}/setup right away to create the admin account and register its passkey, then add OIDC clients under Administration."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. id.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/pocket-id/pocket-id image", default: latest}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts signing keys and stored secrets; generated if empty. Keep it: the data cannot be read without it", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/pocket-id/pocket-id:${version}"
+    labels: {template: pocket-id}
+    env:
+      APP_URL: "https://${domain}"
+      TRUST_PROXY: "true"
+      ENCRYPTION_KEY: "${encryption_key}"
+      # Uploads (logos, profile pictures) in PostgreSQL: no volume to keep.
+      FILE_BACKEND: database
+    databases:
+      - db: "${name}-db"
+        env: DB_CONNECTION_STRING
+    services:
+      - name: web
+        port: 1411
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /healthz
+        memory_mb: 256

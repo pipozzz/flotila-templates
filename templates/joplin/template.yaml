@@ -1,0 +1,37 @@
+name: joplin
+title: Joplin Server
+version: "1.0.0"
+description: Sync server for the Joplin note-taking apps, with sharing and publishing of notes, with a PostgreSQL database backed up daily (notes and attachments are stored in it). Needs flotila 0.13 or newer (health check host).
+notes: "Open https://${domain} and sign in as admin@localhost / admin, then change the email and password right away (Admin, Users). In the Joplin apps pick Joplin Server as the sync target with https://${domain}."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. joplin.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the joplin/server image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "joplin/server:${version}"
+    labels: {template: joplin}
+    env:
+      APP_BASE_URL: "https://${domain}"
+      APP_PORT: "22300"
+      DB_CLIENT: pg
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: POSTGRES_HOST
+          port: POSTGRES_PORT
+          user: POSTGRES_USER
+          password: POSTGRES_PASSWORD
+          database: POSTGRES_DATABASE
+    services:
+      - name: web
+        port: 22300
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # Joplin answers only requests for its own host.
+        health: {path: /api/ping, host: "${domain}"}
+        memory_mb: 512

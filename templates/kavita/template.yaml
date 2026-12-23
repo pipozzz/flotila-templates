@@ -1,0 +1,23 @@
+name: kavita
+title: Kavita
+version: "1.0.0"
+description: Reading server for manga, comics and e-books with a web reader and OPDS; its database, settings and the library on volumes.
+notes: "Open https://${domain} right away: the first visitor creates the admin account. Put your books on the library volume and add a library pointing at /library. The SQLite database is on the config volume: back it up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. read.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the jvmilazz0/kavita image", default: latest}
+apps:
+  "${name}":
+    image: "jvmilazz0/kavita:${version}"
+    labels: {template: kavita}
+    services:
+      - name: web
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 512
+        volumes:
+          - {name: config, path: /kavita/config}
+          - {name: library, path: /library}

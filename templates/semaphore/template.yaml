@@ -1,0 +1,46 @@
+name: semaphore
+title: Semaphore UI
+version: "1.0.0"
+description: Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Keep the access key encryption key in the app's env: it encrypts the stored credentials."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. semaphore.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the semaphoreui/semaphore image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: admin_email, title: Admin email, default: "admin@localhost"}
+  # 32 characters read as base64 give an AES key of 24 bytes.
+  - {name: access_key_encryption, title: Access key encryption, description: "Encrypts stored keys and secrets (base64 of 16, 24 or 32 bytes); generated if empty", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "semaphoreui/semaphore:${version}"
+    labels: {template: semaphore}
+    env:
+      SEMAPHORE_DB_DIALECT: postgres
+      SEMAPHORE_DB_OPTIONS: '{"sslmode":"disable"}'
+      SEMAPHORE_WEB_ROOT: "https://${domain}"
+      SEMAPHORE_ADMIN: "${admin_user}"
+      SEMAPHORE_ADMIN_PASSWORD: "${admin_password}"
+      SEMAPHORE_ADMIN_NAME: Admin
+      SEMAPHORE_ADMIN_EMAIL: "${admin_email}"
+      SEMAPHORE_ACCESS_KEY_ENCRYPTION: "${access_key_encryption}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: SEMAPHORE_DB_HOST
+          port: SEMAPHORE_DB_PORT
+          user: SEMAPHORE_DB_USER
+          password: SEMAPHORE_DB_PASS
+          database: SEMAPHORE_DB
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/ping
+        memory_mb: 1024

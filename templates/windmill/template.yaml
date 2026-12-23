@@ -1,0 +1,46 @@
+name: windmill
+title: Windmill
+version: "1.0.0"
+description: Developer platform for scripts, workflows and internal tools (Python, TypeScript, Go, Bash, SQL) with a server app and a worker app, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in as admin@windmill.dev with the password changeme, then change both right away. Add workers by raising the count of ${name}-worker."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. windmill.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/windmill-labs/windmill image", default: main}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/windmill-labs/windmill:${version}"
+    labels: {template: windmill}
+    env:
+      BASE_URL: "https://${domain}"
+      MODE: server
+      RUST_LOG: info
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/version
+        start_timeout: 10m
+        memory_mb: 1024
+  "${name}-worker":
+    image: "ghcr.io/windmill-labs/windmill:${version}"
+    labels: {template: windmill}
+    env:
+      BASE_URL: "https://${domain}"
+      MODE: worker
+      WORKER_GROUP: default
+      RUST_LOG: info
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: worker
+        count: 1
+        start_timeout: 10m
+        memory_mb: 2048

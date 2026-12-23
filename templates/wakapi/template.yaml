@@ -1,0 +1,39 @@
+name: wakapi
+title: Wakapi
+version: "1.0.0"
+description: Self-hosted, WakaTime-compatible backend for coding statistics from your editor's WakaTime plugin, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign up. Then point the WakaTime plugin of your editor at https://${domain}/api with the API key from your settings page. Set WAKAPI_ALLOW_SIGNUP=false in the env once everyone has an account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wakapi.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/muety/wakapi image", default: latest}
+  - {name: password_salt, title: Password salt, description: "Pepper for password hashes; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/muety/wakapi:${version}"
+    labels: {template: wakapi}
+    env:
+      WAKAPI_PUBLIC_URL: "https://${domain}"
+      WAKAPI_PASSWORD_SALT: "${password_salt}"
+      WAKAPI_INSECURE_COOKIES: "false"
+      WAKAPI_ALLOW_SIGNUP: "true"
+      WAKAPI_DB_TYPE: postgres
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: WAKAPI_DB_HOST
+          port: WAKAPI_DB_PORT
+          user: WAKAPI_DB_USER
+          password: WAKAPI_DB_PASSWORD
+          database: WAKAPI_DB_NAME
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/health
+        memory_mb: 256

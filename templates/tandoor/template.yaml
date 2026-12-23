@@ -1,0 +1,43 @@
+name: tandoor
+title: Tandoor Recipes
+version: "1.0.0"
+description: Recipe manager with meal planning, shopping lists and recipe import from websites, with a PostgreSQL database backed up daily; images and files on a volume.
+notes: "Open https://${domain} right away: the setup page creates the admin account (the first visitor does). Images and files are on the media volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. recipes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the vabene1111/recipes image", default: latest}
+  - {name: secret_key, title: Secret key, description: "Django's SECRET_KEY; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "vabene1111/recipes:${version}"
+    labels: {template: tandoor}
+    env:
+      SECRET_KEY: "${secret_key}"
+      ALLOWED_HOSTS: "*"
+      CSRF_TRUSTED_ORIGINS: "https://${domain}"
+      DB_ENGINE: django.db.backends.postgresql
+      TZ: UTC
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: POSTGRES_HOST
+          port: POSTGRES_PORT
+          user: POSTGRES_USER
+          password: POSTGRES_PASSWORD
+          database: POSTGRES_DB
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /manifest.json
+        # The first start migrates the database and collects static files.
+        start_timeout: 10m
+        memory_mb: 768
+        volumes: [{name: media, path: /opt/recipes/mediafiles}]
