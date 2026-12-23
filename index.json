@@ -42,6 +42,14 @@
       "sha256": "e11971a8d3a5babd053e2b8f1c6802fa3696d5f15aa3f768e6c4addb226c38f9"
     },
     {
+      "name": "bookstack",
+      "version": "1.0.0",
+      "title": "BookStack",
+      "description": "Wiki organised as shelves, books, chapters and pages, with a MariaDB database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/bookstack/template.yaml",
+      "sha256": "4e2a0e0f501ba879aca939305cfeae54c3ea0946f60aeba150f819be28121741"
+    },
+    {
       "name": "changedetection",
       "version": "1.0.0",
       "title": "changedetection.io",
@@ -120,6 +128,14 @@
       "description": "Virtual whiteboard for hand-drawn-style diagrams; static, drawings stay in the browser.",
       "path": "templates/excalidraw/template.yaml",
       "sha256": "4903a0b1af4ecc14b2bce0174de685a4e3c03a52300dba90eea9fe22a2d89e9f"
+    },
+    {
+      "name": "firefly-iii",
+      "version": "1.0.0",
+      "title": "Firefly III",
+      "description": "Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/firefly-iii/template.yaml",
+      "sha256": "a7155c416ff4a355b85e88da84747ba7c8dcd5a9697f00083167260913623312"
     },
     {
       "name": "flowise",
