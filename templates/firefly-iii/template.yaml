@@ -1,0 +1,45 @@
+name: firefly-iii
+title: Firefly III
+version: "1.0.0"
+description: Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} right away: the first visitor registers the owner account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. money.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the fireflyiii/core image", default: latest}
+  - {name: owner_email, title: Owner email, description: "Where Firefly III sends error reports", default: "owner@example.com"}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "fireflyiii/core:${version}"
+    labels: {template: firefly-iii}
+    env:
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      SITE_OWNER: "${owner_email}"
+      TRUSTED_PROXIES: "**"
+      DB_CONNECTION: pgsql
+      TZ: Etc/UTC
+    databases:
+      - db: "${name}-db"
+        # Firefly III reads DATABASE_URL first and cannot parse a postgres:// URL.
+        env: FLOTILA_DATABASE_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        start_timeout: 10m
+        health_path: /health
+        memory_mb: 512
+        volumes: [{name: upload, path: /var/www/html/storage/upload, uid: 33}]
