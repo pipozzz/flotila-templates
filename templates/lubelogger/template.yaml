@@ -1,0 +1,22 @@
+name: lubelogger
+title: LubeLogger
+version: "1.0.0"
+description: Vehicle maintenance and fuel mileage tracker with service records, reminders, taxes and attachments; its LiteDB database, documents and keys on volumes.
+notes: "Open https://${domain} right away: LubeLogger starts without authentication, so anyone with the address can use it. Turn on authentication under Settings and create the root user first. The database and documents are files on the data volume: back them up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. garage.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/hargata/lubelogger image", default: latest}
+apps:
+  "${name}":
+    image: "ghcr.io/hargata/lubelogger:${version}"
+    labels: {template: lubelogger}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 256
+        volumes:
+          - {name: data, path: /App/data}
+          # ASP.NET data protection keys: sign-in cookies survive a restart.
+          - {name: keys, path: /root/.aspnet/DataProtection-Keys}

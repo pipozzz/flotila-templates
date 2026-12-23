@@ -1,0 +1,40 @@
+name: homebox
+title: Homebox
+version: "1.0.0"
+description: Home inventory and organization system for items, locations, warranties and maintenance with labels and QR codes, with a PostgreSQL database backed up daily and attachments on a volume.
+notes: "Open https://${domain} and register the first account. Then set HBOX_OPTIONS_ALLOW_REGISTRATION=false in the app's env if nobody else should register. Attachments are files on the data volume: back them up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. inventory.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/sysadminsmedia/homebox image", default: latest}
+  - {name: api_key_pepper, title: API key pepper, description: "Keys the stored API key hashes; generated if empty. Keep it: changing it invalidates every API key", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/sysadminsmedia/homebox:${version}"
+    labels: {template: homebox}
+    env:
+      HBOX_OPTIONS_ALLOW_ANALYTICS: "false"
+      HBOX_OPTIONS_TRUST_PROXY: "true"
+      HBOX_AUTH_API_KEY_PEPPER: "${api_key_pepper}"
+      HBOX_DATABASE_DRIVER: postgres
+      HBOX_DATABASE_SSL_MODE: disable
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: HBOX_DATABASE_HOST
+          port: HBOX_DATABASE_PORT
+          user: HBOX_DATABASE_USERNAME
+          password: HBOX_DATABASE_PASSWORD
+          database: HBOX_DATABASE_DATABASE
+    services:
+      - name: web
+        port: 7745
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v1/status
+        memory_mb: 256
+        volumes: [{name: data, path: /data}]

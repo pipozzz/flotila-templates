@@ -1,0 +1,44 @@
+name: snipe-it
+title: Snipe-IT
+version: "1.0.0"
+description: IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs a flotila newer than 0.24 (secret length).
+notes: "Open https://${domain} right away: the setup wizard checks the configuration and creates the first admin account. Email (password resets, alerts) needs MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDR and MAIL_FROM_NAME in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. assets.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the snipe/snipe-it image", default: latest}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "snipe/snipe-it:${version}"
+    labels: {template: snipe-it}
+    env:
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: UTC
+      APP_TRUSTED_PROXIES: "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      DB_CONNECTION: mysql
+      LOG_CHANNEL: stderr
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /var/lib/snipeit}]

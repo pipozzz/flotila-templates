@@ -1,0 +1,41 @@
+name: seerr
+title: Seerr
+version: "1.0.0"
+description: Media request manager for Jellyfin, Plex and Emby with Sonarr and Radarr integration (the merged Overseerr and Jellyseerr), with a PostgreSQL database backed up daily and its settings on a volume.
+notes: "Open https://${domain} right away and finish the setup wizard: sign in with your Jellyfin, Emby or Plex account (it becomes the admin) and give the address of the media server, which must be reachable from the cluster. Sonarr and Radarr are added in Settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. requests.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/seerr-team/seerr image", default: latest}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/seerr-team/seerr:${version}"
+    labels: {template: seerr}
+    env:
+      TZ: "${time_zone}"
+      LOG_LEVEL: info
+      DB_TYPE: postgres
+      DB_USE_SSL: "false"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASS
+          database: DB_NAME
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 5055
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v1/settings/public
+        memory_mb: 512
+        # The image runs as uid 1000 (node); settings.json and logs live here.
+        volumes: [{name: config, path: /app/config, uid: 1000}]

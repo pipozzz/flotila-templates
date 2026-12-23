@@ -1,0 +1,71 @@
+name: twenty
+title: Twenty
+version: "1.0.0"
+description: Open-source CRM (a Salesforce alternative) with a server app and a worker app, with a PostgreSQL database backed up daily, Redis for the job queue and S3 storage for files.
+notes: "Open https://${domain} and sign up: the first account creates the workspace. Set the EMAIL_* variables on both apps to send invitations and notifications."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. crm.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the twentycrm/twenty image", default: latest}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored credentials and signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+  "${name}-files":
+    kind: s3
+    backup: {schedule: "0 4 * * *"}
+apps:
+  "${name}":
+    image: "twentycrm/twenty:${version}"
+    labels: {template: twenty}
+    env:
+      NODE_PORT: "3000"
+      SERVER_URL: "https://${domain}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      STORAGE_TYPE: s3
+    databases:
+      - db: "${name}-db"
+        env: PG_DATABASE_URL
+      - db: "${name}-redis"
+      # Sets STORAGE_S3_ENDPOINT, STORAGE_S3_ACCESS_KEY_ID,
+      # STORAGE_S3_SECRET_ACCESS_KEY and STORAGE_S3_REGION.
+      - db: "${name}-files"
+        env: STORAGE_S3_ENDPOINT
+        env_parts:
+          database: STORAGE_S3_NAME
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /healthz
+        # The first start creates the schema and seeds the metadata.
+        start_timeout: 10m
+        memory_mb: 1536
+  "${name}-worker":
+    image: "twentycrm/twenty:${version}"
+    labels: {template: twenty}
+    env:
+      SERVER_URL: "https://${domain}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      STORAGE_TYPE: s3
+      # The server app migrates the database and registers the cron jobs.
+      DISABLE_DB_MIGRATIONS: "true"
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    databases:
+      - db: "${name}-db"
+        env: PG_DATABASE_URL
+      - db: "${name}-redis"
+      - db: "${name}-files"
+        env: STORAGE_S3_ENDPOINT
+        env_parts:
+          database: STORAGE_S3_NAME
+    services:
+      - name: worker
+        command: ["yarn", "worker:prod"]
+        count: 1
+        start_timeout: 10m
+        memory_mb: 1024

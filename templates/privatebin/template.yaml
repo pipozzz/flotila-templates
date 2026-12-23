@@ -1,0 +1,20 @@
+name: privatebin
+title: PrivateBin
+version: "1.0.0"
+description: Minimalist pastebin where the server has zero knowledge of the pastes (encrypted in the browser), with expiry, burn after reading and discussions; pastes on a volume.
+notes: "Open https://${domain} and create a paste: there are no accounts. The pastes are files on the data volume: back them up with volume backups (backup.kind: volumes)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. paste.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the privatebin/nginx-fpm-alpine image", default: latest}
+apps:
+  "${name}":
+    image: "privatebin/nginx-fpm-alpine:${version}"
+    labels: {template: privatebin}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 128
+        # The image runs as uid 65534 (nobody).
+        volumes: [{name: data, path: /srv/data, uid: 65534}]

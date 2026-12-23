@@ -1,0 +1,28 @@
+name: wallos
+title: Wallos
+version: "1.0.0"
+description: Personal subscription tracker for recurring costs with reminders, statistics and currency conversion; its SQLite database and uploaded logos on volumes backed up daily.
+notes: "Open https://${domain} right away: the first visitor registers the admin account. Notifications (email, Telegram, ntfy and more) are set up in Settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. subscriptions.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the bellamy/wallos image", default: latest}
+  - {name: time_zone, title: Time zone, description: "For reminders and the calendar, e.g. Europe/Berlin", default: UTC}
+apps:
+  "${name}":
+    image: "bellamy/wallos:${version}"
+    labels: {template: wallos}
+    env:
+      TZ: "${time_zone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume and it migrates it on start.
+        count: 1
+        health_path: /health.php
+        memory_mb: 256
+        # The startup script runs as root and hands both folders to www-data.
+        volumes:
+          - {name: db, path: /var/www/html/db}
+          - {name: logos, path: /var/www/html/images/uploads/logos}

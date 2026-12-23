@@ -1,0 +1,18 @@
+name: cyberchef
+title: CyberChef
+version: "1.0.0"
+description: The "Cyber Swiss Army Knife" for encoding, decoding, encryption, compression and data analysis in the browser; static, stateless.
+notes: "Open https://${domain}. Everything runs in your browser: input never reaches the server."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chef.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/gchq/cyberchef image", default: latest}
+apps:
+  "${name}":
+    image: "ghcr.io/gchq/cyberchef:${version}"
+    labels: {template: cyberchef}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

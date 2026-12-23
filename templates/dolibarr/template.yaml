@@ -1,0 +1,55 @@
+name: dolibarr
+title: Dolibarr
+version: "1.0.0"
+description: ERP and CRM for small businesses (contacts, quotes, invoices, orders, stock, projects, HR, accounting), with a MariaDB database backed up daily; documents and custom modules on volumes. Needs flotila 0.11 or newer (start order).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose, then set up your company and turn on the modules you need (Home, Setup)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. erp.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dolibarr/dolibarr image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: instance_id, title: Instance key, description: "Salt and key for encrypted values: keep it; generated if empty", secret: true}
+  - {name: cron_key, title: Cron key, description: "Protects the URL that runs scheduled jobs; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "dolibarr/dolibarr:${version}"
+    labels: {template: dolibarr}
+    env:
+      DOLI_URL_ROOT: "https://${domain}"
+      DOLI_ADMIN_LOGIN: "${admin_user}"
+      DOLI_ADMIN_PASSWORD: "${admin_password}"
+      DOLI_INSTANCE_UNIQUE_ID: "${instance_id}"
+      DOLI_CRON_KEY: "${cron_key}"
+      DOLI_DB_TYPE: mysqli
+      DOLI_INSTALL_AUTO: "1"
+      DOLI_INIT_DEMO: "0"
+      PHP_INI_DATE_TIMEZONE: UTC
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DOLI_DB_HOST
+          port: DOLI_DB_HOST_PORT
+          user: DOLI_DB_USER
+          password: DOLI_DB_PASSWORD
+          database: DOLI_DB_NAME
+    services:
+      - name: web
+        port: 80
+        # Start after the database is up: a slow image pull must not start
+        # it with links rendered before the database existed.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it creates and upgrades its database on start.
+        count: 1
+        health_path: /
+        # The first start loads the schema and its data file by file.
+        start_timeout: 10m
+        memory_mb: 512
+        volumes:
+          - {name: documents, path: /var/www/documents}
+          # Modules installed from the UI; the image chowns only documents.
+          - {name: custom, path: /var/www/html/custom, uid: 33}
