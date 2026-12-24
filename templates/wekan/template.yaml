@@ -1,0 +1,37 @@
+name: wekan
+title: WeKan
+version: "1.0.0"
+description: Kanban board for teams (a Trello alternative) with swimlanes, checklists, due dates and attachments, with a MongoDB database backed up daily and its files on a volume backed up daily.
+notes: "Open https://${domain} right away and register: the first account becomes the admin. Then turn off self-registration in Admin Panel, Settings, Registration if nobody else should sign up. Set MAIL_URL and MAIL_FROM to send invitations and password resets."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. kanban.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/wekan/wekan image", default: latest}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/wekan/wekan:${version}"
+    labels: {template: wekan}
+    env:
+      ROOT_URL: "https://${domain}"
+      # The linked MongoDB, not the bundled FerretDB.
+      WEKAN_DB: mongodb
+      WRITABLE_PATH: /data
+      WITH_API: "true"
+      BROWSER_POLICY_ENABLED: "true"
+    databases:
+      - db: "${name}-db"
+        env: MONGO_URL
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /healthz
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: data, path: /data, uid: 999}]

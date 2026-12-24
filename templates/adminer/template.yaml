@@ -1,0 +1,18 @@
+name: adminer
+title: Adminer
+version: "1.0.0"
+description: Database management in one page for PostgreSQL, MySQL, MariaDB, SQLite and more; stateless.
+notes: "Open https://${domain} and sign in to a database with its server (host:port), user, password and database name: in flotila, a database's page shows them under Credentials. Nobody gets in without a database's credentials, but the sign-in form is public: limit who reaches it with the service's Access settings (allowed IPs or Sign in with flotila) if you like."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. adminer.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the adminer image", default: latest}
+apps:
+  "${name}":
+    image: "adminer:${version}"
+    labels: {template: adminer}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 128

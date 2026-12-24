@@ -1,0 +1,22 @@
+name: pairdrop
+title: PairDrop
+version: "1.0.0"
+description: Send files and text between devices in the browser, peer to peer like AirDrop, with rooms and pairing across networks; stateless.
+notes: "Open https://${domain} on two devices: devices on the same network see each other, others pair with a code or join a public room. Files go directly between the browsers (WebRTC); between networks that block that, set WS_FALLBACK to true in the env so the server relays them (its bandwidth, readable by the server). Anyone who knows the address can use it: to keep it to your people, turn on Sign in with flotila in the service's Access settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. drop.example.com", required: true}
+  # v1.11.4 and newer (latest) crash on start: ua-parser-js has no default export on their Node.
+  - {name: version, title: Version, description: "Tag of the ghcr.io/schlagmichdoch/pairdrop image", default: v1.11.2}
+apps:
+  "${name}":
+    image: "ghcr.io/schlagmichdoch/pairdrop:${version}"
+    labels: {template: pairdrop}
+    env:
+      WS_FALLBACK: "false"
+      RATE_LIMIT: "false"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 128

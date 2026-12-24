@@ -1,0 +1,25 @@
+name: dokuwiki
+title: DokuWiki
+version: "1.0.0"
+description: Simple wiki that needs no database, with page history, access control and many plugins; pages, media and settings on a volume backed up daily.
+notes: "Open https://${domain}/install.php right away: the installer names the wiki, sets the access policy and creates the superuser. Anyone with the address can run it until then. Install plugins and templates in Admin, Extension Manager."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wiki.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dokuwiki/dokuwiki image (latest = stable)", default: latest}
+apps:
+  "${name}":
+    image: "dokuwiki/dokuwiki:${version}"
+    labels: {template: dokuwiki}
+    env:
+      PHP_TIMEZONE: UTC
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: its pages are files on a volume.
+        count: 1
+        health_path: /health.php
+        memory_mb: 256
+        # The entrypoint chowns the volume to www-data before it drops root.
+        volumes: [{name: storage, path: /storage}]

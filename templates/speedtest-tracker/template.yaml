@@ -1,0 +1,47 @@
+name: speedtest-tracker
+title: Speedtest Tracker
+version: "1.0.0"
+description: Runs Ookla speed tests on a schedule and charts download, upload, ping and jitter over time, with notifications, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password you chose. Tests run on the node the app runs on, so they measure that server's connection. The schedule is the schedule param (cron, UTC); change it in the app's settings or SPEEDTEST_SCHEDULE in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. speed.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/speedtest-tracker image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: schedule, title: Test schedule, description: "Cron expression (UTC), e.g. every 6 hours", default: "0 */6 * * *"}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/speedtest-tracker:${version}"
+    labels: {template: speedtest-tracker}
+    env:
+      APP_URL: "https://${domain}"
+      ASSET_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASSWORD: "${admin_password}"
+      SPEEDTEST_SCHEDULE: "${schedule}"
+      DB_CONNECTION: pgsql
+      TZ: Etc/UTC
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/healthcheck
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: config, path: /config}]

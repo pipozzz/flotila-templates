@@ -1,0 +1,53 @@
+name: calibre-web
+title: Calibre-Web
+version: "1.0.0"
+description: Web app for browsing, reading and downloading e-books from a Calibre library, with OPDS and Kobo sync; the library and its settings on volumes backed up daily. Needs flotila 0.13 or newer (config files).
+notes: "Open https://${domain} and sign in as admin with the password admin123, then change it right away (Admin → Edit user). The first start puts an empty Calibre library on the books volume, so you can upload books in the web UI; to use an existing library instead, copy its folder (metadata.db and the author folders) onto the books volume with flotila cp before adding books. E-book conversion needs Calibre's tools: set DOCKER_MODS=linuxserver/mods:universal-calibre in the env (x86-64 only, downloaded at each start)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. books.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/calibre-web image", default: latest}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/calibre-web:${version}"
+    labels: {template: calibre-web}
+    env:
+      TZ: "${time_zone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8083
+        domains: ["${domain}"]
+        # One instance: its settings and the library are SQLite files on volumes.
+        count: 1
+        health_path: /login
+        memory_mb: 512
+        # The image's init hands /config to its user (abc); the script below
+        # does the same for the library.
+        volumes:
+          - {name: config, path: /config}
+          - {name: books, path: /books}
+        files:
+          # The image runs the scripts in /custom-cont-init.d as root before
+          # Calibre-Web starts. Calibre-Web cannot create a library itself:
+          # this one puts its empty metadata.db on a new books volume and
+          # points Calibre-Web at /books (with uploads on) once.
+          - path: /custom-cont-init.d/10-library
+            mode: "0755"
+            content: |
+              #!/bin/bash
+              if [ ! -f /books/metadata.db ]; then
+                echo "No Calibre library in /books: creating an empty one"
+                if curl -fsSL -o /books/.metadata.db.new https://raw.githubusercontent.com/janeczku/calibre-web/0.6.28/library/metadata.db; then
+                  mv /books/.metadata.db.new /books/metadata.db
+                else
+                  rm -f /books/.metadata.db.new
+                  echo "Could not download an empty library: copy one onto /books"
+                fi
+              fi
+              chown abc:abc /books
+              [ -f /books/metadata.db ] && chown abc:abc /books/metadata.db
+              if [ -f /books/metadata.db ] && [ -f /config/app.db ]; then
+                sqlite3 /config/app.db "UPDATE settings SET config_calibre_dir = '/books', config_uploading = 1 WHERE config_calibre_dir IS NULL OR config_calibre_dir = '';"
+              fi
+              exit 0

@@ -1,0 +1,49 @@
+name: leantime
+title: Leantime
+version: "1.0.0"
+description: Project management for non-project managers with tasks, kanban boards, milestones, timesheets, goals and idea boards, with a PostgreSQL database backed up daily; uploaded files and plugins on volumes backed up daily.
+notes: "Open https://${domain}/install right away: the first visitor sets up the database and creates the admin account. After an upgrade of the image, sign in as an admin and follow the prompt to update the database. Email needs LEAN_EMAIL_RETURN, LEAN_EMAIL_USE_SMTP=true, LEAN_EMAIL_SMTP_HOSTS, LEAN_EMAIL_SMTP_PORT, LEAN_EMAIL_SMTP_USERNAME and LEAN_EMAIL_SMTP_PASSWORD in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pm.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the leantime/leantime image", default: latest}
+  - {name: session_password, title: Session password, description: "Salts sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "leantime/leantime:${version}"
+    labels: {template: leantime}
+    env:
+      LEAN_APP_URL: "https://${domain}"
+      LEAN_SESSION_PASSWORD: "${session_password}"
+      LEAN_SESSION_SECURE: "true"
+      LEAN_DB_DEFAULT_CONNECTION: pgsql
+      LEAN_DB_SSLMODE: disable
+      LEAN_DEFAULT_TIMEZONE: UTC
+      LEAN_LOG_CHANNELS: stderr
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: LEAN_DB_HOST
+          port: LEAN_DB_PORT
+          user: LEAN_DB_USER
+          password: LEAN_DB_PASSWORD
+          database: LEAN_DB_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: sessions are files in the container and the
+        # uploads are on its volumes.
+        count: 1
+        # Answers without signing in and before the install.
+        health_path: /health
+        memory_mb: 512
+        # The image runs as www-data (uid 1000) and does not chown these.
+        volumes:
+          - {name: userfiles, path: /var/www/html/userfiles, uid: 1000}
+          - {name: public-userfiles, path: /var/www/html/public/userfiles, uid: 1000}
+          - {name: plugins, path: /var/www/html/app/Plugins, uid: 1000}

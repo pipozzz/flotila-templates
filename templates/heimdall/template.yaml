@@ -1,0 +1,30 @@
+name: heimdall
+title: Heimdall
+version: "1.0.0"
+description: Application dashboard with links to your web apps and live stats from some of them; its SQLite database, icons and settings on a volume backed up daily. Needs flotila 0.13 or newer (health check host).
+notes: "Open https://${domain}: the dashboard opens without a password at first, so anyone with the address can change it. Right away go to Settings → Users, give the admin user a password and turn off Public front (a password is needed to view). Or put the whole site behind flotila: the service's sign_in lets in only the project's users, basic_auth asks for a shared password (both are edge settings of the web service, see the Edge guide)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/heimdall image", default: latest}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/heimdall:${version}"
+    labels: {template: heimdall}
+    env:
+      APP_URL: "https://${domain}"
+      TRUSTED_HOSTS: "${domain}"
+      TZ: "${time_zone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume and it migrates it on start.
+        count: 1
+        # /health is rate limited (30 a minute for everyone): the login page
+        # is not. Heimdall answers only its own host (TRUSTED_HOSTS).
+        health: {path: /login, host: "${domain}"}
+        memory_mb: 256
+        # The image's init hands /config to its user (abc).
+        volumes: [{name: config, path: /config}]

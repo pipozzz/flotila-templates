@@ -1,0 +1,33 @@
+name: ackee
+title: Ackee
+version: "1.0.0"
+description: Self-hosted, privacy-friendly web analytics without cookies (a Google Analytics alternative), with a MongoDB database backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Add a domain, then put its tracking script on your site; set ACKEE_ALLOW_ORIGIN in the app's env to the sites' origins (comma separated) so browsers may send the data."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. analytics.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the electerious/ackee image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "electerious/ackee:${version}"
+    labels: {template: ackee}
+    env:
+      ACKEE_USERNAME: "${admin_user}"
+      ACKEE_PASSWORD: "${admin_password}"
+      ACKEE_PORT: "3000"
+    databases:
+      - db: "${name}-db"
+        env: ACKEE_MONGODB
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /
+        # The start builds the UI first.
+        start_timeout: 5m
+        memory_mb: 512

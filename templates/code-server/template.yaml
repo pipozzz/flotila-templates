@@ -1,0 +1,23 @@
+name: code-server
+title: code-server
+version: "1.0.0"
+description: VS Code in the browser, behind a password, with the home directory (projects, settings, extensions) on a volume.
+notes: "Open https://${domain} and sign in with the password you chose. Only the home directory (/home/coder) survives a restart: packages installed with sudo apt are gone after one, extensions and files under the home directory stay. The terminal runs inside the container: there is no Docker."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. code.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the codercom/code-server image", default: latest}
+  - {name: password, title: Password, description: "You sign in with it: use a long one, the editor has a terminal", required: true}
+apps:
+  "${name}":
+    image: "codercom/code-server:${version}"
+    labels: {template: code-server}
+    env:
+      PASSWORD: "${password}"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /healthz
+        memory_mb: 1024
+        # The image runs as uid 1000 (coder).
+        volumes: [{name: home, path: /home/coder, uid: 1000}]
