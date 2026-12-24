@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>flotila templates: one-click apps for flotila</title>
+  <meta name="description" content="Browse and search the official flotila template registry: over a hundred one-click apps (Ghost, n8n, Nextcloud, Grafana and more) with their databases, deployed to your flotila cluster in one step.">
+  <meta name="theme-color" content="#0d9488">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="site/favicon.svg">
+  <link rel="canonical" href="https://pipozzz.github.io/flotila-templates/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="flotila">
+  <meta property="og:title" content="flotila templates: one-click apps for flotila">
+  <meta property="og:description" content="The official template registry of flotila, a small PaaS on HashiCorp Nomad: one-click apps with their databases.">
+  <meta property="og:url" content="https://pipozzz.github.io/flotila-templates/">
+  <meta property="og:image" content="https://flotila.dev/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="site/style.css">
+  <script src="site/vendor/js-yaml.min.js" defer></script>
+  <script src="site/markdown.js" defer></script>
+  <script src="site/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="./" data-nav="home">
+        <img src="site/logo.svg" alt="" width="28" height="28">
+        <span><b>flotila</b> templates</span>
+      </a>
+      <nav class="top-links" aria-label="External">
+        <a href="https://flotila.dev/guide/templates">Docs</a>
+        <a href="https://github.com/pipozzz/flotila-templates">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Gallery (also the page without JavaScript: the intro stays readable) -->
+    <div id="gallery-view">
+      <section class="hero">
+        <div class="wrap hero-in">
+          <div class="hero-text">
+            <p class="eyebrow">Official template registry</p>
+            <h1>One-click apps for your <span class="grad">flotila</span> cluster</h1>
+            <p class="lede">
+              <a href="https://flotila.dev/">flotila</a> is a small, open-source PaaS on HashiCorp Nomad:
+              git push or an image, a domain, a database. Each template here deploys an app
+              <em>with</em> its databases, backups and domain in one step, and new ones land
+              without a new flotila release.
+            </p>
+            <p class="hero-links">
+              <a class="btn btn-primary" href="#templates">Browse <span id="hero-count">the</span> templates</a>
+              <a class="btn" href="https://flotila.dev/guide/getting-started">Get flotila</a>
+            </p>
+          </div>
+          <aside class="registry-card" aria-labelledby="reg-h">
+            <h2 id="reg-h">Add the registry to your cluster</h2>
+            <p class="muted small">In flotila: <b>Templates → Add the official registry</b>. Or by hand under
+              <b>Templates → Registries → Add registry</b>:</p>
+            <dl class="reg-fields">
+              <div><dt>Name</dt><dd><code>official</code></dd></div>
+              <div><dt>URL</dt><dd><code>https://github.com/pipozzz/flotila-templates</code><button class="copy" type="button" data-copy="https://github.com/pipozzz/flotila-templates" aria-label="Copy the URL">Copy</button></dd></div>
+              <div><dt>Ref</dt><dd><code>main</code> <span class="muted small">(or a tag to pin it)</span></dd></div>
+              <div><dt>Public key</dt><dd><code class="key">qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=</code><button class="copy" type="button" data-copy="qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=" aria-label="Copy the public key">Copy</button></dd></div>
+            </dl>
+            <details class="api-details">
+              <summary>Or with the API</summary>
+              <pre><code>PUT /api/template-registries/official
+{"url": "https://github.com/pipozzz/flotila-templates",
+ "ref": "main",
+ "public_key": "qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc="}</code></pre>
+            </details>
+          </aside>
+        </div>
+      </section>
+
+      <section class="wrap browse" id="templates" aria-labelledby="browse-h">
+        <h2 id="browse-h" class="visually-hidden">Templates</h2>
+        <div class="toolbar">
+          <div class="search">
+            <label for="q" class="visually-hidden">Search templates</label>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input id="q" type="search" placeholder="Search by name or what it does…" autocomplete="off" spellcheck="false">
+            <kbd class="kbd" aria-hidden="true">/</kbd>
+          </div>
+          <div class="filters">
+            <div class="chips" id="cats" role="group" aria-label="Category"></div>
+            <div class="chips chips-sub" id="feats" role="group" aria-label="What it needs"></div>
+          </div>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <ul class="grid" id="grid" aria-label="Templates"></ul>
+        <noscript>
+          <p class="notice">This gallery needs JavaScript. The list of templates is also in the
+            <a href="https://github.com/pipozzz/flotila-templates#templates">repository's README</a>.</p>
+        </noscript>
+      </section>
+    </div>
+
+    <!-- Detail of one template -->
+    <div id="detail-view" hidden></div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <p>Templates of <a href="https://flotila.dev/">flotila</a>, a small PaaS on HashiCorp Nomad.
+        Apache-2.0. <a href="https://github.com/pipozzz/flotila-templates#contributing">Add a template</a>.</p>
+      <p class="muted">The apps belong to their authors; their names are used to describe what a template deploys.</p>
+    </div>
+  </footer>
+</body>
+</html>
