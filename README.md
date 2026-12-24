@@ -40,6 +40,7 @@ offline fallback.
 | [Actual Budget](templates/actual/) `actual` 1.0.0 | Local-first personal finance and envelope budgeting; data on a volume. |
 | [Adminer](templates/adminer/) `adminer` 1.0.0 | Database management in one page for PostgreSQL, MySQL, MariaDB, SQLite and more; stateless. |
 | [AFFiNE](templates/affine/) `affine` 1.0.0 | Workspace for docs, whiteboards and databases in one (a Notion/Miro alternative) with real-time collaboration, with PostgreSQL (pgvector) backed up daily, Redis, and its uploaded files and key on volumes backed up daily. |
+| [Apprise API](templates/apprise-api/) `apprise-api` 1.0.0 | One HTTP API that sends notifications to over 100 services (email, Slack, Telegram, ntfy, ...), behind a password at the edge, saved configurations on a volume. Needs flotila 0.32 or newer (basic auth from a template). |
 | [Appsmith](templates/appsmith/) `appsmith` 1.0.0 | Low-code builder for internal tools and admin panels (a Retool alternative), the all-in-one image with its embedded MongoDB, Redis and PostgreSQL on a volume. |
 | [Audiobookshelf](templates/audiobookshelf/) `audiobookshelf` 1.0.0 | Audiobook and podcast server with progress sync and mobile apps; library, metadata and media on volumes. |
 | [authentik](templates/authentik/) `authentik` 1.0.0 | Identity provider with single sign-on (OAuth2/OpenID Connect, SAML, LDAP, proxy), a server and a worker, with a PostgreSQL database backed up daily. |
@@ -137,6 +138,7 @@ offline fallback.
 | [PrivateBin](templates/privatebin/) `privatebin` 1.0.0 | Minimalist pastebin where the server has zero knowledge of the pastes (encrypted in the browser), with expiry, burn after reading and discussions; pastes on a volume. |
 | [Readeck](templates/readeck/) `readeck` 1.0.0 | Read-it-later app that saves web pages, articles and videos for offline reading with highlights and e-book export, with a PostgreSQL database backed up daily and the saved content on a volume. |
 | [Redmine](templates/redmine/) `redmine` 1.0.0 | Project management and issue tracking with a PostgreSQL database backed up daily; attachments on a volume. |
+| [RSS-Bridge](templates/rss-bridge/) `rss-bridge` 1.0.0 | Makes RSS and Atom feeds for sites that have none (social networks, shops, video sites) with hundreds of bridges, behind a password at the edge; stateless. Needs flotila 0.32 or newer (basic auth from a template). |
 | [SearXNG](templates/searxng/) `searxng` 1.0.0 | Privacy-respecting metasearch engine that queries many search engines without tracking; stateless. |
 | [Seerr](templates/seerr/) `seerr` 1.0.0 | Media request manager for Jellyfin, Plex and Emby with Sonarr and Radarr integration (the merged Overseerr and Jellyseerr), with a PostgreSQL database backed up daily and its settings on a volume. |
 | [Semaphore UI](templates/semaphore/) `semaphore` 1.0.0 | Web UI to run Ansible, Terraform/OpenTofu, PowerShell and shell tasks with schedules and access control, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length). |

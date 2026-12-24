@@ -1,0 +1,28 @@
+name: apprise-api
+title: Apprise API
+version: "1.0.0"
+description: One HTTP API that sends notifications to over 100 services (email, Slack, Telegram, ntfy, ...), behind a password at the edge, saved configurations on a volume. Needs flotila 0.32 or newer (basic auth from a template).
+notes: "Open https://${domain} and sign in as ${user} with the password you chose (the browser asks). Save a configuration under a key, then send with POST https://${user}:<password>@${domain}/notify/<key>. Apps that call it need the user and password in the URL (apprise://, apprises:// or http(s)://user:password@...)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. apprise.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the caronc/apprise image", default: latest}
+  - {name: user, title: User, default: apprise}
+  - {name: password, title: Password, description: "The edge asks for it (8 to 72 characters)", required: true}
+apps:
+  "${name}":
+    image: "caronc/apprise:${version}"
+    labels: {template: apprise-api}
+    env:
+      APPRISE_STATEFUL_MODE: simple
+      APPRISE_WORKER_COUNT: "1"
+      TZ: Etc/UTC
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # The API has no accounts of its own: the edge asks for a password.
+        basic_auth: [{user: "${user}", password: "${password}"}]
+        health_path: /status
+        memory_mb: 256
+        # The services run as uid 1000.
+        volumes: [{name: config, path: /config, uid: 1000}]

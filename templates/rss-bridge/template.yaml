@@ -1,0 +1,26 @@
+name: rss-bridge
+title: RSS-Bridge
+version: "1.0.0"
+description: Makes RSS and Atom feeds for sites that have none (social networks, shops, video sites) with hundreds of bridges, behind a password at the edge; stateless. Needs flotila 0.32 or newer (basic auth from a template).
+notes: "Open https://${domain} and sign in as ${user} with the password you chose (the browser asks), pick a bridge and copy the feed's address. Feed readers need the user and password too: most take them in the feed's settings or as https://${user}:<password>@${domain}/... All bridges are on; RSSBRIDGE_system_enabled_bridges in the env (comma-separated names) limits them."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. bridge.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the rssbridge/rss-bridge image", default: latest}
+  - {name: user, title: User, default: rss}
+  - {name: password, title: Password, description: "The edge asks for it (8 to 72 characters)", required: true}
+apps:
+  "${name}":
+    image: "rssbridge/rss-bridge:${version}"
+    labels: {template: rss-bridge}
+    env:
+      RSSBRIDGE_system_enabled_bridges: "*"
+      RSSBRIDGE_system_timezone: UTC
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # Open to anyone otherwise (and a proxy for fetching sites): the
+        # edge asks for a password.
+        basic_auth: [{user: "${user}", password: "${password}"}]
+        health_path: "/?action=health"
+        memory_mb: 256
