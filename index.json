@@ -170,6 +170,14 @@
       "sha256": "a1477e06c52ff088e1865e82c39b3edfd83681c0579c7aa73d8f0fccbf7b25e8"
     },
     {
+      "name": "documenso",
+      "version": "1.0.0",
+      "title": "Documenso",
+      "description": "Document signing platform (a DocuSign alternative) for sending PDFs to sign, with a PostgreSQL database backed up daily and the signing certificate on a volume.",
+      "path": "templates/documenso/template.yaml",
+      "sha256": "3a8fd826e39e1d7d065d99e66007b901df78b9bc45eb8d170664f74628c3df23"
+    },
+    {
       "name": "docuseal",
       "version": "1.0.0",
       "title": "DocuSeal",
@@ -330,6 +338,14 @@
       "sha256": "beac3a26ddb43f37bcb414fa15752250609c81a28e854012d0c2cecc3c8fe46c"
     },
     {
+      "name": "gotenberg",
+      "version": "1.0.0",
+      "title": "Gotenberg",
+      "description": "Stateless API that converts HTML, Markdown, URLs and office documents to PDF with Chromium and LibreOffice, behind its own basic authentication; no database or volume.",
+      "path": "templates/gotenberg/template.yaml",
+      "sha256": "630753aa7c3b17887f1acd700f412d5f8220f72293fba1de5cb53f56f5f182dc"
+    },
+    {
       "name": "gotify",
       "version": "1.0.0",
       "title": "Gotify",
@@ -400,6 +416,14 @@
       "description": "Fast, static application dashboard with service links, bookmarks and widgets for over 100 services, behind its own password; configured in YAML files kept by flotila. Needs flotila 0.13 or newer (config files, health check host).",
       "path": "templates/homepage/template.yaml",
       "sha256": "e081706fbb601960b66d1163007c51a4fce15c68bce30eb1b13111e637d2f518"
+    },
+    {
+      "name": "hoppscotch",
+      "version": "1.0.0",
+      "title": "Hoppscotch",
+      "description": "API development platform (a Postman alternative) for REST, GraphQL and WebSocket requests with shared workspaces, the all-in-one image (app, admin dashboard and backend on one domain) with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/hoppscotch/template.yaml",
+      "sha256": "8653f3692f58b9d53557e347f08a2631a15c0533ee87183c4910c7332f67d13f"
     },
     {
       "name": "huginn",
@@ -482,6 +506,14 @@
       "sha256": "b29e93ca9de4ee226bdbbcb9f8274086e80027dbe09af83982d8209fb9a96ff4"
     },
     {
+      "name": "kestra",
+      "version": "1.0.0",
+      "title": "Kestra",
+      "description": "Workflow orchestration with flows written in YAML, schedules, triggers and plugins, with PostgreSQL for flows and executions, backed up daily, and its file storage on a volume backed up daily. Needs flotila 0.16 or newer (sidecars).",
+      "path": "templates/kestra/template.yaml",
+      "sha256": "fbd99f44e3d015259c91d1a064ac83eda7bd9f08e0436eff7c972eec0ab0f134"
+    },
+    {
       "name": "keycloak",
       "version": "1.0.0",
       "title": "Keycloak",
@@ -562,6 +594,14 @@
       "sha256": "df5d3f4a1cbcd6f77a10f91f2311535cfe8c40c76abe05b54e935e71ada6868f"
     },
     {
+      "name": "logto",
+      "version": "1.0.0",
+      "title": "Logto",
+      "description": "Identity and access management (an Auth0 alternative) with OpenID Connect, OAuth 2.0, social and enterprise sign-in, as the sign-in endpoint and the admin console on their own domains, with a PostgreSQL database backed up daily and Redis as the shared cache. Needs flotila 0.16 or newer (sidecars).",
+      "path": "templates/logto/template.yaml",
+      "sha256": "c2518ed5fc60542821ec9c863139f2cfc89663bf1410ff564e551c9e82db0d8e"
+    },
+    {
       "name": "lubelogger",
       "version": "1.0.0",
       "title": "LubeLogger",
@@ -576,6 +616,14 @@
       "description": "Photo management with albums, sharing, smart albums and EXIF/map views, with a PostgreSQL database backed up daily; photos on a volume backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/lychee/template.yaml",
       "sha256": "e021dda9fdefa83518fecb8abb836eeb46e25a3ca39d044cda0547771187519a"
+    },
+    {
+      "name": "mailpit",
+      "version": "1.0.0",
+      "title": "Mailpit",
+      "description": "Email testing tool that catches every message your other apps send over SMTP and shows it in a web UI behind a password at the edge; messages kept in an rqlite store on a volume. Needs flotila 0.33 or newer (service addresses).",
+      "path": "templates/mailpit/template.yaml",
+      "sha256": "e8f789d19038a6c553f818ba0c58841e1d1f138f0c021ca5b2f0e0d5f69b4aa3"
     },
     {
       "name": "mastodon",
@@ -714,6 +762,14 @@
       "sha256": "7a8b21c7a77e7295d8b72a511b333e82ec072a4de903c8f841cc38e6915d1640"
     },
     {
+      "name": "ollama",
+      "version": "1.0.0",
+      "title": "Ollama",
+      "description": "Runs open large language models (Llama, Mistral, Gemma, Qwen and more) on the CPU behind an HTTP API, behind a password at the edge; models on a volume. Needs flotila 0.32 or newer (basic auth from a template).",
+      "path": "templates/ollama/template.yaml",
+      "sha256": "c0652bd0b63d3e584e6d3a1f722ac33016cc714128b3a6c82a276f565011fa5b"
+    },
+    {
       "name": "onedev",
       "version": "1.0.0",
       "title": "OneDev",
@@ -786,6 +842,14 @@
       "sha256": "63234d4db5cdadafd548622c564056641e612383499ec6e227e14d8b5dacaa0e"
     },
     {
+      "name": "photoprism",
+      "version": "1.0.0",
+      "title": "PhotoPrism",
+      "description": "AI-powered photo library that indexes, tags and finds your pictures and videos, with a MariaDB database backed up daily; originals and the cache on volumes backed up daily.",
+      "path": "templates/photoprism/template.yaml",
+      "sha256": "35a5952e7fa379e6635643376ea30026ce1017757e29e332d691eb687bb6a27d"
+    },
+    {
       "name": "planka",
       "version": "1.0.0",
       "title": "PLANKA",
@@ -818,12 +882,28 @@
       "sha256": "92050f41e591e563174f100654141dcbb0512d27bf1f17c2e595f649748e56d7"
     },
     {
+      "name": "rallly",
+      "version": "1.0.0",
+      "title": "Rallly",
+      "description": "Meeting scheduling polls (a Doodle alternative) where participants vote on dates and times, with a PostgreSQL database backed up daily and S3 storage for uploaded images.",
+      "path": "templates/rallly/template.yaml",
+      "sha256": "9369ca484217b1a48d42df8435a09ec17ed1390a91655d884eba755d1de6fa85"
+    },
+    {
       "name": "readeck",
       "version": "1.0.0",
       "title": "Readeck",
       "description": "Read-it-later app that saves web pages, articles and videos for offline reading with highlights and e-book export, with a PostgreSQL database backed up daily and the saved content on a volume.",
       "path": "templates/readeck/template.yaml",
       "sha256": "5c9ff433a66ebc64ccaf1287093eba609a271fbc04cfb7d698467a75c6a9c53e"
+    },
+    {
+      "name": "redash",
+      "version": "1.0.0",
+      "title": "Redash",
+      "description": "SQL dashboards and visualisations over many data sources, as a web server, a scheduler and a worker, with a PostgreSQL database backed up daily and Redis for the job queues.",
+      "path": "templates/redash/template.yaml",
+      "sha256": "68196bf51606fd4a1d1a437df4f7f11897784a165769377b4bdca5420cd3d2ab"
     },
     {
       "name": "redmine",
@@ -952,6 +1032,14 @@
       "description": "Open-source CRM (a Salesforce alternative) with a server app and a worker app, with a PostgreSQL database backed up daily, Redis for the job queue and S3 storage for files.",
       "path": "templates/twenty/template.yaml",
       "sha256": "5cc5dcb5416356ff3b6f5e301829c2154492ad219414813b1ae96a62b898aaf7"
+    },
+    {
+      "name": "typebot",
+      "version": "1.0.0",
+      "title": "Typebot",
+      "description": "Chatbot builder with a visual flow editor and embeddable bots, as a builder and a viewer app on two domains, with PostgreSQL backed up daily and Valkey. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/typebot/template.yaml",
+      "sha256": "ef3501bdd001667556df8a1ccd112dfcda5a849957cf7d5125a75d35995a0570"
     },
     {
       "name": "umami",
