@@ -1,0 +1,30 @@
+name: ollama
+title: Ollama
+version: "1.0.0"
+description: Runs open large language models (Llama, Mistral, Gemma, Qwen and more) on the CPU behind an HTTP API, behind a password at the edge; models on a volume. Needs flotila 0.32 or newer (basic auth from a template).
+notes: "Ollama has no web UI and no accounts: the edge asks for ${user} and the password you chose. Pull a model through the API, e.g. curl -u ${user}:<password> https://${domain}/api/pull -d '{\"model\": \"llama3.2\"}', then chat with POST /api/chat or point a client (Open WebUI, an OpenAI-compatible SDK at https://${domain}/v1) at it with the same user and password. It runs on the CPU: small models are usable. The service gets 4 GB, enough for 1-3B models (llama3.2, qwen2.5:3b); raise its memory in the app's settings for bigger ones (a 7-8B model needs about 8 GB). Models are kept on the models volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. ollama.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ollama/ollama image", default: latest}
+  - {name: user, title: User, default: ollama}
+  - {name: password, title: Password, description: "The edge asks for it (8 to 72 characters)", required: true}
+apps:
+  "${name}":
+    image: "ollama/ollama:${version}"
+    labels: {template: ollama}
+    env:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      # Keep a loaded model in memory for 30 minutes after the last request.
+      OLLAMA_KEEP_ALIVE: 30m
+    services:
+      - name: web
+        port: 11434
+        domains: ["${domain}"]
+        # The API has no authentication of its own: the edge asks for a
+        # password.
+        basic_auth: [{user: "${user}", password: "${password}"}]
+        health_path: /api/version
+        # Models are loaded into memory: room for a quantized 1-3B model;
+        # raise it for bigger ones (a 7-8B model needs about 8 GB).
+        memory_mb: 4096
+        volumes: [{name: models, path: /root/.ollama}]

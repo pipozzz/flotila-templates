@@ -1,0 +1,25 @@
+name: gotenberg
+title: Gotenberg
+version: "1.0.0"
+description: Stateless API that converts HTML, Markdown, URLs and office documents to PDF with Chromium and LibreOffice, behind its own basic authentication; no database or volume.
+notes: "Gotenberg has no UI. Send requests to https://${domain} (e.g. POST /forms/chromium/convert/url) with the user ${user} and the password from the app's env (GOTENBERG_API_BASIC_AUTH_PASSWORD). Apps in the same project can call it inside the cluster at its service address instead of the public domain."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pdf.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the gotenberg/gotenberg image", default: latest}
+  - {name: user, title: User, description: "API user for basic authentication", default: gotenberg}
+  - {name: password, title: Password, description: "API password; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "gotenberg/gotenberg:${version}"
+    labels: {template: gotenberg}
+    env:
+      # Every route but /health asks for these.
+      API_ENABLE_BASIC_AUTH: "true"
+      GOTENBERG_API_BASIC_AUTH_USERNAME: "${user}"
+      GOTENBERG_API_BASIC_AUTH_PASSWORD: "${password}"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /health
+        memory_mb: 1024

@@ -1,0 +1,80 @@
+name: redash
+title: Redash
+version: "1.0.0"
+description: SQL dashboards and visualisations over many data sources, as a web server, a scheduler and a worker, with a PostgreSQL database backed up daily and Redis for the job queues.
+notes: "Open https://${domain} right away: the setup page creates the admin account and the organisation. Email (invitations, alerts) needs REDASH_MAIL_SERVER, REDASH_MAIL_PORT, REDASH_MAIL_USERNAME, REDASH_MAIL_PASSWORD, REDASH_MAIL_USE_TLS and REDASH_MAIL_DEFAULT_SENDER in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. dash.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the redash/redash image (its latest tag is from 2019)", default: "26.9.0"}
+  - {name: cookie_secret, title: Cookie secret, description: "Signs sessions; generated if empty", secret: true}
+  - {name: secret_key, title: Secret key, description: "Encrypts data source credentials: keep it", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "redash/redash:${version}"
+    labels: {template: redash}
+    env:
+      REDASH_HOST: "https://${domain}"
+      REDASH_COOKIE_SECRET: "${cookie_secret}"
+      REDASH_SECRET_KEY: "${secret_key}"
+      REDASH_LOG_LEVEL: INFO
+      PYTHONUNBUFFERED: "0"
+    databases:
+      # SQLAlchemy 2 refuses postgres:// URLs: the commands build a
+      # postgresql:// one from these parts.
+      - db: "${name}-db"
+        env: FLOTILA_DATABASE_URL
+        env_parts:
+          hostport: REDASH_DB_HOSTPORT
+          user: REDASH_DB_USER
+          password: REDASH_DB_PASSWORD
+          database: REDASH_DB_NAME
+      - db: "${name}-redis"
+        env: REDASH_REDIS_URL
+    # Creates the tables of an empty database, then applies migrations,
+    # before each new image starts.
+    release:
+      - sh
+      - -c
+      - |
+        export REDASH_DATABASE_URL="postgresql://$REDASH_DB_USER:$REDASH_DB_PASSWORD@$REDASH_DB_HOSTPORT/$REDASH_DB_NAME"
+        /app/manage.py database create_tables && exec /app/manage.py db upgrade
+    services:
+      - name: web
+        command:
+          - sh
+          - -c
+          - |
+            export REDASH_DATABASE_URL="postgresql://$REDASH_DB_USER:$REDASH_DB_PASSWORD@$REDASH_DB_HOSTPORT/$REDASH_DB_NAME"
+            export REDASH_WEB_WORKERS=2
+            exec /app/bin/docker-entrypoint server
+        port: 5000
+        domains: ["${domain}"]
+        health_path: /ping
+        start_timeout: 10m
+        memory_mb: 1024
+      - name: scheduler
+        command:
+          - sh
+          - -c
+          - |
+            export REDASH_DATABASE_URL="postgresql://$REDASH_DB_USER:$REDASH_DB_PASSWORD@$REDASH_DB_HOSTPORT/$REDASH_DB_NAME"
+            exec /app/bin/docker-entrypoint scheduler
+        # Exactly one scheduler.
+        count: 1
+        memory_mb: 256
+      - name: worker
+        command:
+          - sh
+          - -c
+          - |
+            export REDASH_DATABASE_URL="postgresql://$REDASH_DB_USER:$REDASH_DB_PASSWORD@$REDASH_DB_HOSTPORT/$REDASH_DB_NAME"
+            export QUEUES="queries,scheduled_queries,schemas,periodic,emails,default" WORKERS_COUNT=2
+            exec /app/bin/docker-entrypoint worker
+        count: 1
+        memory_mb: 1024

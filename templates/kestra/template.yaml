@@ -1,0 +1,81 @@
+name: kestra
+title: Kestra
+version: "1.0.0"
+description: Workflow orchestration with flows written in YAML, schedules, triggers and plugins, with PostgreSQL for flows and executions, backed up daily, and its file storage on a volume backed up daily. Needs flotila 0.16 or newer (sidecars).
+notes: "Open https://${domain} right away: the first visitor creates the admin account. The template runs the slim image (the full one is about 10 GB) and installs the Shell scripts and Notifications plugins at every start; add others (Maven coordinates, see kestra.io/plugins) to the plugins init task's command in the app's settings. Script tasks run as processes inside the Kestra container, not in Docker containers (flotila gives apps no Docker socket): Shell works, the image has no Python or Node, and a flow that sets a Docker task runner or a containerImage will fail."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. kestra.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the kestra/kestra image (a -slim one: plugins are installed at start)", default: latest-slim}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "kestra/kestra:${version}"
+    labels: {template: kestra}
+    env:
+      # Read by Kestra as its configuration; the ${KESTRA_DB_…} placeholders
+      # are resolved by Kestra from the link's env parts below.
+      KESTRA_CONFIGURATION: |
+        datasources:
+          postgres:
+            url: jdbc:postgresql://${KESTRA_DB_HOSTPORT}/${KESTRA_DB_NAME}
+            driverClassName: org.postgresql.Driver
+            username: ${KESTRA_DB_USER}
+            password: ${KESTRA_DB_PASSWORD}
+        kestra:
+          url: https://${domain}/
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: /app/storage
+          plugins:
+            defaults:
+              # No Docker socket: script tasks run as local processes.
+              - type: io.kestra.plugin.scripts
+                values:
+                  taskRunner:
+                    type: io.kestra.plugin.core.runner.Process
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: KESTRA_DB_HOSTPORT
+          database: KESTRA_DB_NAME
+          user: KESTRA_DB_USER
+          password: KESTRA_DB_PASSWORD
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint runs /app/kestra with these arguments.
+        command: ["server", "standalone", "--plugins", "/alloc/plugins"]
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start (and the
+        # standalone server runs the scheduler and executor itself).
+        count: 1
+        # Open without sign-in; /health is on the management port.
+        health_path: /ping
+        start_timeout: 10m
+        memory_mb: 2048
+        # Internal storage: flow files, inputs and outputs. The image runs
+        # as uid 1000.
+        volumes: [{name: storage, path: /app/storage, uid: 1000}]
+        sidecars:
+          # Installs plugins into the instance's shared directory before
+          # Kestra starts.
+          - name: plugins
+            image: "kestra/kestra:${version}"
+            lifecycle: init
+            command:
+              - plugins
+              - install
+              - --plugins
+              - /alloc/plugins
+              - io.kestra.plugin:plugin-script-shell:LATEST
+              - io.kestra.plugin:plugin-notifications:LATEST
+            memory_mb: 512
