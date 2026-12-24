@@ -131,6 +131,7 @@ offline fallback.
 | [PairDrop](templates/pairdrop/) `pairdrop` 1.0.0 | Send files and text between devices in the browser, peer to peer like AirDrop, with rooms and pairing across networks; stateless. |
 | [Paperless-ngx](templates/paperless-ngx/) `paperless-ngx` 1.0.0 | Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes. |
 | [Passbolt CE](templates/passbolt/) `passbolt` 1.0.0 | Password manager for teams with end-to-end encryption, browser extensions and sharing, with a MariaDB database backed up daily; the server's GPG and JWT keys on volumes backed up daily. Needs flotila 0.11 or newer (start order). |
+| [Penpot](templates/penpot/) `penpot` 1.0.0 | Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order). |
 | [pgAdmin](templates/pgadmin/) `pgadmin` 1.0.0 | Web administration and query tool for PostgreSQL servers; its settings and saved servers on a volume backed up daily. |
 | [PLANKA](templates/planka/) `planka` 1.0.0 | Kanban boards for teams (a Trello alternative) with real-time updates, with a PostgreSQL database backed up daily; attachments on a volume. |
 | [Plausible Analytics](templates/plausible/) `plausible` 1.0.0 | Privacy-friendly web analytics (Community Edition) with PostgreSQL for accounts, backed up daily, and ClickHouse for the events. |

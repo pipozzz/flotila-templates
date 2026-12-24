@@ -1,0 +1,98 @@
+name: penpot
+title: Penpot
+version: "1.0.0"
+description: Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order).
+notes: "Open https://${domain} and register: email verification is off, so the account works at once (set disable-registration in PENPOT_FLAGS of the backend and frontend apps once everyone has one). Email (invitations, password resets) needs enable-smtp in PENPOT_FLAGS and the PENPOT_SMTP_* variables on the backend app."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. design.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the penpotapp/frontend, backend and exporter images (keep them equal)", default: latest}
+  - {name: secret_key, title: Secret key, description: "Signs sessions and tokens, shared by the backend and the exporter; never change it", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-valkey":
+    kind: valkey
+  # Assets live in S3: the frontend serves them, and services of different
+  # apps cannot share a volume.
+  "${name}-files":
+    kind: s3
+    backup: {schedule: "0 4 * * *"}
+apps:
+  # The frontend's nginx serves the UI and proxies /api, /assets and
+  # /ws/notifications to the backend and /api/export to the exporter, at
+  # their addresses inside the cluster: only the frontend is at the edge.
+  "${name}":
+    image: "penpotapp/frontend:${version}"
+    labels: {template: penpot}
+    env:
+      PENPOT_PUBLIC_URI: "https://${domain}"
+      PENPOT_FLAGS: "disable-email-verification disable-admin-console"
+      PENPOT_BACKEND_URI: "${{${name}-backend.INTERNAL_URL}}"
+      PENPOT_EXPORTER_URI: "${{${name}-exporter.INTERNAL_URL}}"
+      PENPOT_DISABLE_IPV6_LISTEN: "true"
+    services:
+      - name: web
+        # The addresses are set once the backend and the exporter are
+        # healthy (the task restarts then, and the image's entrypoint writes
+        # nginx's config again); until then nginx would fail on its default
+        # upstream names, so it waits.
+        command: ["bash", "-c", "until [ -n \"$PENPOT_BACKEND_URI\" ] && [ -n \"$PENPOT_EXPORTER_URI\" ]; do sleep 2; done; exec nginx -g 'daemon off;'"]
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /js/config.js
+        start_timeout: 10m
+        memory_mb: 256
+  "${name}-backend":
+    image: "penpotapp/backend:${version}"
+    labels: {template: penpot}
+    env:
+      PENPOT_PUBLIC_URI: "https://${domain}"
+      PENPOT_FLAGS: "disable-email-verification disable-admin-console enable-prepl-server"
+      PENPOT_SECRET_KEY: "${secret_key}"
+      PENPOT_OBJECTS_STORAGE_BACKEND: s3
+      PENPOT_TELEMETRY_ENABLED: "false"
+    databases:
+      # Penpot takes a JDBC-style URI without credentials; the command
+      # builds it from these parts.
+      - db: "${name}-db"
+        env_parts:
+          hostport: PENPOT_DB_HOSTPORT
+          database: PENPOT_DB_NAME
+          user: PENPOT_DATABASE_USERNAME
+          password: PENPOT_DATABASE_PASSWORD
+      - db: "${name}-valkey"
+        env: PENPOT_REDIS_URI
+      # Sets PENPOT_OBJECTS_STORAGE_S3_ENDPOINT, _BUCKET and _REGION.
+      - db: "${name}-files"
+        env: PENPOT_OBJECTS_STORAGE_S3_ENDPOINT
+        env_parts:
+          user: AWS_ACCESS_KEY_ID
+          password: AWS_SECRET_ACCESS_KEY
+    services:
+      - name: web
+        command: ["bash", "-c", "export PENPOT_DATABASE_URI=\"postgresql://$PENPOT_DB_HOSTPORT/$PENPOT_DB_NAME\"; exec bash run.sh"]
+        # Reached by the frontend only, inside the cluster.
+        port: 6060
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /readyz
+        start_timeout: 10m
+        memory_mb: 2048
+  "${name}-exporter":
+    image: "penpotapp/exporter:${version}"
+    labels: {template: penpot}
+    env:
+      # The exporter's browser loads the public URL (the frontend's own
+      # address would make the apps reference each other in a circle).
+      PENPOT_PUBLIC_URI: "https://${domain}"
+      PENPOT_FLAGS: "disable-email-verification disable-admin-console"
+      PENPOT_SECRET_KEY: "${secret_key}"
+    databases:
+      - db: "${name}-valkey"
+        env: PENPOT_REDIS_URI
+    services:
+      - name: web
+        port: 6061
+        health_path: /readyz
+        memory_mb: 1024
