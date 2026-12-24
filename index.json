@@ -2,6 +2,14 @@
   "schema": 1,
   "templates": [
     {
+      "name": "ackee",
+      "version": "1.0.0",
+      "title": "Ackee",
+      "description": "Self-hosted, privacy-friendly web analytics without cookies (a Google Analytics alternative), with a MongoDB database backed up daily.",
+      "path": "templates/ackee/template.yaml",
+      "sha256": "45fb68a327b0ab5cc7545ccd87ee7324ea971e0d85dd41cf7ede0c575b7ce84d"
+    },
+    {
       "name": "activepieces",
       "version": "1.0.0",
       "title": "Activepieces",
@@ -16,6 +24,22 @@
       "description": "Local-first personal finance and envelope budgeting; data on a volume.",
       "path": "templates/actual/template.yaml",
       "sha256": "7b2fbdc60ce5333397a3d86ed8afccd92a1df871986aaee318b3ed5754970453"
+    },
+    {
+      "name": "adminer",
+      "version": "1.0.0",
+      "title": "Adminer",
+      "description": "Database management in one page for PostgreSQL, MySQL, MariaDB, SQLite and more; stateless.",
+      "path": "templates/adminer/template.yaml",
+      "sha256": "999471e4476d1ecc742b340cbbd2a4c791929ebb96b5ba4063f76da714514938"
+    },
+    {
+      "name": "affine",
+      "version": "1.0.0",
+      "title": "AFFiNE",
+      "description": "Workspace for docs, whiteboards and databases in one (a Notion/Miro alternative) with real-time collaboration, with PostgreSQL (pgvector) backed up daily, Redis, and its uploaded files and key on volumes backed up daily.",
+      "path": "templates/affine/template.yaml",
+      "sha256": "a2060f491e64df16dbd3a4c2612bf1166fe378278b127d20e79c28926fc195d3"
     },
     {
       "name": "audiobookshelf",
@@ -50,6 +74,14 @@
       "sha256": "4e2a0e0f501ba879aca939305cfeae54c3ea0946f60aeba150f819be28121741"
     },
     {
+      "name": "calibre-web",
+      "version": "1.0.0",
+      "title": "Calibre-Web",
+      "description": "Web app for browsing, reading and downloading e-books from a Calibre library, with OPDS and Kobo sync; the library and its settings on volumes backed up daily. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/calibre-web/template.yaml",
+      "sha256": "3c5cd3b1f7f21af08c9498d207e2e12bd46b9fcb3a8161c68a3f734d51f5c351"
+    },
+    {
       "name": "changedetection",
       "version": "1.0.0",
       "title": "changedetection.io",
@@ -64,6 +96,14 @@
       "description": "Customer support inbox for live chat, email and social channels (an Intercom/Zendesk alternative), a web service and a worker, with PostgreSQL (pgvector) backed up daily, Redis and S3 storage for attachments.",
       "path": "templates/chatwoot/template.yaml",
       "sha256": "1c4d7c3e72420865018363cf469b16ec6b18986a38fc73ec02dad45f462d8d4a"
+    },
+    {
+      "name": "code-server",
+      "version": "1.0.0",
+      "title": "code-server",
+      "description": "VS Code in the browser, behind a password, with the home directory (projects, settings, extensions) on a volume.",
+      "path": "templates/code-server/template.yaml",
+      "sha256": "11222d55cedaabcb62da2af37b7cd9f67853245b63a26a8b7e2f56c3fae1442e"
     },
     {
       "name": "cyberchef",
@@ -96,6 +136,14 @@
       "description": "Document signing (a DocuSign alternative) with a PostgreSQL database backed up daily; documents on a volume.",
       "path": "templates/docuseal/template.yaml",
       "sha256": "573efe8a2038f8b18317212bae399124f97c8a3eacd76667a1d5b16dffd59aa6"
+    },
+    {
+      "name": "dokuwiki",
+      "version": "1.0.0",
+      "title": "DokuWiki",
+      "description": "Simple wiki that needs no database, with page history, access control and many plugins; pages, media and settings on a volume backed up daily.",
+      "path": "templates/dokuwiki/template.yaml",
+      "sha256": "6ad6d69d47bf22003d57a8fad832b2ecbca490f0307307f0c2827abb35821a90"
     },
     {
       "name": "dolibarr",
@@ -202,6 +250,14 @@
       "sha256": "11136d62756ed9cf59bfc483a3ef71097fa3566e4161b966d8ec818e1dfb402a"
     },
     {
+      "name": "glpi",
+      "version": "1.0.0",
+      "title": "GLPI",
+      "description": "IT service management with a helpdesk, asset inventory, licenses, contracts, projects and a knowledge base, with a MariaDB database backed up daily; configuration, documents and marketplace plugins on a volume backed up daily.",
+      "path": "templates/glpi/template.yaml",
+      "sha256": "beac3a26ddb43f37bcb414fa15752250609c81a28e854012d0c2cecc3c8fe46c"
+    },
+    {
       "name": "gotify",
       "version": "1.0.0",
       "title": "Gotify",
@@ -234,6 +290,14 @@
       "sha256": "c62716d30255f189a5d7129c3e50858d21289ef71ed00146762d70f47b45fd38"
     },
     {
+      "name": "heimdall",
+      "version": "1.0.0",
+      "title": "Heimdall",
+      "description": "Application dashboard with links to your web apps and live stats from some of them; its SQLite database, icons and settings on a volume backed up daily. Needs flotila 0.13 or newer (health check host).",
+      "path": "templates/heimdall/template.yaml",
+      "sha256": "a47c8623d4ba85cf8fffa0bf2384abd79ba7689fcc1940708e9cd7d95b3f7d2c"
+    },
+    {
       "name": "homarr",
       "version": "1.0.0",
       "title": "Homarr",
@@ -248,6 +312,22 @@
       "description": "Home inventory and organization system for items, locations, warranties and maintenance with labels and QR codes, with a PostgreSQL database backed up daily and attachments on a volume.",
       "path": "templates/homebox/template.yaml",
       "sha256": "4b247ea9fc0b28347a56dbeb4a8e28f4b2db5c3cc5dcfbb30a81d7978cdb1df2"
+    },
+    {
+      "name": "homepage",
+      "version": "1.0.0",
+      "title": "Homepage",
+      "description": "Fast, static application dashboard with service links, bookmarks and widgets for over 100 services, behind its own password; configured in YAML files kept by flotila. Needs flotila 0.13 or newer (config files, health check host).",
+      "path": "templates/homepage/template.yaml",
+      "sha256": "e081706fbb601960b66d1163007c51a4fce15c68bce30eb1b13111e637d2f518"
+    },
+    {
+      "name": "huginn",
+      "version": "1.0.0",
+      "title": "Huginn",
+      "description": "Agents that watch websites, feeds and APIs and act on what they find (an IFTTT/Zapier alternative you host), web and job workers in one app, with a PostgreSQL database backed up daily.",
+      "path": "templates/huginn/template.yaml",
+      "sha256": "db16a6414d080c1711567cc032d4ab346bccb8f51d4f342d12a324cb5ef71df3"
     },
     {
       "name": "infisical",
@@ -338,6 +418,14 @@
       "sha256": "bd45b1becbf7e57127f1295efca87925c4fb148352f2a34c613167dbf8f3c22c"
     },
     {
+      "name": "leantime",
+      "version": "1.0.0",
+      "title": "Leantime",
+      "description": "Project management for non-project managers with tasks, kanban boards, milestones, timesheets, goals and idea boards, with a PostgreSQL database backed up daily; uploaded files and plugins on volumes backed up daily.",
+      "path": "templates/leantime/template.yaml",
+      "sha256": "87c7302f216ab6973556868be9ed3226a9d56bbc3003d709bffe4eaa6d696dba"
+    },
+    {
       "name": "librechat",
       "version": "1.0.0",
       "title": "LibreChat",
@@ -378,12 +466,28 @@
       "sha256": "c328ad74232b8326c66968f5142859e78912c749e3dfa2db62f4938b4ff95a98"
     },
     {
+      "name": "lychee",
+      "version": "1.0.0",
+      "title": "Lychee",
+      "description": "Photo management with albums, sharing, smart albums and EXIF/map views, with a PostgreSQL database backed up daily; photos on a volume backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/lychee/template.yaml",
+      "sha256": "e021dda9fdefa83518fecb8abb836eeb46e25a3ca39d044cda0547771187519a"
+    },
+    {
       "name": "mattermost",
       "version": "1.0.0",
       "title": "Mattermost",
       "description": "Team chat with channels, threads, calls and integrations (a Slack alternative), with a PostgreSQL database backed up daily; files and plugins on volumes.",
       "path": "templates/mattermost/template.yaml",
       "sha256": "a5c960288c5c23cd86af9091e0dae03ede57f70191325a060baacd79305d5dd5"
+    },
+    {
+      "name": "mautic",
+      "version": "1.0.0",
+      "title": "Mautic",
+      "description": "Marketing automation for email campaigns, segments, landing pages, forms and lead scoring (a HubSpot alternative), with a MySQL database backed up daily and its configuration and media on volumes. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/mautic/template.yaml",
+      "sha256": "3168d7e25407cb13063a115994152ec9f6e2d2dd03cc18d1945aa8f4f260e9e6"
     },
     {
       "name": "mealie",
@@ -482,6 +586,14 @@
       "sha256": "7a8b21c7a77e7295d8b72a511b333e82ec072a4de903c8f841cc38e6915d1640"
     },
     {
+      "name": "onedev",
+      "version": "1.0.0",
+      "title": "OneDev",
+      "description": "Self-hosted Git server with code search, pull requests, issues, boards, packages and CI/CD, with a PostgreSQL database backed up daily and repositories on a volume.",
+      "path": "templates/onedev/template.yaml",
+      "sha256": "e2843e5c82170c9064d52c4eeb9a084813273ccbdd0b73ceef38415fb41e473b"
+    },
+    {
       "name": "open-webui",
       "version": "1.0.0",
       "title": "Open WebUI",
@@ -490,12 +602,28 @@
       "sha256": "98ac582711e629926a4987a40ac4e3ce1259eecfb56e56298f320a087b0c7331"
     },
     {
+      "name": "pairdrop",
+      "version": "1.0.0",
+      "title": "PairDrop",
+      "description": "Send files and text between devices in the browser, peer to peer like AirDrop, with rooms and pairing across networks; stateless.",
+      "path": "templates/pairdrop/template.yaml",
+      "sha256": "460c0185e7f1912bbb92e3697cb52ccba2918773154ccf8ef62e568e4e52cfd1"
+    },
+    {
       "name": "paperless-ngx",
       "version": "1.0.0",
       "title": "Paperless-ngx",
       "description": "Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes.",
       "path": "templates/paperless-ngx/template.yaml",
       "sha256": "f24b1043e1ad12fcbeacd53f02ee3ecf0faa93c40337e74b507e422d4b185d4a"
+    },
+    {
+      "name": "pgadmin",
+      "version": "1.0.0",
+      "title": "pgAdmin",
+      "description": "Web administration and query tool for PostgreSQL servers; its settings and saved servers on a volume backed up daily.",
+      "path": "templates/pgadmin/template.yaml",
+      "sha256": "63234d4db5cdadafd548622c564056641e612383499ec6e227e14d8b5dacaa0e"
     },
     {
       "name": "planka",
@@ -570,6 +698,14 @@
       "sha256": "51fb7d2f410fdee4bad89a7ba82efe96c10dcfe6ac33f3e2bc2d4498c0eab03b"
     },
     {
+      "name": "shiori",
+      "version": "1.0.0",
+      "title": "Shiori",
+      "description": "Simple bookmark manager with offline archives of the pages, tags and a browser extension, with a PostgreSQL database backed up daily and archives and thumbnails on a volume.",
+      "path": "templates/shiori/template.yaml",
+      "sha256": "78e9bcafe356da2de9a1834592a6b1e38ae3a156ee05a135ad5478d30d87f7b0"
+    },
+    {
       "name": "shlink",
       "version": "1.0.0",
       "title": "Shlink",
@@ -586,6 +722,14 @@
       "sha256": "3ad5598f1220df39cd48a1ec6eaa374ce9615b02d790c172e7a941d017a44af6"
     },
     {
+      "name": "speedtest-tracker",
+      "version": "1.0.0",
+      "title": "Speedtest Tracker",
+      "description": "Runs Ookla speed tests on a schedule and charts download, upload, ping and jitter over time, with notifications, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/speedtest-tracker/template.yaml",
+      "sha256": "49b80a450b83e2eb506012355ee9347a4ffdc5d3fa023780a7c106c3bb0d4c96"
+    },
+    {
       "name": "stirling-pdf",
       "version": "1.0.0",
       "title": "Stirling-PDF",
@@ -600,6 +744,14 @@
       "description": "Recipe manager with meal planning, shopping lists and recipe import from websites, with a PostgreSQL database backed up daily; images and files on a volume.",
       "path": "templates/tandoor/template.yaml",
       "sha256": "8d4535838a200ccd0fdaa0959eab8764c4033e236a8fab4b36e0ac52f1f45be8"
+    },
+    {
+      "name": "teable",
+      "version": "1.0.0",
+      "title": "Teable",
+      "description": "No-code database with a spreadsheet interface on PostgreSQL (an Airtable alternative) with grid, form, kanban and gallery views, with PostgreSQL backed up daily, Redis and its attachments on a volume backed up daily.",
+      "path": "templates/teable/template.yaml",
+      "sha256": "d56526f9fff6e5cf4c449faea3a58388709327da953bff1e63e44d84ac5f425f"
     },
     {
       "name": "trilium",
@@ -680,6 +832,14 @@
       "description": "Personal subscription tracker for recurring costs with reminders, statistics and currency conversion; its SQLite database and uploaded logos on volumes backed up daily.",
       "path": "templates/wallos/template.yaml",
       "sha256": "018ab79bc92e750813411d5fa097a4b2c6ae22e9e99356548461ac0335bb4eef"
+    },
+    {
+      "name": "wekan",
+      "version": "1.0.0",
+      "title": "WeKan",
+      "description": "Kanban board for teams (a Trello alternative) with swimlanes, checklists, due dates and attachments, with a MongoDB database backed up daily and its files on a volume backed up daily.",
+      "path": "templates/wekan/template.yaml",
+      "sha256": "72efe5c9451d1b3f8f13993340f3555cb697a4e5c17710478ed2a1c2b8ff9eb9"
     },
     {
       "name": "wikijs",
