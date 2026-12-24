@@ -1,0 +1,59 @@
+name: mailpit
+title: Mailpit
+version: "1.0.0"
+description: Email testing tool that catches every message your other apps send over SMTP and shows it in a web UI behind a password at the edge; messages kept in an rqlite store on a volume. Needs flotila 0.33 or newer (service addresses).
+notes: "Open https://${domain} and sign in as ${user} with the password you chose (the browser asks). Other apps in the cluster send mail to the SMTP service: set their SMTP host and port with ${{${name}.smtp.HOST}} and ${{${name}.smtp.PORT}} (or ${{${name}.smtp.HOSTPORT}}), no TLS; any user and password, or none, are accepted. Nothing is delivered for real. The newest ${max_messages} messages are kept; reload the page to see new ones."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the web UI, e.g. mail.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the axllent/mailpit image", default: latest}
+  - {name: user, title: User, default: mailpit}
+  - {name: password, title: Password, description: "The edge asks for it (8 to 72 characters)", required: true}
+  - {name: max_messages, title: Messages kept, description: "Older ones are deleted (0: keep all)", default: "1000"}
+apps:
+  # A flotila service has one port, and services do not share a volume:
+  # the web UI and the SMTP server are two Mailpit instances that store
+  # messages in one rqlite database (the store app).
+  "${name}":
+    image: "axllent/mailpit:${version}"
+    labels: {template: mailpit}
+    env:
+      # The store's address is set once it is healthy (the tasks restart
+      # then); until then Mailpit starts on a temporary database.
+      MP_DATABASE: "${{${name}-store.INTERNAL_URL}}?disableClusterDiscovery=true"
+      MP_MAX_MESSAGES: "${max_messages}"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_DISABLE_VERSION_CHECK: "true"
+    services:
+      - name: web
+        port: 8025
+        domains: ["${domain}"]
+        # No accounts of its own: the edge asks for a password.
+        basic_auth: [{user: "${user}", password: "${password}"}]
+        health_path: /readyz
+        start_timeout: 5m
+        memory_mb: 128
+      - name: smtp
+        # Reached by other apps inside the cluster only.
+        port: 1025
+        health: {type: tcp}
+        start_timeout: 5m
+        memory_mb: 128
+  "${name}-store":
+    image: "rqlite/rqlite:latest"
+    labels: {template: mailpit}
+    env:
+      # One node that only talks to itself: fixed name and loopback
+      # addresses, so a restart on another address keeps its data.
+      NODE_ID: "${name}"
+      HTTP_ADV_ADDR: "127.0.0.1:4001"
+      RAFT_ADV_ADDR: "127.0.0.1:4002"
+    services:
+      - name: web
+        # Reached by the Mailpit app only, inside the cluster.
+        port: 4001
+        # One instance: a single-node rqlite cluster.
+        count: 1
+        health_path: /readyz
+        memory_mb: 256
+        volumes: [{name: data, path: /rqlite/file, uid: 1000}]

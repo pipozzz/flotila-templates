@@ -1,0 +1,42 @@
+name: rallly
+title: Rallly
+version: "1.0.0"
+description: Meeting scheduling polls (a Doodle alternative) where participants vote on dates and times, with a PostgreSQL database backed up daily and S3 storage for uploaded images.
+notes: "Rallly signs in with one-time codes sent by email: set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PWD (and SMTP_SECURE=true for port 465) in the app's env first. Then open https://${domain}, sign up with ${admin_email} and visit https://${domain}/control-panel to claim admin rights. Set ALLOWED_EMAILS (e.g. *@example.com) to limit who may register."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. polls.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lukevella/rallly image", default: latest}
+  - {name: admin_email, title: Admin email, description: "The account with this email may claim admin rights in the control panel", required: true}
+  - {name: support_email, title: Support email, description: "Shown to users and used as the sender of emails", required: true}
+  - {name: secret_password, title: Secret, description: "Encrypts sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-files":
+    kind: s3
+    backup: {schedule: "0 4 * * *"}
+apps:
+  "${name}":
+    image: "lukevella/rallly:${version}"
+    labels: {template: rallly}
+    env:
+      NEXT_PUBLIC_BASE_URL: "https://${domain}"
+      SECRET_PASSWORD: "${secret_password}"
+      SUPPORT_EMAIL: "${support_email}"
+      INITIAL_ADMIN_EMAIL: "${admin_email}"
+    databases:
+      - db: "${name}-db"
+      # Sets S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY and S3_REGION.
+      - db: "${name}-files"
+        env_parts:
+          database: S3_BUCKET_NAME
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/status
+        start_timeout: 10m
+        memory_mb: 512

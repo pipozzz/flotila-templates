@@ -1,0 +1,63 @@
+name: documenso
+title: Documenso
+version: "1.0.0"
+description: Document signing platform (a DocuSign alternative) for sending PDFs to sign, with a PostgreSQL database backed up daily and the signing certificate on a volume.
+notes: "Email is needed to verify new accounts and to send documents: set NEXT_PRIVATE_SMTP_HOST, NEXT_PRIVATE_SMTP_PORT, NEXT_PRIVATE_SMTP_USERNAME and NEXT_PRIVATE_SMTP_PASSWORD (NEXT_PRIVATE_SMTP_SECURE=true for port 465) in the app's env, then open https://${domain} and sign up. The first start creates a self-signed signing certificate (/opt/documenso/cert.p12, 10 years) with the certificate passphrase: signatures are valid but not trusted by PDF readers; for a trusted one, replace the file with your own .p12 and set NEXT_PRIVATE_SIGNING_PASSPHRASE to its passphrase. Set NEXT_PUBLIC_DISABLE_SIGNUP=true once everyone has an account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sign.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the documenso/documenso image", default: latest}
+  - {name: nextauth_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored data: keep it", secret: true}
+  - {name: encryption_secondary_key, title: Secondary encryption key, description: "Encrypts stored data: keep it", secret: true}
+  - {name: signing_passphrase, title: Certificate passphrase, description: "Protects the generated signing certificate", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "documenso/documenso:${version}"
+    labels: {template: documenso}
+    env:
+      NEXT_PUBLIC_WEBAPP_URL: "https://${domain}"
+      NEXT_PRIVATE_INTERNAL_WEBAPP_URL: "http://localhost:3000"
+      NEXTAUTH_SECRET: "${nextauth_secret}"
+      NEXT_PRIVATE_ENCRYPTION_KEY: "${encryption_key}"
+      NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: "${encryption_secondary_key}"
+      NEXT_PRIVATE_SIGNING_TRANSPORT: local
+      NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH: /opt/documenso/cert.p12
+      NEXT_PRIVATE_SIGNING_PASSPHRASE: "${signing_passphrase}"
+      NEXT_PRIVATE_SMTP_TRANSPORT: smtp-auth
+      NEXT_PRIVATE_SMTP_FROM_NAME: Documenso
+      NEXT_PRIVATE_SMTP_FROM_ADDRESS: "noreply@${domain}"
+    # Documenso reads NEXT_PRIVATE_DATABASE_URL (start.sh sets the direct
+    # URL to the same one).
+    databases:
+      - db: "${name}-db"
+        env: NEXT_PRIVATE_DATABASE_URL
+    # One volume for the signing certificate; the container runs as nodejs
+    # (uid 1001).
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Without a certificate Documenso starts but cannot sign: create a
+        # self-signed one on the volume once, then run the image's start script.
+        command:
+          - sh
+          - -c
+          - |
+            C=/opt/documenso/cert.p12
+            if [ ! -f "$C" ]; then
+              openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Documenso ${domain}" -keyout /tmp/signing.key -out /tmp/signing.crt &&
+              openssl pkcs12 -export -out "$C" -inkey /tmp/signing.key -in /tmp/signing.crt -passout env:NEXT_PRIVATE_SIGNING_PASSPHRASE &&
+              rm -f /tmp/signing.key /tmp/signing.crt
+            fi
+            exec sh start.sh
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/health
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: cert, path: /opt/documenso, uid: 1001}]

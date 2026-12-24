@@ -1,0 +1,55 @@
+name: photoprism
+title: PhotoPrism
+version: "1.0.0"
+description: AI-powered photo library that indexes, tags and finds your pictures and videos, with a MariaDB database backed up daily; originals and the cache on volumes backed up daily.
+notes: "Sign in at https://${domain} as admin with the admin password you chose. Upload photos in the UI (Upload) or put them on the originals volume and run Library, Index. The first start creates the database tables (a minute or two); indexing large libraries takes a while and a lot of CPU."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. photos.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the photoprism/photoprism image", default: latest}
+  - {name: admin_password, title: Admin password, description: "You sign in as admin with it (8 to 72 characters)", required: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "photoprism/photoprism:${version}"
+    labels: {template: photoprism}
+    env:
+      PHOTOPRISM_ADMIN_USER: admin
+      PHOTOPRISM_ADMIN_PASSWORD: "${admin_password}"
+      PHOTOPRISM_AUTH_MODE: password
+      PHOTOPRISM_SITE_URL: "https://${domain}/"
+      # The edge terminates TLS: plain HTTP behind it.
+      PHOTOPRISM_DISABLE_TLS: "true"
+      PHOTOPRISM_DEFAULT_TLS: "false"
+      PHOTOPRISM_TRUSTED_PROXY: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      PHOTOPRISM_ORIGINALS_PATH: /photoprism/originals
+      PHOTOPRISM_STORAGE_PATH: /photoprism/storage
+      PHOTOPRISM_DATABASE_DRIVER: mysql
+    databases:
+      - db: "${name}-db"
+        env: PHOTOPRISM_DATABASE_URL
+        env_parts:
+          hostport: PHOTOPRISM_DATABASE_SERVER
+          user: PHOTOPRISM_DATABASE_USER
+          password: PHOTOPRISM_DATABASE_PASSWORD
+          database: PHOTOPRISM_DATABASE_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 2342
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/v1/status
+        start_timeout: 10m
+        # Indexing and the image classifier need memory (PhotoPrism asks
+        # for at least 3 GB).
+        memory_mb: 3072
+        volumes:
+          # Your photos and videos.
+          - {name: originals, path: /photoprism/originals}
+          # Thumbnails, sidecar files and settings.
+          - {name: storage, path: /photoprism/storage}

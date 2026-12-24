@@ -1,0 +1,56 @@
+name: logto
+title: Logto
+version: "1.0.0"
+description: Identity and access management (an Auth0 alternative) with OpenID Connect, OAuth 2.0, social and enterprise sign-in, as the sign-in endpoint and the admin console on their own domains, with a PostgreSQL database backed up daily and Redis as the shared cache. Needs flotila 0.16 or newer (sidecars).
+notes: "Open https://${admin_domain} right away: the first visitor creates the admin account of the console. Your apps sign in at https://${domain} (the OIDC issuer is https://${domain}/oidc). Email and SMS connectors are set up in the console."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the sign-in endpoint, e.g. auth.example.com", required: true}
+  - {name: admin_domain, title: Admin console domain, description: "Public domain of the admin console, e.g. auth-admin.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the svhd/logto image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "svhd/logto:${version}"
+    labels: {template: logto}
+    env:
+      ENDPOINT: "https://${domain}"
+      ADMIN_ENDPOINT: "https://${admin_domain}"
+      TRUST_PROXY_HEADER: "1"
+    databases:
+      - db: "${name}-db"
+        env: DB_URL
+      # REDIS_URL: one cache for both services.
+      - db: "${name}-redis"
+    # The image's entrypoint is "npm run": this runs "npm run cli db seed --
+    # --swe", which seeds an empty database and does nothing otherwise.
+    release: ["cli", "db", "seed", "--", "--swe"]
+    # One process serves both ports; each service runs it and publishes
+    # one of them.
+    services:
+      - name: web
+        port: 3001
+        domains: ["${domain}"]
+        health_path: /api/status
+        start_timeout: 10m
+        memory_mb: 512
+        sidecars:
+          # Logto refuses to start while database alterations of a new image
+          # are not deployed ("npm run alteration deploy latest").
+          - name: alteration
+            image: "svhd/logto:${version}"
+            lifecycle: init
+            inherit_env: true
+            command: ["alteration", "deploy", "latest"]
+            memory_mb: 256
+      - name: admin
+        port: 3002
+        domains: ["${admin_domain}"]
+        # Logto's own probes check the core port only.
+        health: {type: tcp}
+        start_timeout: 10m
+        memory_mb: 512
