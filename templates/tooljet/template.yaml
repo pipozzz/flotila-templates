@@ -1,0 +1,69 @@
+name: tooljet
+title: ToolJet
+version: "1.0.0"
+description: Low-code builder for internal tools, dashboards and workflows (a Retool alternative), with a PostgreSQL server backed up daily holding its database and the ToolJet Database. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} right away: the first visitor sets up the workspace and becomes its admin. ToolJet creates a second database (tooljet_db, for the built-in ToolJet Database) on the same PostgreSQL server. Email invitations need SMTP_* in the env. The image runs on x86-64 nodes only."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tools.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the tooljet/tooljet-ce image (ce-lts-latest follows the newest LTS)", default: ce-lts-latest}
+  - {name: lockbox_master_key, title: Lockbox master key, description: "Encrypts data source credentials: keep it", secret: true, length: 64}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions; generated if empty", secret: true, length: 128}
+  - {name: pgrst_jwt_secret, title: PostgREST JWT secret, description: "Between ToolJet and its PostgREST; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "tooljet/tooljet-ce:${version}"
+    labels: {template: tooljet}
+    env:
+      TOOLJET_HOST: "https://${domain}"
+      LOCKBOX_MASTER_KEY: "${lockbox_master_key}"
+      SECRET_KEY_BASE: "${secret_key_base}"
+      PORT: "3000"
+      SERVE_CLIENT: "true"
+      DEPLOYMENT_PLATFORM: docker
+      # The ToolJet Database: a second database on the same server, created
+      # by ToolJet's setup (the link user may create databases and roles).
+      TOOLJET_DB: tooljet_db
+      TOOLJET_DB_HOST: "${{${name}-db.HOST}}"
+      TOOLJET_DB_PORT: "${{${name}-db.PORT}}"
+      TOOLJET_DB_USER: "${{${name}-db.USER}}"
+      TOOLJET_DB_PASS: "${{${name}-db.PASSWORD}}"
+      PGRST_JWT_SECRET: "${pgrst_jwt_secret}"
+      PGRST_SERVER_PORT: "3001"
+      PGRST_DB_PRE_CONFIG: postgrest.pre_config
+      CHECK_FOR_UPDATES: "false"
+    databases:
+      - db: "${name}-db"
+        # Not DATABASE_URL: with it ToolJet asks the server for SSL, which
+        # flotila's postgres does not offer.
+        env: TOOLJET_DATABASE_URL
+        env_parts:
+          host: PG_HOST
+          port: PG_PORT
+          user: PG_USER
+          password: PG_PASS
+          database: PG_DB
+    services:
+      - name: web
+        # The image's entrypoint creates the databases and migrates them,
+        # then runs this: PostgREST (whose URL is built from the parts) and
+        # the server.
+        command:
+          - bash
+          - -c
+          - |
+            export PGRST_HOST=localhost:3001
+            export PGRST_DB_URI="postgres://$TOOLJET_DB_USER:$TOOLJET_DB_PASS@$TOOLJET_DB_HOST:$TOOLJET_DB_PORT/$TOOLJET_DB"
+            printf 'db-uri = "%s"\ndb-pre-config = "postgrest.pre_config"\nserver-port = "3001"\n' "$PGRST_DB_URI" > /tmp/postgrest.conf
+            postgrest /tmp/postgrest.conf &
+            exec npm run start:prod
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/health
+        start_timeout: 15m
+        memory_mb: 2048

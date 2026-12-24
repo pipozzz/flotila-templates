@@ -1,0 +1,79 @@
+name: synapse
+title: Synapse
+version: "1.0.0"
+description: Matrix homeserver for federated chat (pair it with Element Web), with PostgreSQL backed up daily; signing key and media on a volume. Needs flotila 0.13 or newer (config files).
+notes: "Users are @name:${domain}; the server name cannot change once rooms exist. Registration is closed: create the first admin in the app's terminal (Shell tab, or flotila exec) with register_new_matrix_user -c /config/homeserver.yaml -u admin -a http://localhost:8008 (it asks for a password), then sign in from any Matrix client (e.g. the element-web template) with the homeserver https://${domain}. Federation runs over port 443: Synapse serves /.well-known/matrix/server itself. The configuration is the secret config file /config/homeserver.yaml of the web service (app → Edit → Config files); saving it redeploys Synapse."
+params:
+  - {name: domain, title: Domain, description: "Public domain and the Matrix server name, e.g. matrix.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/element-hq/synapse image", default: latest}
+  - {name: registration_shared_secret, title: Registration secret, description: "Lets register_new_matrix_user create users; generated if empty", secret: true}
+  - {name: macaroon_secret_key, title: Macaroon secret key, description: "Signs access tokens; generated if empty", secret: true}
+  - {name: form_secret, title: Form secret, description: "Signs forms such as consent pages; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/element-hq/synapse:${version}"
+    labels: {template: synapse}
+    env:
+      SYNAPSE_CONFIG_PATH: /config/homeserver.yaml
+    # The connection is written into homeserver.yaml through references;
+    # the link only records that the app uses the database.
+    databases:
+      - db: "${name}-db"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8008
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start, and the media
+        # store is a volume.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 1024
+        # The image runs Synapse as uid 991 and does not chown /data.
+        volumes: [{name: data, path: /data, uid: 991}]
+        files:
+          - path: /config/homeserver.yaml
+            secret: true
+            content: |
+              server_name: "${domain}"
+              public_baseurl: "https://${domain}/"
+              report_stats: false
+              # Federation over 443 through the edge instead of port 8448.
+              serve_server_wellknown: true
+              listeners:
+                - port: 8008
+                  type: http
+                  tls: false
+                  x_forwarded: true
+                  bind_addresses: ["0.0.0.0"]
+                  resources:
+                    - names: [client, federation]
+                      compress: false
+              database:
+                name: psycopg2
+                # flotila's PostgreSQL (Alpine, musl) collates byte-wise
+                # like C even though its locale is named en_US.utf8.
+                allow_unsafe_locale: true
+                args:
+                  host: "${{${name}-db.HOST}}"
+                  port: ${{${name}-db.PORT}}
+                  user: "${{${name}-db.USER}}"
+                  password: "${{${name}-db.PASSWORD}}"
+                  dbname: "${{${name}-db.DATABASE}}"
+                  cp_min: 5
+                  cp_max: 10
+              signing_key_path: "/data/signing.key"
+              media_store_path: "/data/media_store"
+              max_upload_size: 50M
+              enable_registration: false
+              registration_shared_secret: "${registration_shared_secret}"
+              macaroon_secret_key: "${macaroon_secret_key}"
+              form_secret: "${form_secret}"
+              trusted_key_servers:
+                - server_name: "matrix.org"
+              suppress_key_server_warning: true

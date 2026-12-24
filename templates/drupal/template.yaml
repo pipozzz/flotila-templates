@@ -1,0 +1,56 @@
+name: drupal
+title: Drupal
+version: "1.0.0"
+description: Content management framework for websites with a module and theme ecosystem, with a PostgreSQL database backed up daily; sites, modules and themes on a volume backed up daily.
+notes: "Open https://${domain} and run the installer. In Set up database choose PostgreSQL and, under Advanced options, use the database's host, port, name, user and password (the database's page, Credentials; or env | grep DRUPAL_DB in the app's terminal). Uploads, settings.php, contributed modules and themes are on the data volume, backed up daily; modules that need extra Composer libraries need your own image."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. www.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the drupal image (an apache variant)", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    # Drupal on PostgreSQL needs pg_trgm.
+    pg_extensions: [pg_trgm]
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "drupal:${version}"
+    labels: {template: drupal}
+    env:
+      DRUPAL_DOMAIN: "${domain}"
+    databases:
+      # The installer asks for these; Drupal does not read them itself.
+      - db: "${name}-db"
+        env: DRUPAL_DATABASE_URL
+        env_parts:
+          host: DRUPAL_DB_HOST
+          port: DRUPAL_DB_PORT
+          user: DRUPAL_DB_USER
+          password: DRUPAL_DB_PASSWORD
+          database: DRUPAL_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # The volume starts empty: seed it from the image once, then link
+        # sites, modules, profiles and themes into the code base.
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            for d in sites modules profiles themes; do
+              [ -d /data/$d ] || cp -a /opt/drupal/web/$d /data/$d
+              rm -rf /opt/drupal/web/$d
+              ln -s /data/$d /opt/drupal/web/$d
+            done
+            mkdir -p /data/sites/default/files
+            chown -R www-data:www-data /data/sites/default /data/modules /data/themes
+            exec apache2-foreground
+        port: 80
+        domains: ["${domain}"]
+        # One instance: uploads and settings are on the volume.
+        count: 1
+        # A static file: / redirects to the installer until Drupal is installed.
+        health_path: /robots.txt
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

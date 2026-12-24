@@ -1,0 +1,64 @@
+name: invoiceshelf
+title: InvoiceShelf
+version: "1.0.0"
+description: Invoicing for freelancers and small businesses with estimates, payments, expenses, recurring invoices and a customer portal, with a PostgreSQL database backed up daily; files on a volume backed up daily. Needs flotila 0.13 or newer (config files).
+notes: "Open https://${domain} right away and finish the setup wizard: in the database step choose PostgreSQL and keep the values filled in from the env (the password is the database's, on its page under Credentials, or env | grep DB_ in the app's terminal), then create the admin account and company. Mail is set up in Settings, Mail Configuration."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. invoices.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the invoiceshelf/invoiceshelf image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "invoiceshelf/invoiceshelf:${version}"
+    labels: {template: invoiceshelf}
+    env:
+      APP_NAME: InvoiceShelf
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: "https://${domain}"
+      SESSION_DOMAIN: "${domain}"
+      SANCTUM_STATEFUL_DOMAINS: "${domain}"
+      DB_CONNECTION: pgsql
+      CACHE_STORE: file
+      SESSION_DRIVER: file
+      SESSION_LIFETIME: "240"
+    databases:
+      - db: "${name}-db"
+        # Laravel would read a URL variable before the parts.
+        env: INVOICESHELF_DATABASE_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: files, sessions and the app key are on the volume.
+        count: 1
+        # The base image's (serversideup/php) health endpoint.
+        health_path: /healthcheck
+        start_timeout: 10m
+        memory_mb: 512
+        # The volume holds storage/ (uploads, PDFs, logs). It is mounted at
+        # /data, not over storage/: an empty volume there hides what the
+        # image ships in it and breaks its start. One of the image's start
+        # scripts (sourced in order before its Laravel steps) copies
+        # what the volume lacks from storage/ and replaces storage/ by a link. The image
+        # runs as www-data (uid 82 on Alpine) and cannot chown.
+        files:
+          - path: /etc/entrypoint.d/2-flotila-storage.sh
+            content: |
+              if [ ! -L /var/www/html/storage ]; then
+                # What the volume lacks (tar -k keeps existing files; busybox cp -n copies nothing).
+                (cd /var/www/html/storage && tar -cf - .) | (cd /data && tar -xkf - 2>/dev/null || true)
+                rm -rf /var/www/html/storage
+                ln -s /data /var/www/html/storage
+              fi
+        volumes: [{name: storage, path: /data, uid: 82}]

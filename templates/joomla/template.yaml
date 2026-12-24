@@ -1,0 +1,50 @@
+name: joomla
+title: Joomla
+version: "1.0.0"
+description: Content management system for websites with extensions and templates, installed on the first start, with a MariaDB database backed up daily; the site's files on a volume backed up daily. Needs flotila 0.11 or newer (start order).
+notes: "Sign in at https://${domain}/administrator as ${admin_username} with the admin password you chose. The first start installs Joomla (a minute or two). Joomla updates itself from the administrator (System, Update): the files on the volume are not replaced by a newer image. Mail is set up in System, Global Configuration, Server."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. www.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the joomla image (an apache variant); only used for the first install", default: latest}
+  - {name: site_name, title: Site name, default: Joomla}
+  - {name: admin_username, title: Admin username, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it (at least 12 characters)", required: true}
+  - {name: admin_email, title: Admin email, description: "The admin account's email", required: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "joomla:${version}"
+    labels: {template: joomla}
+    env:
+      # With all five set the entrypoint installs Joomla on the first start.
+      JOOMLA_SITE_NAME: "${site_name}"
+      JOOMLA_ADMIN_USER: Administrator
+      JOOMLA_ADMIN_USERNAME: "${admin_username}"
+      JOOMLA_ADMIN_PASSWORD: "${admin_password}"
+      JOOMLA_ADMIN_EMAIL: "${admin_email}"
+      JOOMLA_DB_TYPE: mysqli
+    databases:
+      - db: "${name}-db"
+        env: JOOMLA_DATABASE_URL
+        env_parts:
+          hostport: JOOMLA_DB_HOST
+          user: JOOMLA_DB_USER
+          password: JOOMLA_DB_PASSWORD
+          database: JOOMLA_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        # Start after the database is up: the first start installs into it.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it installs into its database on the first start.
+        count: 1
+        health_path: /
+        start_timeout: 10m
+        memory_mb: 512
+        # The entrypoint copies Joomla here and gives it to www-data.
+        volumes: [{name: html, path: /var/www/html}]

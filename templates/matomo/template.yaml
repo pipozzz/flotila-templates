@@ -1,0 +1,47 @@
+name: matomo
+title: Matomo
+version: "1.0.0"
+description: Privacy-friendly web analytics (a Google Analytics alternative), with a MariaDB database backed up daily; its configuration on a volume. Needs flotila 0.18 or newer (database parameters).
+notes: "Open https://${domain} right away: the installer has the database filled in (Next through the checks), then creates the superuser and the first website and gives you the tracking code. Behind the edge, add proxy_client_headers[] = HTTP_X_FORWARDED_FOR under [General] in config/config.ini.php (app terminal: /var/www/html/config) so visits record the visitor's address. Large sites should run archiving from a cron job (./console core:archive) instead of the browser."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. stats.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the matomo image (the default runs Apache)", default: latest}
+databases:
+  "${name}-db":
+    kind: mariadb
+    # Matomo's recommendation for large reports.
+    params: {max_allowed_packet: 64M}
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "matomo:${version}"
+    labels: {template: matomo}
+    env:
+      # Pre-fills the installer's database step; Matomo keeps the values in
+      # config/config.ini.php afterwards.
+      MATOMO_DATABASE_ADAPTER: mysql
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_SCHEMA: Mariadb
+      PHP_MEMORY_LIMIT: 512M
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          # Matomo has no port variable: it reads host:port.
+          hostport: MATOMO_DATABASE_HOST
+          user: MATOMO_DATABASE_USERNAME
+          password: MATOMO_DATABASE_PASSWORD
+          database: MATOMO_DATABASE_DBNAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: the configuration is on a volume.
+        count: 1
+        # A static file: Matomo's pages redirect to the installer until it
+        # has run.
+        health_path: /robots.txt
+        memory_mb: 768
+        # Only the configuration: the code is copied from the image on each
+        # start, so a new tag updates it. Apache runs as www-data (uid 33).
+        volumes: [{name: config, path: /var/www/html/config, uid: 33}]

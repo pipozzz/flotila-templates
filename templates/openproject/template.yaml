@@ -1,0 +1,42 @@
+name: openproject
+title: OpenProject
+version: "1.0.0"
+description: Project management with work packages, Gantt charts, boards, time tracking, wikis and meetings, with a PostgreSQL database backed up daily; attachments on a volume backed up daily. Needs flotila 0.24.1 or newer (start order, health check host, secret length).
+notes: "Sign in at https://${domain} as admin with the password admin: OpenProject asks for a new password at once. The first start creates and seeds the database (several minutes). Email is set up in Administration, Emails and notifications."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. projects.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the openproject/openproject image (the all-in-one image; a major version such as 18)", default: "18"}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions; generated if empty", secret: true, length: 128}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    # The all-in-one image (web, background worker, cron, memcached) the
+    # OpenProject docs advise for a single container; with DATABASE_URL set
+    # it uses that database instead of its own PostgreSQL.
+    image: "openproject/openproject:${version}"
+    labels: {template: openproject}
+    env:
+      OPENPROJECT_HOST__NAME: "${domain}"
+      OPENPROJECT_HTTPS: "true"
+      SECRET_KEY_BASE: "${secret_key_base}"
+      OPENPROJECT_DEFAULT__LANGUAGE: en
+    databases:
+      - db: "${name}-db"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        # Start after the database is up: the first start migrates and seeds it.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # OpenProject answers only its host name.
+        health: {path: /health_checks/default, host: "${domain}"}
+        start_timeout: 15m
+        memory_mb: 2048
+        # Attachments; the image's app user is uid 1000.
+        volumes: [{name: assets, path: /var/openproject/assets, uid: 1000}]

@@ -1,0 +1,50 @@
+name: passbolt
+title: Passbolt CE
+version: "1.0.0"
+description: Password manager for teams with end-to-end encryption, browser extensions and sharing, with a MariaDB database backed up daily; the server's GPG and JWT keys on volumes backed up daily. Needs flotila 0.11 or newer (start order).
+notes: "Create the first admin in the app's terminal: su -m -c \"/usr/share/php/passbolt/bin/cake passbolt register_user -u YOUR_EMAIL -f FIRST_NAME -l LAST_NAME -r admin\" -s /bin/sh www-data, then open the link it prints in a browser with the Passbolt extension. Invitations and recovery need email: set EMAIL_TRANSPORT_DEFAULT_HOST, _PORT, _USERNAME, _PASSWORD, _TLS and EMAIL_DEFAULT_FROM in the env. The first start generates the server's GPG key (a minute or two). Keep the gpg volume: without it the stored passwords cannot be read."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. passwords.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the passbolt/passbolt image (a -ce tag)", default: latest-ce}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "passbolt/passbolt:${version}"
+    labels: {template: passbolt}
+    env:
+      APP_FULL_BASE_URL: "https://${domain}"
+      PASSBOLT_KEY_EMAIL: "passbolt@${domain}"
+      PASSBOLT_KEY_NAME: Passbolt server
+      EMAIL_DEFAULT_FROM: "passbolt@${domain}"
+      EMAIL_DEFAULT_FROM_NAME: Passbolt
+    databases:
+      - db: "${name}-db"
+        env: PASSBOLT_DATABASE_URL
+        env_parts:
+          host: DATASOURCES_DEFAULT_HOST
+          port: DATASOURCES_DEFAULT_PORT
+          user: DATASOURCES_DEFAULT_USERNAME
+          password: DATASOURCES_DEFAULT_PASSWORD
+          database: DATASOURCES_DEFAULT_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        # Start after the database is up: the entrypoint installs or migrates
+        # the database before the web server starts.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # Public status (JSON) without signing in.
+        health_path: /healthcheck/status.json
+        start_timeout: 10m
+        memory_mb: 512
+        volumes:
+          # The server key is generated and exported by www-data (uid 33).
+          - {name: gpg, path: /etc/passbolt/gpg, uid: 33}
+          # The entrypoint (root) creates the JWT keys and owns the directory.
+          - {name: jwt, path: /etc/passbolt/jwt}

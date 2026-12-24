@@ -1,0 +1,41 @@
+name: linkace
+title: LinkAce
+version: "1.0.0"
+description: Bookmark archive with tags, lists, link monitoring and Wayback Machine backups, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} right away and run the setup: in the database step choose PostgreSQL and keep the values filled in from the env (the password is the database's, on its page under Credentials, or env | grep DB_ in the app's terminal) and confirm overwriting the tables the release command made, then create the admin account. Mail needs MAIL_* variables in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. links.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the linkace/linkace image", default: latest}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "linkace/linkace:${version}"
+    labels: {template: linkace}
+    env:
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      TRUSTED_PROXIES: "*"
+      DB_CONNECTION: pgsql
+    databases:
+      - db: "${name}-db"
+        # Laravel would read a URL variable before the parts.
+        env: LINKACE_DATABASE_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    # Migrates the database before each new image starts (the image does not).
+    release: ["php", "artisan", "migrate", "--force"]
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # Public, also before the setup; answers 400 to a Host other than the domain.
+        health: {path: /_health, host: "${domain}"}
+        memory_mb: 256

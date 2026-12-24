@@ -1,0 +1,56 @@
+name: freescout
+title: FreeScout
+version: "1.0.0"
+description: Help desk and shared inbox (a Help Scout/Zendesk alternative) with mailboxes, tickets and modules, installed on the first start, with a MariaDB database backed up daily; attachments and modules on a volume backed up daily. Needs flotila 0.13 or newer (health check host).
+notes: "Sign in at https://${domain} as ${admin_email} with the admin password you chose. The first start installs FreeScout (a few minutes). Connect mailboxes (IMAP/SMTP) in Manage, Mailboxes; outgoing system mail is set with FREESCOUT_MAIL_* variables in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. help.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the nfrastack/freescout image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    # FreeScout publishes no image: this is the maintained community image
+    # (formerly tiredofit/freescout).
+    image: "nfrastack/freescout:${version}"
+    labels: {template: freescout}
+    env:
+      APP_URL: "https://${domain}"
+      SETUP_TYPE: AUTO
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASS: "${admin_password}"
+      ADMIN_FIRST_NAME: Admin
+      ADMIN_LAST_NAME: User
+      DB_TYPE: mariadb
+      TIMEZONE: Etc/UTC
+      # Behind the edge: https links and client addresses from the proxy.
+      FREESCOUT_APP_FORCE_HTTPS: "true"
+      FREESCOUT_APP_TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    databases:
+      - db: "${name}-db"
+        env: FREESCOUT_DATABASE_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASS
+          database: DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        # Start after the database is up: the first start installs into it.
+        depends_on: [{database: "${name}-db"}]
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # Denies (403) a Host other than the domain.
+        health: {path: /login, host: "${domain}"}
+        start_timeout: 10m
+        memory_mb: 512
+        # Config, attachments, cache and modules.
+        volumes: [{name: data, path: /data}]

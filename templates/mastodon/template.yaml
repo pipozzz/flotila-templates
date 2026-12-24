@@ -1,0 +1,76 @@
+name: mastodon
+title: Mastodon
+version: "1.0.0"
+description: Federated social network server (the fediverse), web and Sidekiq in one app plus a streaming app, with PostgreSQL backed up daily and Redis; uploaded and cached media on a volume.
+notes: "Create the owner in the app's terminal (Shell tab of ${name}, or flotila exec): bin/tootctl accounts create admin --email you@example.com --confirmed --approve --role Owner prints the password; then sign in at https://${domain}. The domain is the accounts' handle (@user@${domain}) and can never change. New sign-ups confirm their email, so set SMTP_SERVER, SMTP_PORT, SMTP_LOGIN, SMTP_PASSWORD and SMTP_FROM_ADDRESS in the env (without SMTP an admin confirms users under Moderation → Accounts). Browser push notifications need VAPID keys: run bundle exec rails mastodon:webpush:generate_vapid_key in the terminal and set VAPID_PRIVATE_KEY and VAPID_PUBLIC_KEY in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain and the handle of every account, e.g. social.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/mastodon/mastodon and mastodon-streaming images (keep them equal)", default: latest}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions; generated if empty", secret: true}
+  - {name: ar_primary_key, title: Encryption primary key, description: "Encrypts data in the database (ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY): keep it", secret: true}
+  - {name: ar_deterministic_key, title: Encryption deterministic key, description: "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: keep it", secret: true}
+  - {name: ar_derivation_salt, title: Encryption key derivation salt, description: "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: keep it", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/mastodon/mastodon:${version}"
+    labels: {template: mastodon}
+    env:
+      LOCAL_DOMAIN: "${domain}"
+      SECRET_KEY_BASE: "${secret_key_base}"
+      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: "${ar_primary_key}"
+      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: "${ar_deterministic_key}"
+      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: "${ar_derivation_salt}"
+      RAILS_ENV: production
+      RAILS_SERVE_STATIC_FILES: "true"
+      RAILS_LOG_TO_STDOUT: enabled
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+    # Loads the schema and seeds on an empty database, migrates later ones.
+    release: ["bundle", "exec", "rails", "db:prepare"]
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Puma and Sidekiq in one container: both need the media in
+        # public/system, and services do not share volumes. When either
+        # stops, the instance restarts.
+        command:
+          - bash
+          - -c
+          - |
+            bundle exec sidekiq &
+            bundle exec puma -C config/puma.rb &
+            wait -n
+            exit 1
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: Sidekiq and the media volume are in it.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 2048
+        # The image runs as the mastodon user (uid 991).
+        volumes: [{name: system, path: /mastodon/public/system, uid: 991}]
+  "${name}-streaming":
+    image: "ghcr.io/mastodon/mastodon-streaming:${version}"
+    labels: {template: mastodon}
+    env:
+      LOCAL_DOMAIN: "${domain}"
+      NODE_ENV: production
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+    services:
+      - name: web
+        port: 4000
+        domains: ["${domain}"]
+        # The web UI opens wss://<domain>/api/v1/streaming.
+        path: /api/v1/streaming
+        health_path: /api/v1/streaming/health
+        memory_mb: 256
