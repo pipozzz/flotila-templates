@@ -1,6 +1,6 @@
 # Penpot
 
-Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs a flotila newer than 0.32 (service addresses).
+Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order).
 
 Deploy it in flotila as `official:penpot` (or `penpot`): Templates, or an
 environment's **From template**.

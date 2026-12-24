@@ -1,7 +1,7 @@
 name: penpot
 title: Penpot
 version: "1.0.0"
-description: Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs a flotila newer than 0.32 (service addresses).
+description: Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order).
 notes: "Open https://${domain} and register: email verification is off, so the account works at once (set disable-registration in PENPOT_FLAGS of the backend and frontend apps once everyone has one). Email (invitations, password resets) needs enable-smtp in PENPOT_FLAGS and the PENPOT_SMTP_* variables on the backend app."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. design.example.com", required: true}
