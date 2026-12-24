@@ -42,6 +42,14 @@
       "sha256": "a2060f491e64df16dbd3a4c2612bf1166fe378278b127d20e79c28926fc195d3"
     },
     {
+      "name": "apprise-api",
+      "version": "1.0.0",
+      "title": "Apprise API",
+      "description": "One HTTP API that sends notifications to over 100 services (email, Slack, Telegram, ntfy, ...), behind a password at the edge, saved configurations on a volume. Needs flotila 0.32 or newer (basic auth from a template).",
+      "path": "templates/apprise-api/template.yaml",
+      "sha256": "32b0f6825ac0d669392c248c3bda95011f6d2692d4c28c728d8313bb1faea44c"
+    },
+    {
       "name": "appsmith",
       "version": "1.0.0",
       "title": "Appsmith",
@@ -816,6 +824,14 @@
       "description": "Project management and issue tracking with a PostgreSQL database backed up daily; attachments on a volume.",
       "path": "templates/redmine/template.yaml",
       "sha256": "07782f5263a99c33d1c87597ae8f9fb8bff6d822f212c8f3f26031008baa004d"
+    },
+    {
+      "name": "rss-bridge",
+      "version": "1.0.0",
+      "title": "RSS-Bridge",
+      "description": "Makes RSS and Atom feeds for sites that have none (social networks, shops, video sites) with hundreds of bridges, behind a password at the edge; stateless. Needs flotila 0.32 or newer (basic auth from a template).",
+      "path": "templates/rss-bridge/template.yaml",
+      "sha256": "84cd7e39b370472b910df10f0b7db0318b6638707492d9f45da4ce92dcc6f806"
     },
     {
       "name": "searxng",
