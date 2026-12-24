@@ -1,0 +1,35 @@
+name: appsmith
+title: Appsmith
+version: "1.0.0"
+description: Low-code builder for internal tools and admin panels (a Retool alternative), the all-in-one image with its embedded MongoDB, Redis and PostgreSQL on a volume.
+notes: "Open https://${domain} right away: the first account to sign up becomes the administrator. The first start takes several minutes (a loading page meanwhile). Email (invitations, password resets) is set up in Admin settings → Email. The embedded MongoDB needs a CPU with AVX."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. apps.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the appsmith/appsmith-ce image", default: latest}
+  - {name: encryption_password, title: Encryption password, description: "Encrypts data source credentials: keep it", secret: true}
+  - {name: encryption_salt, title: Encryption salt, description: "Used with the encryption password: keep it", secret: true}
+apps:
+  "${name}":
+    image: "appsmith/appsmith-ce:${version}"
+    labels: {template: appsmith}
+    env:
+      APPSMITH_ENCRYPTION_PASSWORD: "${encryption_password}"
+      APPSMITH_ENCRYPTION_SALT: "${encryption_salt}"
+      # Empty: the edge has the certificate (a domain here would make the
+      # container request its own and redirect to https).
+      APPSMITH_CUSTOM_DOMAIN: ""
+      APPSMITH_DISABLE_TELEMETRY: "true"
+    # The volume holds the embedded databases, copied while they run;
+    # export important apps from Appsmith too.
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its databases run inside the container.
+        count: 1
+        health_path: /api/v1/health
+        start_timeout: 15m
+        memory_mb: 3072
+        # Runs as root (supervisord) and sets up its own directories.
+        volumes: [{name: stacks, path: /appsmith-stacks}]

@@ -1,0 +1,38 @@
+name: opengist
+title: Opengist
+version: "1.0.0"
+description: Self-hosted pastebin of gists backed by Git (a GitHub Gist alternative), with a PostgreSQL database backed up daily; the gists' repositories on a volume.
+notes: "Open https://${domain} and register: the first account becomes the admin. Turn off sign-ups in the admin panel (Admin → Configuration) if the instance is private. Clone and push over HTTPS; SSH is off."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. gist.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/thomiceli/opengist image", default: latest}
+  - {name: secret_key, title: Secret key, description: "Encrypts sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/thomiceli/opengist:${version}"
+    labels: {template: opengist}
+    env:
+      OG_EXTERNAL_URL: "https://${domain}"
+      OG_SECRET_KEY: "${secret_key}"
+      # SSH needs a fixed port; Git works over HTTPS.
+      OG_SSH_GIT_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env: OG_DB_URI
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 6157
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start and keeps the
+        # repositories on a volume.
+        count: 1
+        health_path: /healthcheck
+        memory_mb: 256
+        # The entrypoint (root) chowns /opengist to UID/GID 1000 and drops
+        # privileges.
+        volumes: [{name: data, path: /opengist}]

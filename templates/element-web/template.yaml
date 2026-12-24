@@ -1,0 +1,39 @@
+name: element-web
+title: Element Web
+version: "1.0.0"
+description: Matrix chat client in the browser, a static site pointed at your homeserver (e.g. one from the synapse template); no database or volume. Needs flotila 0.13 or newer (config files).
+notes: "Open https://${domain} and sign in with an account of ${homeserver_url}. The client's settings are the config file /app/config.json of the web service (app → Edit → Config files): edit it to add options, saving redeploys. Serve Element on its own domain, not the homeserver's."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the client, e.g. chat.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the vectorim/element-web image", default: latest}
+  - {name: homeserver_url, title: Homeserver URL, description: "Address of the Matrix homeserver, e.g. https://matrix.example.com", required: true}
+  - {name: server_name, title: Server name, description: "The homeserver's Matrix server name (the part after : in user IDs), e.g. matrix.example.com", required: true}
+apps:
+  "${name}":
+    image: "vectorim/element-web:${version}"
+    labels: {template: element-web}
+    env:
+      # The image runs nginx as an unprivileged user.
+      ELEMENT_WEB_PORT: "8080"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /config.json
+        memory_mb: 128
+        files:
+          - path: /app/config.json
+            content: |
+              {
+                "default_server_config": {
+                  "m.homeserver": {
+                    "base_url": "${homeserver_url}",
+                    "server_name": "${server_name}"
+                  }
+                },
+                "disable_custom_urls": false,
+                "disable_guests": true,
+                "brand": "Element",
+                "default_theme": "light",
+                "show_labs_settings": false
+              }

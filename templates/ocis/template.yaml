@@ -1,0 +1,140 @@
+name: ocis
+title: ownCloud Infinite Scale
+version: "1.0.0"
+description: File sync and share platform (ownCloud's Go rewrite) with spaces, sharing, WebDAV and desktop/mobile clients; users and files on a volume backed up daily. Needs flotila 0.13 or newer (config files).
+notes: "Sign in at https://${domain} as admin with the admin password you chose, then create users in Admin settings. The desktop and mobile ownCloud clients connect to https://${domain}. The container signs in through its own public address, so ${domain} must resolve from the cluster. Users, spaces and files are on the data volume, backed up daily."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. cloud.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the owncloud/ocis image", default: latest}
+  - {name: admin_password, title: Admin password, description: "Password of the admin user, set on the first start", required: true}
+  - {name: jwt_secret, title: JWT secret, secret: true}
+  - {name: machine_auth_key, title: Machine auth key, secret: true}
+  - {name: system_user_key, title: System user key, secret: true}
+  - {name: transfer_secret, title: Transfer secret, secret: true}
+  - {name: thumbnails_secret, title: Thumbnails transfer secret, secret: true}
+  - {name: idm_password, title: IDM service password, secret: true}
+  - {name: idp_password, title: IDP service password, secret: true}
+  - {name: reva_password, title: Reva service password, secret: true}
+  - {name: service_account_secret, title: Service account secret, secret: true}
+  - {name: wopi_secret, title: WOPI secret, secret: true}
+apps:
+  "${name}":
+    image: "owncloud/ocis:${version}"
+    labels: {template: ocis}
+    env:
+      OCIS_URL: "https://${domain}"
+      # The edge terminates TLS: plain HTTP from the edge to oCIS.
+      PROXY_TLS: "false"
+      OCIS_LOG_LEVEL: info
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 9200
+        domains: ["${domain}"]
+        # One instance: the built-in services (LDAP, NATS, search) keep their
+        # state on the volume.
+        count: 1
+        # Public status (JSON) without signing in.
+        health_path: /status.php
+        start_timeout: 10m
+        memory_mb: 1024
+        # The image runs as uid 1000 and does not chown the volume.
+        volumes: [{name: data, path: /var/lib/ocis, uid: 1000}]
+        files:
+          # What `ocis init` writes (the image's entrypoint is the ocis
+          # binary, so it cannot run init first): the secrets come from the
+          # params. The IDs are fixed UUIDs; they name built-in accounts and
+          # the storage mount inside this instance and are not secrets.
+          - path: /etc/ocis/ocis.yaml
+            secret: true
+            content: |
+              token_manager:
+                jwt_secret: "${jwt_secret}"
+              machine_auth_api_key: "${machine_auth_key}"
+              system_user_api_key: "${system_user_key}"
+              transfer_secret: "${transfer_secret}"
+              system_user_id: ae4b3ef5-9aff-461c-a9af-72949cf301dd
+              admin_user_id: b219dac3-a903-4548-b0fe-55f1e53c9839
+              graph:
+                application:
+                  id: c73bff49-e745-4926-9836-02a51671828e
+                identity:
+                  ldap:
+                    bind_password: "${idm_password}"
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              idp:
+                ldap:
+                  bind_password: "${idp_password}"
+              idm:
+                service_user_passwords:
+                  admin_password: "${admin_password}"
+                  idm_password: "${idm_password}"
+                  reva_password: "${reva_password}"
+                  idp_password: "${idp_password}"
+              collaboration:
+                wopi:
+                  secret: "${wopi_secret}"
+              proxy:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              frontend:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              auth_basic:
+                auth_providers:
+                  ldap:
+                    bind_password: "${reva_password}"
+              users:
+                drivers:
+                  ldap:
+                    bind_password: "${reva_password}"
+              groups:
+                drivers:
+                  ldap:
+                    bind_password: "${reva_password}"
+              ocm:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              thumbnails:
+                thumbnail:
+                  transfer_secret: "${thumbnails_secret}"
+              search:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              settings:
+                service_account_ids:
+                  - 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+              storage_users:
+                mount_id: a7b2eef5-8734-4999-8907-79e7426823cb
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              notifications:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              gateway:
+                storage_registry:
+                  storage_users_mount_id: a7b2eef5-8734-4999-8907-79e7426823cb
+              userlog:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              auth_service:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              clientlog:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"
+              activitylog:
+                service_account:
+                  service_account_id: 75313b2d-8de7-4b08-a7cd-eb9299e73f86
+                  service_account_secret: "${service_account_secret}"

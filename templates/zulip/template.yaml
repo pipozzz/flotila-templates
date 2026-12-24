@@ -1,0 +1,100 @@
+name: zulip
+title: Zulip
+version: "1.0.0"
+description: Team chat organised in streams and topics (a Slack alternative), with PostgreSQL backed up daily, RabbitMQ, Redis and memcached next to the server; uploads and generated secrets on a volume. Needs flotila 0.16 or newer (sidecars).
+notes: "Zulip has no sign-up page until an organization exists: open the app's terminal (Shell tab, or flotila exec) and run su zulip -c '/home/zulip/deployments/current/manage.py generate_realm_creation_link', then open the printed link to create the organization and its owner (no email needed). The first start takes several minutes. Email is optional: without SMTP Zulip sends no invitations or notifications; to send them set SETTING_EMAIL_HOST, SETTING_EMAIL_HOST_USER, SETTING_EMAIL_PORT, SETTING_EMAIL_USE_TLS, SETTING_NOREPLY_EMAIL_ADDRESS and SECRETS_email_password in the env. Search uses PostgreSQL's standard English dictionary (without Zulip's hunspell stemming)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chat.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/zulip/zulip-server image (always <zulip>-<revision>; there is no latest)", default: "13.5-0"}
+  - {name: admin_email, title: Administrator email, description: "Shown to users as the server's contact (ZULIP_ADMINISTRATOR)", required: true}
+  - {name: secret_key, title: Secret key, description: "Django's secret key; generated if empty", secret: true}
+  - {name: memcached_password, title: Memcached password, description: "Between Zulip and its memcached; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-mq":
+    kind: rabbitmq
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/zulip/zulip-server:${version}"
+    labels: {template: zulip}
+    env:
+      SETTING_EXTERNAL_HOST: "${domain}"
+      SETTING_ZULIP_ADMINISTRATOR: "${admin_email}"
+      SECRETS_secret_key: "${secret_key}"
+      # Plain HTTP on port 80: the edge terminates TLS. Zulip trusts the
+      # X-Forwarded-* headers only from these addresses (the edge and the
+      # health check come from the cluster's private network).
+      CERTIFICATES: ""
+      LOADBALANCER_IPS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      SETTING_REMOTE_POSTGRES_SSLMODE: disable
+      # memcached runs as a sidecar of the same instance and listens on a
+      # Unix socket in the shared alloc directory.
+      SETTING_MEMCACHED_LOCATION: /alloc/data/memcached.sock
+      SETTING_MEMCACHED_USERNAME: zulip@localhost
+      SECRETS_memcached_password: "${memcached_password}"
+      # Zulip makes daily pg_dump copies into /data by default; flotila
+      # backs up the database itself.
+      AUTO_BACKUP_ENABLED: "False"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: SETTING_REMOTE_POSTGRES_HOST
+          port: SETTING_REMOTE_POSTGRES_PORT
+          user: CONFIG_postgresql__database_user
+          password: SECRETS_postgres_password
+          database: CONFIG_postgresql__database_name
+      - db: "${name}-mq"
+        env_parts:
+          host: SETTING_RABBITMQ_HOST
+          port: SETTING_RABBITMQ_PORT
+          user: SETTING_RABBITMQ_USERNAME
+          password: SECRETS_rabbitmq_password
+          database: SETTING_RABBITMQ_VHOST
+      - db: "${name}-redis"
+        env_parts:
+          host: SETTING_REDIS_HOST
+          port: SETTING_REDIS_PORT
+          password: SECRETS_redis_password
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start, and memcached
+        # is per instance.
+        count: 1
+        # Zulip's nginx answers /health (database, RabbitMQ, Redis and
+        # memcached) only to trusted addresses; checked inside the
+        # container like the image's own HEALTHCHECK.
+        health:
+          type: command
+          command: ["curl", "-sf", "http://127.0.0.1/health"]
+          interval: 30s
+          timeout: 10s
+        # The first start configures the container, creates the schema and
+        # builds caches.
+        start_timeout: 15m
+        memory_mb: 3072
+        # The container runs as root and chowns what it writes.
+        volumes: [{name: data, path: /data}]
+        sidecars:
+          - name: memcached
+            image: "memcached:1.6-alpine"
+            # Same SASL setup as docker-zulip's compose, on a socket
+            # instead of a port; the password comes from the app's env.
+            inherit_env: true
+            command:
+              - sh
+              - -euc
+              - |
+                export SASL_CONF_PATH=/tmp/memcached.conf MEMCACHED_SASL_PWDB=/tmp/memcached-sasl-db
+                echo 'mech_list: plain' > "$SASL_CONF_PATH"
+                echo "zulip@localhost:$SECRETS_memcached_password" > "$MEMCACHED_SASL_PWDB"
+                rm -f /alloc/data/memcached.sock
+                exec memcached -S -m 256 -s /alloc/data/memcached.sock -a 0666
+            memory_mb: 320

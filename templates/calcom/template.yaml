@@ -1,0 +1,47 @@
+name: calcom
+title: Cal.com
+version: "1.0.0"
+description: Scheduling platform (a Calendly alternative) with booking pages, event types, availability and calendar integrations, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} right away: the setup wizard creates the first (admin) user. Calendar and video integrations need their own API keys in the env (see Cal.com's .env.example); email needs EMAIL_FROM and EMAIL_SERVER_* in the env. The image is large (about 1.6 GB) and the first start migrates the database: give it several minutes."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. cal.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the calcom/cal.com image (amd64; -arm tags for ARM nodes)", default: latest}
+  - {name: nextauth_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored credentials: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "calcom/cal.com:${version}"
+    labels: {template: calcom}
+    env:
+      # The start script replaces the URL built into the image with this one.
+      NEXT_PUBLIC_WEBAPP_URL: "https://${domain}"
+      NEXTAUTH_URL: "https://${domain}/api/auth"
+      NEXTAUTH_SECRET: "${nextauth_secret}"
+      CALENDSO_ENCRYPTION_KEY: "${encryption_key}"
+      NEXT_PUBLIC_LICENSE_CONSENT: agree
+      CALCOM_TELEMETRY_DISABLED: "1"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          # The start script waits for this address.
+          hostport: DATABASE_HOST
+    services:
+      - name: web
+        # Prisma also wants DATABASE_DIRECT_URL: the same database.
+        command:
+          - sh
+          - -c
+          - |
+            export DATABASE_DIRECT_URL="$DATABASE_URL"
+            exec /calcom/scripts/start.sh
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /api/version
+        start_timeout: 15m
+        memory_mb: 2048

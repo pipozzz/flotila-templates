@@ -1,0 +1,44 @@
+name: budibase
+title: Budibase
+version: "1.0.0"
+description: Low-code platform for internal apps, forms and automations, the single image with its embedded CouchDB, Redis and MinIO on a volume.
+notes: "Sign in at https://${domain} as ${admin_email} with the admin password you chose. The first start takes a few minutes. Email (invitations, password resets) is set up in Settings → Email."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. budibase.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the budibase/budibase image", default: latest}
+  - {name: admin_email, title: Admin email, description: "The first admin's sign-in", required: true}
+  - {name: admin_password, title: Admin password, description: "The first admin's password", required: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions and encrypts API keys: keep it", secret: true}
+  - {name: internal_api_key, title: Internal API key, description: "Between Budibase's services; generated if empty", secret: true}
+  - {name: minio_access_key, title: MinIO access key, description: "Embedded object storage; generated if empty", secret: true}
+  - {name: minio_secret_key, title: MinIO secret key, description: "Embedded object storage; generated if empty", secret: true}
+  - {name: couchdb_password, title: CouchDB password, description: "Embedded CouchDB; generated if empty", secret: true}
+  - {name: redis_password, title: Redis password, description: "Embedded Redis; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "budibase/budibase:${version}"
+    labels: {template: budibase}
+    env:
+      BB_ADMIN_USER_EMAIL: "${admin_email}"
+      BB_ADMIN_USER_PASSWORD: "${admin_password}"
+      JWT_SECRET: "${jwt_secret}"
+      INTERNAL_API_KEY: "${internal_api_key}"
+      MINIO_ACCESS_KEY: "${minio_access_key}"
+      MINIO_SECRET_KEY: "${minio_secret_key}"
+      COUCHDB_USER: budibase
+      COUCHDB_PASSWORD: "${couchdb_password}"
+      REDIS_PASSWORD: "${redis_password}"
+    # The volume holds the embedded databases, copied while they run;
+    # export important apps from Budibase too.
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its databases run inside the container.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 3072
+        # Runs as root and chowns its directories.
+        volumes: [{name: data, path: /data}]

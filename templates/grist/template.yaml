@@ -1,0 +1,33 @@
+name: grist
+title: Grist
+version: "1.0.0"
+description: Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume.
+notes: "Open https://${domain}/boot and enter the boot key (the app's GRIST_BOOT_KEY env value) to sign in as the install admin, then run Quick setup to set the administrator's email and who may sign in. Other people sign in through an identity provider: set GRIST_OIDC_IDP_ISSUER, GRIST_OIDC_IDP_CLIENT_ID and GRIST_OIDC_IDP_CLIENT_SECRET (or SAML/forward auth) in the env. Formulas run in the Pyodide sandbox."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. grist.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the gristlabs/grist image", default: latest}
+  - {name: session_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true}
+  - {name: boot_key, title: Boot key, description: "Signs you in as the install admin at /boot; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "gristlabs/grist:${version}"
+    labels: {template: grist}
+    env:
+      APP_HOME_URL: "https://${domain}"
+      GRIST_SESSION_SECRET: "${session_secret}"
+      GRIST_BOOT_KEY: "${boot_key}"
+      # gVisor (the image's default) needs kernel features a container may
+      # not have; Pyodide sandboxes formulas in WebAssembly.
+      GRIST_SANDBOX_FLAVOR: pyodide
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8484
+        domains: ["${domain}"]
+        # One instance: documents and the SQLite home database are on the
+        # volume.
+        count: 1
+        health_path: /status
+        memory_mb: 1024
+        # The entrypoint chowns /persist and drops to the grist user.
+        volumes: [{name: persist, path: /persist}]

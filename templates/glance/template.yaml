@@ -1,0 +1,64 @@
+name: glance
+title: Glance
+version: "1.0.0"
+description: Self-hosted start page that puts feeds, calendars, weather, releases and service status in one dashboard, behind its own sign-in; configured in a YAML file kept by flotila. Needs flotila 0.24.1 or newer (config files, secret length).
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. The dashboard is the config file /app/config/glance.yml (service web, Config files): saving it redeploys Glance. Widgets are described at https://github.com/glanceapp/glance/blob/main/docs/configuration.md; put API keys in the env and write ${NAME} in the file. Docker containers widgets are not available."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. start.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the glanceapp/glance image", default: latest}
+  - {name: admin_user, title: User, description: "You sign in with this name", default: admin}
+  - {name: password, title: Password, description: "You sign in with it", required: true}
+  # 86 hex characters + "==" are base64 for the 64 bytes Glance wants.
+  - {name: auth_key, title: Auth secret, description: "Signs the sign-in cookies; generated if empty", secret: true, length: 86}
+apps:
+  "${name}":
+    image: "glanceapp/glance:${version}"
+    labels: {template: glance}
+    env:
+      # Glance replaces ${NAME} in its config file with these.
+      GLANCE_SECRET_KEY: "${auth_key}=="
+      GLANCE_PASSWORD: "${password}"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /api/healthz
+        memory_mb: 128
+        # The whole configuration lives in this file (no volume).
+        files:
+          - path: /app/config/glance.yml
+            content: |
+              server:
+                # Behind the edge: client addresses from X-Forwarded-For.
+                proxied: true
+
+              auth:
+                secret-key: ${GLANCE_SECRET_KEY}
+                users:
+                  ${admin_user}:
+                    password: ${GLANCE_PASSWORD}
+
+              pages:
+                - name: Home
+                  columns:
+                    - size: small
+                      widgets:
+                        - type: calendar
+                          first-day-of-week: monday
+                        - type: bookmarks
+                          groups:
+                            - title: Links
+                              links:
+                                - title: flotila docs
+                                  url: https://flotila.dev/
+                    - size: full
+                      widgets:
+                        - type: search
+                          search-engine: duckduckgo
+                        - type: hacker-news
+                        - type: lobsters
+                    - size: small
+                      widgets:
+                        - type: releases
+                          repositories:
+                            - glanceapp/glance

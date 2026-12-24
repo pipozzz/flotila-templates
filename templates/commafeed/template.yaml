@@ -1,0 +1,46 @@
+name: commafeed
+title: CommaFeed
+version: "1.0.0"
+description: Google Reader inspired feed reader with a Fever API for mobile apps, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} right away: the first visitor creates the admin account on the setup page. Registrations stay off (COMMAFEED_USERS_ALLOW_REGISTRATIONS=true in the env turns them on); add users in Administration."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. feeds.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the athou/commafeed image (native build; -jvm tags run on a JVM)", default: latest}
+  - {name: session_key, title: Session key, description: "Encrypts the sign-in cookie; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "athou/commafeed:${version}"
+    labels: {template: commafeed}
+    env:
+      # A fixed key keeps users signed in across restarts.
+      QUARKUS_HTTP_AUTH_SESSION_ENCRYPTION_KEY: "${session_key}"
+      COMMAFEED_USERS_ALLOW_REGISTRATIONS: "false"
+    databases:
+      - db: "${name}-db"
+        env: COMMAFEED_DATABASE_URL
+        env_parts:
+          hostport: COMMAFEED_DB_HOSTPORT
+          user: QUARKUS_DATASOURCE_POSTGRESQL_USERNAME
+          password: QUARKUS_DATASOURCE_POSTGRESQL_PASSWORD
+          database: COMMAFEED_DB_NAME
+    services:
+      - name: web
+        # CommaFeed takes a JDBC URL: built from the link's parts, then the
+        # image's own command.
+        command:
+          - sh
+          - -c
+          - |
+            export QUARKUS_DATASOURCE_POSTGRESQL_JDBC_URL="jdbc:postgresql://$COMMAFEED_DB_HOSTPORT/$COMMAFEED_DB_NAME"
+            exec ./commafeed
+        port: 8082
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        # Server info, public.
+        health_path: /rest/server/get
+        memory_mb: 384
