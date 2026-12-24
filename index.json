@@ -42,6 +42,14 @@
       "sha256": "a2060f491e64df16dbd3a4c2612bf1166fe378278b127d20e79c28926fc195d3"
     },
     {
+      "name": "appsmith",
+      "version": "1.0.0",
+      "title": "Appsmith",
+      "description": "Low-code builder for internal tools and admin panels (a Retool alternative), the all-in-one image with its embedded MongoDB, Redis and PostgreSQL on a volume.",
+      "path": "templates/appsmith/template.yaml",
+      "sha256": "b6ae50b4d2467f5665b1d9780435bfd7993073a508aa03f9f6691e1d1d0c2b7e"
+    },
+    {
       "name": "audiobookshelf",
       "version": "1.0.0",
       "title": "Audiobookshelf",
@@ -74,6 +82,22 @@
       "sha256": "4e2a0e0f501ba879aca939305cfeae54c3ea0946f60aeba150f819be28121741"
     },
     {
+      "name": "budibase",
+      "version": "1.0.0",
+      "title": "Budibase",
+      "description": "Low-code platform for internal apps, forms and automations, the single image with its embedded CouchDB, Redis and MinIO on a volume.",
+      "path": "templates/budibase/template.yaml",
+      "sha256": "addd0f22c8543701580a2ef324e7769483961336213e78db00da0ebe2dc6876b"
+    },
+    {
+      "name": "calcom",
+      "version": "1.0.0",
+      "title": "Cal.com",
+      "description": "Scheduling platform (a Calendly alternative) with booking pages, event types, availability and calendar integrations, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/calcom/template.yaml",
+      "sha256": "aa71884e8dc0310924f0f302f2579af6d6d95e9251e25e2c359569a63cace961"
+    },
+    {
       "name": "calibre-web",
       "version": "1.0.0",
       "title": "Calibre-Web",
@@ -104,6 +128,14 @@
       "description": "VS Code in the browser, behind a password, with the home directory (projects, settings, extensions) on a volume.",
       "path": "templates/code-server/template.yaml",
       "sha256": "11222d55cedaabcb62da2af37b7cd9f67853245b63a26a8b7e2f56c3fae1442e"
+    },
+    {
+      "name": "commafeed",
+      "version": "1.0.0",
+      "title": "CommaFeed",
+      "description": "Google Reader inspired feed reader with a Fever API for mobile apps, with a PostgreSQL database backed up daily.",
+      "path": "templates/commafeed/template.yaml",
+      "sha256": "69906bf0e9b1af01744e105ba3236a07fc9d723fa0fed62639013074ee4eb8bd"
     },
     {
       "name": "cyberchef",
@@ -162,6 +194,22 @@
       "sha256": "6810fb327a59fbe45fe9281d39bfce82b75095361b0dc8b61f65512d390d6f0e"
     },
     {
+      "name": "drupal",
+      "version": "1.0.0",
+      "title": "Drupal",
+      "description": "Content management framework for websites with a module and theme ecosystem, with a PostgreSQL database backed up daily; sites, modules and themes on a volume backed up daily.",
+      "path": "templates/drupal/template.yaml",
+      "sha256": "8e17250d989d12eb5f3b563c536a12eac7d506fec2ed430144985531c64cee3c"
+    },
+    {
+      "name": "element-web",
+      "version": "1.0.0",
+      "title": "Element Web",
+      "description": "Matrix chat client in the browser, a static site pointed at your homeserver (e.g. one from the synapse template); no database or volume. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/element-web/template.yaml",
+      "sha256": "16acf448259ef55e29a404bb4ef428a6526b012762541e3bac147e004b7e515d"
+    },
+    {
       "name": "etherpad",
       "version": "1.0.0",
       "title": "Etherpad",
@@ -200,6 +248,14 @@
       "description": "Community-run Git hosting (a Gitea fork) with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off).",
       "path": "templates/forgejo/template.yaml",
       "sha256": "d80a4ce781c6aae681ee5ef070c2d9a6d6f7df5b009fb811bae80a5d5a9c71e1"
+    },
+    {
+      "name": "freescout",
+      "version": "1.0.0",
+      "title": "FreeScout",
+      "description": "Help desk and shared inbox (a Help Scout/Zendesk alternative) with mailboxes, tickets and modules, installed on the first start, with a MariaDB database backed up daily; attachments and modules on a volume backed up daily. Needs flotila 0.13 or newer (health check host).",
+      "path": "templates/freescout/template.yaml",
+      "sha256": "40ef6a1396e8f40ae1e41878dc8ba5b9e971b6ea4b3bee8142212ed99d5f0063"
     },
     {
       "name": "freshrss",
@@ -242,6 +298,14 @@
       "sha256": "d71e06fdc0a1add26a9cec34b7b9112ca45883fbbaa3eb69f2fa24821c8a8cc9"
     },
     {
+      "name": "glance",
+      "version": "1.0.0",
+      "title": "Glance",
+      "description": "Self-hosted start page that puts feeds, calendars, weather, releases and service status in one dashboard, behind its own sign-in; configured in a YAML file kept by flotila. Needs flotila 0.24.1 or newer (config files, secret length).",
+      "path": "templates/glance/template.yaml",
+      "sha256": "7ebeeddf371e3c5025d60b4cdcc9a3653b25f76c1fa51a705a8864006574bde0"
+    },
+    {
       "name": "glitchtip",
       "version": "1.0.0",
       "title": "GlitchTip",
@@ -272,6 +336,14 @@
       "description": "Dashboards and alerting over your metrics, logs and databases, with a PostgreSQL database backed up daily.",
       "path": "templates/grafana/template.yaml",
       "sha256": "5b1abd28352bc74573cbfb106bc24645479084ecb6e9508dac435172aadbcaf5"
+    },
+    {
+      "name": "grist",
+      "version": "1.0.0",
+      "title": "Grist",
+      "description": "Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume.",
+      "path": "templates/grist/template.yaml",
+      "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
     },
     {
       "name": "healthchecks",
@@ -338,6 +410,14 @@
       "sha256": "2378ab9b46dc047d81f58d3b398e87064487a346813da49bef217cf0938f08c2"
     },
     {
+      "name": "invoiceshelf",
+      "version": "1.0.0",
+      "title": "InvoiceShelf",
+      "description": "Invoicing for freelancers and small businesses with estimates, payments, expenses, recurring invoices and a customer portal, with a PostgreSQL database backed up daily; files on a volume backed up daily. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/invoiceshelf/template.yaml",
+      "sha256": "4a4e7a684b3ae2374ab749aafa2ed2e191d2f4c8cb80c6f791506546c33e9445"
+    },
+    {
       "name": "it-tools",
       "version": "1.0.0",
       "title": "IT Tools",
@@ -352,6 +432,14 @@
       "description": "Media server for films, series and music; configuration, cache and media on volumes.",
       "path": "templates/jellyfin/template.yaml",
       "sha256": "68cad70ee545944d6bf90252640fa5e99d253332616525953b9e8b31306604e7"
+    },
+    {
+      "name": "joomla",
+      "version": "1.0.0",
+      "title": "Joomla",
+      "description": "Content management system for websites with extensions and templates, installed on the first start, with a MariaDB database backed up daily; the site's files on a volume backed up daily. Needs flotila 0.11 or newer (start order).",
+      "path": "templates/joomla/template.yaml",
+      "sha256": "291b820de464f3c4905fa1bec130f1335abb428682a2745074c11e6e6c795273"
     },
     {
       "name": "joplin",
@@ -434,6 +522,14 @@
       "sha256": "4109d7eb92f02b6509ffe5d895d2e10c8e6e0dc61b329f486f80afe47861bb19"
     },
     {
+      "name": "linkace",
+      "version": "1.0.0",
+      "title": "LinkAce",
+      "description": "Bookmark archive with tags, lists, link monitoring and Wayback Machine backups, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/linkace/template.yaml",
+      "sha256": "5a2aae3467936be6644cf41ca669f87322f9fb94e65ef64f6e78c52b7280fa1c"
+    },
+    {
       "name": "linkding",
       "version": "1.0.0",
       "title": "linkding",
@@ -472,6 +568,22 @@
       "description": "Photo management with albums, sharing, smart albums and EXIF/map views, with a PostgreSQL database backed up daily; photos on a volume backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/lychee/template.yaml",
       "sha256": "e021dda9fdefa83518fecb8abb836eeb46e25a3ca39d044cda0547771187519a"
+    },
+    {
+      "name": "mastodon",
+      "version": "1.0.0",
+      "title": "Mastodon",
+      "description": "Federated social network server (the fediverse), web and Sidekiq in one app plus a streaming app, with PostgreSQL backed up daily and Redis; uploaded and cached media on a volume.",
+      "path": "templates/mastodon/template.yaml",
+      "sha256": "6e06b813b381a293cd87e107d164b5ffb0828d23e8596e609d0d809d851631ae"
+    },
+    {
+      "name": "matomo",
+      "version": "1.0.0",
+      "title": "Matomo",
+      "description": "Privacy-friendly web analytics (a Google Analytics alternative), with a MariaDB database backed up daily; its configuration on a volume. Needs flotila 0.18 or newer (database parameters).",
+      "path": "templates/matomo/template.yaml",
+      "sha256": "d9ba12c0e24b14f9ef15418d320959b839e7841caf944cbb219a4b0617fa6f2e"
     },
     {
       "name": "mattermost",
@@ -578,6 +690,14 @@
       "sha256": "c485724f04ba6bc57b2d850b7062176572fd9f2ca29ccf9828f565a48a2aa25c"
     },
     {
+      "name": "ocis",
+      "version": "1.0.0",
+      "title": "ownCloud Infinite Scale",
+      "description": "File sync and share platform (ownCloud's Go rewrite) with spaces, sharing, WebDAV and desktop/mobile clients; users and files on a volume backed up daily. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/ocis/template.yaml",
+      "sha256": "ea945bde5600e541752f2e6e7e5a8f041cbce6423553b369211414c7e033a58e"
+    },
+    {
       "name": "odoo",
       "version": "1.0.0",
       "title": "Odoo",
@@ -602,6 +722,22 @@
       "sha256": "98ac582711e629926a4987a40ac4e3ce1259eecfb56e56298f320a087b0c7331"
     },
     {
+      "name": "opengist",
+      "version": "1.0.0",
+      "title": "Opengist",
+      "description": "Self-hosted pastebin of gists backed by Git (a GitHub Gist alternative), with a PostgreSQL database backed up daily; the gists' repositories on a volume.",
+      "path": "templates/opengist/template.yaml",
+      "sha256": "4173b4d583bec9c9eee7805fb6bb595453c3b7ac196578740349e8eac3bcc6a5"
+    },
+    {
+      "name": "openproject",
+      "version": "1.0.0",
+      "title": "OpenProject",
+      "description": "Project management with work packages, Gantt charts, boards, time tracking, wikis and meetings, with a PostgreSQL database backed up daily; attachments on a volume backed up daily. Needs flotila 0.24.1 or newer (start order, health check host, secret length).",
+      "path": "templates/openproject/template.yaml",
+      "sha256": "22493029da76768f1b9b76d13920cc5e39b1bc3467a85db36482e373aa9c92a9"
+    },
+    {
       "name": "pairdrop",
       "version": "1.0.0",
       "title": "PairDrop",
@@ -616,6 +752,14 @@
       "description": "Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes.",
       "path": "templates/paperless-ngx/template.yaml",
       "sha256": "f24b1043e1ad12fcbeacd53f02ee3ecf0faa93c40337e74b507e422d4b185d4a"
+    },
+    {
+      "name": "passbolt",
+      "version": "1.0.0",
+      "title": "Passbolt CE",
+      "description": "Password manager for teams with end-to-end encryption, browser extensions and sharing, with a MariaDB database backed up daily; the server's GPG and JWT keys on volumes backed up daily. Needs flotila 0.11 or newer (start order).",
+      "path": "templates/passbolt/template.yaml",
+      "sha256": "a60854b0fe9a171a9188257c6402bb494e5d0278614680e4c535a03f290ccf9a"
     },
     {
       "name": "pgadmin",
@@ -738,6 +882,14 @@
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
     },
     {
+      "name": "synapse",
+      "version": "1.0.0",
+      "title": "Synapse",
+      "description": "Matrix homeserver for federated chat (pair it with Element Web), with PostgreSQL backed up daily; signing key and media on a volume. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/synapse/template.yaml",
+      "sha256": "a2ac8b80b6fbdf95442e54ff639032b16541b7437bc6ac87cf25a3747dce7774"
+    },
+    {
       "name": "tandoor",
       "version": "1.0.0",
       "title": "Tandoor Recipes",
@@ -752,6 +904,14 @@
       "description": "No-code database with a spreadsheet interface on PostgreSQL (an Airtable alternative) with grid, form, kanban and gallery views, with PostgreSQL backed up daily, Redis and its attachments on a volume backed up daily.",
       "path": "templates/teable/template.yaml",
       "sha256": "d56526f9fff6e5cf4c449faea3a58388709327da953bff1e63e44d84ac5f425f"
+    },
+    {
+      "name": "tooljet",
+      "version": "1.0.0",
+      "title": "ToolJet",
+      "description": "Low-code builder for internal tools, dashboards and workflows (a Retool alternative), with a PostgreSQL server backed up daily holding its database and the ToolJet Database. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/tooljet/template.yaml",
+      "sha256": "bd47d95eaf26692ceb451afb46ba86d4089221ae362cc6bb95319f04aab7f42d"
     },
     {
       "name": "trilium",
@@ -888,6 +1048,14 @@
       "description": "Identity and access management (SSO with OpenID Connect, SAML and passkeys, multi-tenant organizations) with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/zitadel/template.yaml",
       "sha256": "25fed4bf94cf7ae24eab2eae0e758f6adfc890d10392bd3193989e111cf2fd02"
+    },
+    {
+      "name": "zulip",
+      "version": "1.0.0",
+      "title": "Zulip",
+      "description": "Team chat organised in streams and topics (a Slack alternative), with PostgreSQL backed up daily, RabbitMQ, Redis and memcached next to the server; uploads and generated secrets on a volume. Needs flotila 0.16 or newer (sidecars).",
+      "path": "templates/zulip/template.yaml",
+      "sha256": "bde37e138ce38e022cff9aa9f6470a81837d42944fbfb5016ea6aec0133e065b"
     }
   ]
 }
