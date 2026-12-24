@@ -5,6 +5,9 @@ for [flotila](https://github.com/pipozzz/flotila): one-click apps with their
 databases, deployed into an environment in one step. New templates land
 here, without a new flotila release.
 
+Website: browse and search the templates at
+<https://pipozzz.github.io/flotila-templates/>.
+
 ## Use it
 
 In flotila, **Templates → Registries → Add registry**:
