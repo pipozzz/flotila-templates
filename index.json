@@ -770,6 +770,14 @@
       "sha256": "a60854b0fe9a171a9188257c6402bb494e5d0278614680e4c535a03f290ccf9a"
     },
     {
+      "name": "penpot",
+      "version": "1.0.0",
+      "title": "Penpot",
+      "description": "Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order).",
+      "path": "templates/penpot/template.yaml",
+      "sha256": "ef9692e6b3a58fb19c14ffdae6d7721e82b633e50a711e156e6854c8ce5069c3"
+    },
+    {
       "name": "pgadmin",
       "version": "1.0.0",
       "title": "pgAdmin",
