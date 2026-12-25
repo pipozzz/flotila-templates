@@ -95,44 +95,13 @@
     ? t.path : `templates/${t.name}/template.yaml`)
   const dirOf = (t) => templatePath(t).replace(/template\.yaml$/, '')
 
-  // A signal flag per template: the app's hue and one of eight patterns
-  // picked by its name, with the initial on a disc so it stays readable.
-  function hashOf (name, seed) {
-    let h = seed
-    for (const c of name) h = (h * 33 + c.charCodeAt(0)) >>> 0
-    return h
-  }
+  // An app icon: a squircle in the app's hue with its initial.
   function monogram (t, cls) {
-    const n = hashOf(t.name, 5381)
     return h('span', {
-      class: `flag flag-p${n % 8}${(n >> 3) % 3 === 0 ? ' flag-ink' : ''} ${cls || ''}`,
+      class: 'appicon ' + (cls || ''),
       'aria-hidden': 'true',
       style: `--c:${tint(t.name)}`,
-    }, h('b', { text: (t.title || t.name).slice(0, 1).toUpperCase() }))
-  }
-
-  // A container number in the ISO 6346 shape (owner FLT, category U, six
-  // digits from the name, check digit), painted on each card.
-  function boxCode (name) {
-    const serial = String(hashOf(name, 7) % 1000000).padStart(6, '0')
-    const code = 'FLTU' + serial
-    let sum = 0
-    for (let i = 0; i < code.length; i++) {
-      const ch = code[i]
-      let v
-      if (/[0-9]/.test(ch)) v = +ch
-      else {
-        v = 10
-        for (let c = 65; c < ch.charCodeAt(0); c++) { v++; if (v % 11 === 0) v++ }
-      }
-      sum += v * 2 ** i
-    }
-    return { owner: 'FLTU', serial, check: String(sum % 11 % 10) }
-  }
-  function boxCodeEl (name, cls) {
-    const b = boxCode(name)
-    return h('span', { class: 'boxcode ' + (cls || ''), 'aria-hidden': 'true' },
-      b.owner + ' ' + b.serial + ' ', h('span', { class: 'boxcode-check', text: b.check }))
+    }, (t.title || t.name).slice(0, 1).toUpperCase())
   }
 
   async function copyText (text, btn) {
@@ -380,7 +349,6 @@
           openTemplate(t.name)
         },
       },
-      h('span', { class: 'card-strip', 'aria-hidden': 'true' }, boxCodeEl(t.name)),
       h('span', { class: 'card-top' },
         monogram(t),
         h('span', { class: 'card-head' },
@@ -429,6 +397,22 @@
       grid.replaceChildren(...list.map(card))
       const all = state.templates.length
       $('#status').textContent = list.length === all ? `${all} templates` : `${list.length} of ${all} templates`
+    }
+    // The search sits in the hero, above the fold of the results: say how
+    // many match and offer a jump to them.
+    const hint = $('#hero-hint')
+    if (hint) {
+      const q = state.q.trim()
+      hint.hidden = !q
+      $('#hero-stats').hidden = !!q
+      if (q) {
+        const n = waiting ? null : list.length
+        hint.replaceChildren(...[
+          n == null ? 'Searching…' : n ? `${n} ${n === 1 ? 'match' : 'matches'}` : 'No match',
+          n ? h('a', { href: '#templates', onclick: (e) => { e.preventDefault(); const c = $('#grid .card'); if (c) c.focus() } }, 'Show ', h('span', { 'aria-hidden': 'true', text: '↓' })) : null,
+          n === 0 ? h('a', { href: issueURL(q), target: '_blank', rel: 'noopener' }, `Request “${q}”`) : null,
+        ].filter(Boolean))
+      }
     }
     if (focusName) {
       const c = grid.querySelector(`.card[data-name="${CSS.escape(focusName)}"]`)
@@ -621,9 +605,8 @@
     const catLabel = (state.cats.find((c) => c.id === t.cat) || {}).label || 'Other'
     const dir = dirOf(t)
     const head = h('header', { class: 'd-head' },
-      monogram(t, 'flag-lg'),
+      monogram(t, 'appicon-lg'),
       h('div', { class: 'd-head-text' },
-        boxCodeEl(t.name, 'boxcode-lg'),
         h('h1', { text: t.title }),
         h('p', { class: 'd-meta' },
           h('code', { text: t.name }),
