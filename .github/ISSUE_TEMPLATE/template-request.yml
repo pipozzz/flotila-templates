@@ -1,0 +1,48 @@
+name: Request a template
+description: Ask for an app to be added to the registry.
+title: "Template: "
+labels: ["template request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! A template is added once it deploys healthy on a real flotila
+        cluster. You can also propose it yourself in a pull request: see
+        [Contributing](https://github.com/pipozzz/flotila-templates#contributing)
+        or the website's "Propose it in a pull request".
+  - type: input
+    id: app
+    attributes:
+      label: App
+      description: Its name.
+      placeholder: e.g. Linkwarden
+    validations:
+      required: true
+  - type: input
+    id: website
+    attributes:
+      label: Website or repository
+      placeholder: https://…
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Container image
+      description: The official image, if you know it.
+      placeholder: e.g. ghcr.io/linkwarden/linkwarden
+  - type: checkboxes
+    id: needs
+    attributes:
+      label: What it needs
+      options:
+        - label: PostgreSQL
+        - label: MySQL / MariaDB
+        - label: Redis / Valkey
+        - label: S3 storage
+        - label: A volume for files
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would be useful
+      description: What you would use it for; anything special about running it (workers, cron, ports, memory).

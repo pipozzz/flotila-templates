@@ -420,7 +420,9 @@
         h('p', { class: 'empty-title', text: 'No template matches' }),
         h('p', { class: 'muted' }, state.q ? `Nothing for “${state.q}”` : 'Nothing in this filter', '. ',
           h('button', { class: 'linkish', type: 'button', onclick: () => { state.q = ''; state.c = ''; state.f = ''; $('#q').value = ''; setFilter('q', '') } }, 'Clear the filters'),
-          ' or ', h('a', { href: REPO + '#contributing' }, 'add a template'), '.'),
+          ' or ', state.q.trim()
+            ? h('a', { href: issueURL(state.q.trim()), target: '_blank', rel: 'noopener' }, `request “${state.q.trim()}”`)
+            : h('a', { href: '#request' }, 'request a template'), '.'),
       ))
       $('#status').textContent = 'No templates match.'
     } else {
@@ -718,9 +720,90 @@
     }
   }
 
+  // ---- requests: an issue, or a pull request through GitHub's editor ----
+
+  const slugOf = (title) => fold(title).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 63)
+  const issueURL = (app) => `${REPO}/issues/new?template=template-request.yml&title=${encodeURIComponent('Template: ' + app)}&app=${encodeURIComponent(app)}`
+  function starterYAML (title, slug, image, port) {
+    const q = (v) => JSON.stringify(v)
+    return `name: ${slug}
+title: ${q(title)}
+version: "1.0.0"
+# One sentence: what it is and what it keeps (database, files).
+description: ${q(title + ': what it does, with a PostgreSQL database backed up daily.')}
+notes: "Open https://\${domain} and create the admin account."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. ${slug}.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ${slug} image", default: latest}
+# A database the app gets as DATABASE_URL; remove both blocks if it needs none.
+databases:
+  "\${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "\${name}":
+    image: "${image}:\${version}"
+    labels: {template: ${slug}}
+    databases:
+      - db: "\${name}-db"
+    services:
+      - name: web
+        port: ${port}
+        domains: ["\${domain}"]
+        health_path: /
+        memory_mb: 512
+`
+  }
+  function existing (slug, title) {
+    const f = fold(title)
+    return state.templates.find((t) => t.name === slug || fold(t.title) === f)
+  }
+  function showMsg (el, text, link) {
+    el.replaceChildren(text, link || '')
+    el.classList.toggle('is-error', !!text && !link)
+  }
+  function wireRequests () {
+    const issue = $('#req-issue')
+    const pr = $('#req-pr')
+    if (!issue || !pr) return
+    const app = $('#req-app')
+    const appMsg = $('#req-app-msg')
+    const already = (t) => [' is already here: ', h('a', { href: '?t=' + encodeURIComponent(t.name), onclick: (e) => { e.preventDefault(); openTemplate(t.name) } }, t.title), '.']
+    issue.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const v = app.value.trim()
+      app.removeAttribute('aria-invalid')
+      if (!v) { app.setAttribute('aria-invalid', 'true'); showMsg(appMsg, 'Name the app first.'); app.focus(); return }
+      const t = existing(slugOf(v), v)
+      if (t) { const [a, l, b] = already(t); appMsg.replaceChildren(v + a, l, b); return }
+      showMsg(appMsg, '')
+      window.open(issueURL(v), '_blank', 'noopener')
+    })
+    pr.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const msg = $('#pr-msg')
+      const title = $('#pr-title').value.trim()
+      const image = $('#pr-image').value.trim().replace(/:[^/:]*$/, '')
+      const port = parseInt($('#pr-port').value, 10)
+      const slug = slugOf(title)
+      for (const id of ['#pr-title', '#pr-image', '#pr-port']) $(id).removeAttribute('aria-invalid')
+      const bad = (id, text) => { $(id).setAttribute('aria-invalid', 'true'); showMsg(msg, text); $(id).focus() }
+      if (!validName(slug)) return bad('#pr-title', 'Name the app (letters or digits).')
+      const t = existing(slug, title)
+      if (t) { const [a, l, b] = already(t); msg.classList.remove('is-error'); msg.replaceChildren(title + a, l, b, ' Changes to it are welcome as pull requests too.'); return }
+      if (image && !/^[a-z0-9][a-z0-9._\/-]*$/.test(image)) return bad('#pr-image', 'An image looks like ghcr.io/owner/app.')
+      if ($('#pr-port').value && !(port >= 1 && port <= 65535)) return bad('#pr-port', 'A port is 1-65535.')
+      showMsg(msg, '')
+      const yaml = starterYAML(title, slug, image || 'owner/' + slug, port || 8080)
+      const url = `${REPO}/new/main/templates/${slug}?filename=template.yaml&value=${encodeURIComponent(yaml)}`
+      window.open(url, '_blank', 'noopener')
+    })
+  }
+
   // ---- start ----
 
   function wireStatic () {
+    wireRequests()
     const q = $('#q')
     q.addEventListener('input', () => {
       state.q = q.value

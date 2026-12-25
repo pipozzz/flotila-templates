@@ -130,6 +130,46 @@
             <a href="https://github.com/pipozzz/flotila-templates#templates">repository's README</a>.</p>
         </noscript>
       </section>
+
+      <section class="wrap request" id="request" aria-labelledby="req-h">
+        <h2 id="req-h" class="sec-title"><span class="sec-no" aria-hidden="true">02</span> Missing an app?</h2>
+        <p class="req-lede muted">Ask for it, or bring it aboard yourself: a template is one YAML file, and every pull request is checked by CI the way flotila checks it.</p>
+        <div class="req-grid">
+          <form class="req-card" id="req-issue" novalidate>
+            <p class="req-kicker">Signal the harbour</p>
+            <h3>Request a template</h3>
+            <p class="muted small">Opens a template request on GitHub with the name filled in. It is added once it deploys healthy on a real cluster.</p>
+            <div class="req-field">
+              <label for="req-app">App</label>
+              <input id="req-app" name="app" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Linkwarden" aria-describedby="req-app-msg">
+              <p class="req-msg small" id="req-app-msg" aria-live="polite"></p>
+            </div>
+            <button class="btn btn-primary" type="submit">Request on GitHub <span aria-hidden="true">↗</span></button>
+          </form>
+          <form class="req-card req-card-pr" id="req-pr" novalidate>
+            <p class="req-kicker">Load your own cargo</p>
+            <h3>Propose it in a pull request</h3>
+            <p class="muted small">Opens GitHub's editor with a starter <code>templates/&lt;name&gt;/template.yaml</code>. Fill it in and press <b>Propose changes</b>: GitHub forks the repository and opens the pull request for you.</p>
+            <div class="req-fields">
+              <div class="req-field">
+                <label for="pr-title">App</label>
+                <input id="pr-title" name="title" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Linkwarden" aria-describedby="pr-msg">
+              </div>
+              <div class="req-field">
+                <label for="pr-image">Image</label>
+                <input id="pr-image" name="image" type="text" autocomplete="off" spellcheck="false" placeholder="ghcr.io/linkwarden/linkwarden">
+              </div>
+              <div class="req-field req-field-port">
+                <label for="pr-port">Port</label>
+                <input id="pr-port" name="port" type="number" min="1" max="65535" inputmode="numeric" placeholder="3000">
+              </div>
+            </div>
+            <p class="req-msg small" id="pr-msg" aria-live="polite"></p>
+            <button class="btn" type="submit">Open the editor on GitHub <span aria-hidden="true">↗</span></button>
+            <p class="muted small req-foot">Needs a GitHub account. More in <a href="https://github.com/pipozzz/flotila-templates#contributing">Contributing</a>.</p>
+          </form>
+        </div>
+      </section>
     </div>
 
     <!-- Detail of one template -->
