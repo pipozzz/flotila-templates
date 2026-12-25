@@ -1,0 +1,35 @@
+name: owncast
+title: Owncast
+version: "1.0.0"
+description: Self-hosted live streaming with chat (a Twitch alternative); the web page at the domain and the RTMP ingest on an edge TCP port. Needs flotila 0.36 or newer (extra ports, entrypoint).
+notes: "Open https://${domain}/admin and sign in as admin with the admin password. Stream from OBS to the server rtmp://${domain}:<port>/live with the stream key, where <port> is the edge TCP port of the rtmp extra port on the app page (10000-10999). The admin password and the stream key are set on every start from the app's OWNCAST_ADMIN_PASSWORD and OWNCAST_STREAM_KEY (the key replaces Owncast's default abc123): change them there, not in the admin page."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. live.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the owncast/owncast image", default: "0.3.0"}
+  - {name: admin_password, title: Admin password, description: "Password of the admin user; generated if empty", secret: true}
+  - {name: stream_key, title: Stream key, description: "Key OBS streams with; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "owncast/owncast:${version}"
+    labels: {template: owncast}
+    env:
+      OWNCAST_ADMIN_PASSWORD: "${admin_password}"
+      OWNCAST_STREAM_KEY: "${stream_key}"
+    services:
+      - name: web
+        # The image's entrypoint is the owncast binary; a shell passes it the
+        # secrets from the env, so they stay out of the app's command.
+        entrypoint: [sh, -c]
+        command: ['exec /app/owncast -adminpassword "$OWNCAST_ADMIN_PASSWORD" -streamkey "$OWNCAST_STREAM_KEY"']
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /api/status
+        extra_ports:
+          - name: rtmp
+            port: 1935
+            tcp_port: auto
+        # One instance: the settings, chat and video segments are on its volume.
+        count: 1
+        memory_mb: 1024
+        # The image runs as uid 101 (owncast).
+        volumes: [{name: data, path: /app/data, uid: 101}]

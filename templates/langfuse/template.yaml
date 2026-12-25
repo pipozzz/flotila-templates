@@ -1,0 +1,81 @@
+name: langfuse
+title: Langfuse
+version: "1.0.0"
+description: LLM engineering platform (traces, evaluations, prompt management) as a web app and a worker app, with PostgreSQL backed up daily, ClickHouse for traces, Valkey for the queue and S3 storage for event payloads. Needs flotila 0.35 or newer (ClickHouse's native protocol).
+notes: "Open https://${domain} and sign up: the first account creates the organization. Set AUTH_DISABLE_SIGNUP=true on the web app once everyone has an account. Point the SDKs (v4 and newer, which send traces over OpenTelemetry) at https://${domain} with a project's API keys. Media uploads (images in traces) need a public S3 endpoint and are off."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. langfuse.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the langfuse/langfuse and langfuse/langfuse-worker images (keep them equal)", default: "4"}
+  - {name: nextauth_secret, title: Session secret, description: "Signs sign-in sessions; generated if empty", secret: true}
+  - {name: salt, title: Salt, description: "Hashes API keys; never change it", secret: true}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored LLM API keys (64 hex characters); never change it", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-events":
+    kind: clickhouse
+    memory_mb: 2048
+    backup: {schedule: "0 3 * * *"}
+  # The queue must not lose jobs under memory pressure.
+  "${name}-valkey":
+    kind: valkey
+    redis: {maxmemory_policy: noeviction}
+  "${name}-files":
+    kind: s3
+    backup: {schedule: "0 4 * * *"}
+apps:
+  "${name}":
+    image: "langfuse/langfuse:${version}"
+    labels: {template: langfuse}
+    env: &env
+      NEXTAUTH_URL: "https://${domain}"
+      NEXTAUTH_SECRET: "${nextauth_secret}"
+      SALT: "${salt}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      HOSTNAME: 0.0.0.0
+    databases: &links
+      - db: "${name}-db"
+      # CLICKHOUSE_URL (http) for queries, the native protocol for the
+      # migrations, the credentials and database name apart.
+      - db: "${name}-events"
+        env: CLICKHOUSE_URL
+        env_parts:
+          native_url: CLICKHOUSE_MIGRATION_URL
+          user: CLICKHOUSE_USER
+          password: CLICKHOUSE_PASSWORD
+          database: CLICKHOUSE_DB
+      - db: "${name}-valkey"
+        env: REDIS_CONNECTION_STRING
+      # Sets LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID, _SECRET_ACCESS_KEY,
+      # _BUCKET and _REGION.
+      - db: "${name}-files"
+        env: LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates PostgreSQL and ClickHouse on start.
+        count: 1
+        health_path: /api/public/health
+        start_timeout: 10m
+        memory_mb: 1536
+  "${name}-worker":
+    image: "langfuse/langfuse-worker:${version}"
+    labels: {template: langfuse}
+    env: *env
+    databases: *links
+    services:
+      - name: worker
+        port: 3030
+        health_path: /api/health
+        # Starts once the web app has migrated the databases.
+        depends_on: [{app: "${name}", service: web}]
+        # One to start with; more for a high ingestion rate.
+        count: 1
+        start_timeout: 15m
+        memory_mb: 1536
