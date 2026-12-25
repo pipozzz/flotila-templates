@@ -1,0 +1,48 @@
+name: keila
+title: Keila
+version: "1.0.0"
+description: Newsletter tool with campaigns, sign-up forms, contact segments and a block editor, sending through your SMTP server, with PostgreSQL backed up daily and uploads on a volume.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password. For system emails set the MAILER_SMTP_* env (MAILER_SMTP_HOST, MAILER_SMTP_USER, MAILER_SMTP_PASSWORD, MAILER_SMTP_PORT) and MAILER_SMTP_AUTH_METHOD=password, and add a sender per project for campaigns. Registration is off."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. newsletter.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the pentacent/keila image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, required: true}
+  - {name: smtp_host, title: SMTP host, description: "For system emails; set later in the env if empty", default: "localhost"}
+  - {name: from_email, title: From email, default: "newsletter@example.com"}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "pentacent/keila:${version}"
+    labels: {template: keila}
+    env:
+      SECRET_KEY_BASE: "${secret_key_base}"
+      URL_HOST: "${domain}"
+      URL_SCHEMA: https
+      URL_PORT: "443"
+      PORT: "4000"
+      KEILA_USER: "${admin_email}"
+      KEILA_PASSWORD: "${admin_password}"
+      DISABLE_REGISTRATION: "true"
+      MAILER_TYPE: smtp
+      MAILER_SMTP_HOST: "${smtp_host}"
+      MAILER_SMTP_FROM_EMAIL: "${from_email}"
+      # Keila refuses to start without a password unless this is none.
+      MAILER_SMTP_AUTH_METHOD: none
+      USER_CONTENT_DIR: /opt/app/uploads
+    databases:
+      - db: "${name}-db"
+        env: DB_URL
+    services:
+      - name: web
+        port: 4000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /auth/login
+        memory_mb: 512
+        volumes: [{name: uploads, path: /opt/app/uploads, uid: 1001}]

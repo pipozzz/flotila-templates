@@ -1,0 +1,55 @@
+name: verdaccio
+title: Verdaccio
+version: "1.0.0"
+description: Private npm registry that also caches npmjs.org, for your own packages, with packages and users on a volume. Needs flotila 0.13 or newer (config files).
+notes: "Run npm adduser --registry https://${domain} right away: the first user is the only one allowed (max_users: 1 in /verdaccio/conf/config.yaml, service web, Config files). Then npm publish --registry https://${domain}. Reading is open; change access in the config file to require a login."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. npm.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the verdaccio/verdaccio image", default: "6"}
+apps:
+  "${name}":
+    image: "verdaccio/verdaccio:${version}"
+    labels: {template: verdaccio}
+    env:
+      VERDACCIO_PUBLIC_URL: "https://${domain}"
+    services:
+      - name: web
+        port: 4873
+        domains: ["${domain}"]
+        # One instance: packages are on its volume.
+        count: 1
+        health_path: /-/ping
+        memory_mb: 512
+        volumes: [{name: storage, path: /verdaccio/storage, uid: 10001}]
+        files:
+          - path: /verdaccio/conf/config.yaml
+            content: |
+              storage: /verdaccio/storage/data
+              plugins: /verdaccio/plugins
+              web:
+                title: Verdaccio
+              auth:
+                htpasswd:
+                  file: /verdaccio/storage/htpasswd
+                  # Only the first user may sign up; raise it to add more.
+                  max_users: 1
+              uplinks:
+                npmjs:
+                  url: https://registry.npmjs.org/
+              packages:
+                '@*/*':
+                  access: $all
+                  publish: $authenticated
+                  unpublish: $authenticated
+                  proxy: npmjs
+                '**':
+                  access: $all
+                  publish: $authenticated
+                  unpublish: $authenticated
+                  proxy: npmjs
+              server:
+                keepAliveTimeout: 60
+              middlewares:
+                audit:
+                  enabled: true
+              log: {type: stdout, format: pretty, level: http}

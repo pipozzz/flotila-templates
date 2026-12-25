@@ -1,0 +1,38 @@
+name: litellm
+title: LiteLLM
+version: "1.0.0"
+description: OpenAI-compatible proxy in front of 100+ LLM providers with virtual keys, budgets, rate limits, spend tracking and an admin UI, with PostgreSQL backed up daily.
+notes: "Open https://${domain}/ui and sign in as ${admin_user} with the admin password. Add models there (they are stored in the database), then create virtual keys. API clients use https://${domain} as the base URL; the master key is the app's env LITELLM_MASTER_KEY."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. llm.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/berriai/litellm image", default: main-stable}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "Signs in to the admin UI", required: true}
+  - {name: master_key, title: Master key, description: "Admin API key (sent as sk-<key>); generated if empty", secret: true}
+  - {name: salt_key, title: Salt key, description: "Encrypts provider API keys in the database; never change it later. Generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/berriai/litellm:${version}"
+    labels: {template: litellm}
+    env:
+      LITELLM_MASTER_KEY: "sk-${master_key}"
+      LITELLM_SALT_KEY: "sk-${salt_key}"
+      UI_USERNAME: "${admin_user}"
+      UI_PASSWORD: "${admin_password}"
+      STORE_MODEL_IN_DB: "True"
+      LITELLM_TELEMETRY: "False"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 4000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health/liveliness
+        start_timeout: 10m
+        memory_mb: 1536

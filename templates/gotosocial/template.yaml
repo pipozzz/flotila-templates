@@ -1,0 +1,42 @@
+name: gotosocial
+title: GoToSocial
+version: "1.0.0"
+description: Lightweight ActivityPub server for a personal or small fediverse instance (works with Mastodon apps), with PostgreSQL backed up daily and media on a volume.
+notes: "The domain cannot change later. Create your account in the app's terminal: /gotosocial/gotosocial admin account create --username you --email you@example.com --password '...', then /gotosocial/gotosocial admin account promote --username you, and redeploy. Sign in with any Mastodon client or at https://${domain}/settings. Sign-up stays closed."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the instance, e.g. social.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the superseriousbusiness/gotosocial image", default: latest}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "superseriousbusiness/gotosocial:${version}"
+    labels: {template: gotosocial}
+    env:
+      GTS_HOST: "${domain}"
+      GTS_PROTOCOL: https
+      GTS_DB_TYPE: postgres
+      GTS_DB_TLS_MODE: disable
+      GTS_LETSENCRYPT_ENABLED: "false"
+      GTS_ACCOUNTS_REGISTRATION_OPEN: "false"
+      GTS_TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      GTS_STORAGE_LOCAL_BASE_PATH: /gotosocial/storage
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: GTS_DB_ADDRESS
+          port: GTS_DB_PORT
+          user: GTS_DB_USER
+          password: GTS_DB_PASSWORD
+          database: GTS_DB_DATABASE
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: media is on its volume.
+        count: 1
+        health_path: /livez
+        memory_mb: 512
+        volumes: [{name: storage, path: /gotosocial/storage, uid: 1000}]

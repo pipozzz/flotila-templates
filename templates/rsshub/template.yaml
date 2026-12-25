@@ -1,0 +1,30 @@
+name: rsshub
+title: RSSHub
+version: "1.0.0"
+description: Generates RSS feeds for thousands of sites and services that have none, with Redis as its cache and an access key so only you can use it.
+notes: "Feeds are at https://${domain}/<route>?key=<access key> (the app's env ACCESS_KEY); find routes at docs.rsshub.app. Routes that need a browser use the chromium-bundled image tag."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. rsshub.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the diygod/rsshub image", default: latest}
+  - {name: access_key, title: Access key, description: "Required on every feed URL as ?key=; generated if empty", secret: true}
+databases:
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "diygod/rsshub:${version}"
+    labels: {template: rsshub}
+    env:
+      NODE_ENV: production
+      CACHE_TYPE: redis
+      ACCESS_KEY: "${access_key}"
+    databases:
+      - db: "${name}-redis"
+        env: REDIS_URL
+    services:
+      - name: web
+        port: 1200
+        domains: ["${domain}"]
+        # Every path, /healthz too, needs the access key.
+        health: {type: tcp}
+        memory_mb: 512
