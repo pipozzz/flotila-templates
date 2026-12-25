@@ -42,6 +42,14 @@
       "sha256": "a2060f491e64df16dbd3a4c2612bf1166fe378278b127d20e79c28926fc195d3"
     },
     {
+      "name": "answer",
+      "version": "1.0.0",
+      "title": "Apache Answer",
+      "description": "Q\u0026A platform for communities and teams (like Stack Overflow) with tags, votes, reputation and plugins, installed on first start with PostgreSQL backed up daily.",
+      "path": "templates/answer/template.yaml",
+      "sha256": "4a2b2c3e9e209a5eef3db5289780423debdd3a6d5950efddf662122b777c9bd5"
+    },
+    {
       "name": "apprise-api",
       "version": "1.0.0",
       "title": "Apprise API",
@@ -354,6 +362,14 @@
       "sha256": "ecc7eaeb659c653ab56532414206441cb21cf221ca4c95cbaf975c41b19d8dee"
     },
     {
+      "name": "gotosocial",
+      "version": "1.0.0",
+      "title": "GoToSocial",
+      "description": "Lightweight ActivityPub server for a personal or small fediverse instance (works with Mastodon apps), with PostgreSQL backed up daily and media on a volume.",
+      "path": "templates/gotosocial/template.yaml",
+      "sha256": "8fbb703560ca9ea7c5eecc29644f57ed8e5de2009849ddb9eb8c5df4f25258a1"
+    },
+    {
       "name": "grafana",
       "version": "1.0.0",
       "title": "Grafana",
@@ -368,6 +384,14 @@
       "description": "Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume.",
       "path": "templates/grist/template.yaml",
       "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
+    },
+    {
+      "name": "hasura",
+      "version": "1.0.0",
+      "title": "Hasura",
+      "description": "Instant GraphQL and REST APIs over a PostgreSQL database with permissions, events and actions, with the console behind an admin secret and the database backed up daily.",
+      "path": "templates/hasura/template.yaml",
+      "sha256": "a934006b7b4180153620b8fa92386463d0bfea63b7aab553b6a9b5e928e0a976"
     },
     {
       "name": "healthchecks",
@@ -482,6 +506,14 @@
       "sha256": "195fb890e258941d5c251865ba39e7b888712923c47ffc1b71ff6c9333360dd9"
     },
     {
+      "name": "jupyter",
+      "version": "1.0.0",
+      "title": "JupyterLab",
+      "description": "JupyterLab notebooks with the scientific Python stack (pandas, NumPy, SciPy, matplotlib, scikit-learn), behind a token, with your work on a volume.",
+      "path": "templates/jupyter/template.yaml",
+      "sha256": "e549280476550186328ddbd20c82b1006cd66c29898f11024c089b4a6cf40e5c"
+    },
+    {
       "name": "kanboard",
       "version": "1.0.0",
       "title": "Kanboard",
@@ -504,6 +536,14 @@
       "description": "Reading server for manga, comics and e-books with a web reader and OPDS; its database, settings and the library on volumes.",
       "path": "templates/kavita/template.yaml",
       "sha256": "b29e93ca9de4ee226bdbbcb9f8274086e80027dbe09af83982d8209fb9a96ff4"
+    },
+    {
+      "name": "keila",
+      "version": "1.0.0",
+      "title": "Keila",
+      "description": "Newsletter tool with campaigns, sign-up forms, contact segments and a block editor, sending through your SMTP server, with PostgreSQL backed up daily and uploads on a volume.",
+      "path": "templates/keila/template.yaml",
+      "sha256": "f14cfdfdab318a05439f4355d3d4790dc7f64474521048ef7bd42722ba410e7e"
     },
     {
       "name": "kestra",
@@ -544,6 +584,22 @@
       "description": "URL shortener with custom domains, link statistics, expiring and password-protected links and an API, with PostgreSQL backed up daily and Redis as its cache.",
       "path": "templates/kutt/template.yaml",
       "sha256": "bd45b1becbf7e57127f1295efca87925c4fb148352f2a34c613167dbf8f3c22c"
+    },
+    {
+      "name": "label-studio",
+      "version": "1.0.0",
+      "title": "Label Studio",
+      "description": "Data labeling for text, images, audio, video and time series to train and evaluate ML models, with PostgreSQL backed up daily and uploads on a volume.",
+      "path": "templates/label-studio/template.yaml",
+      "sha256": "2b6e93ee3274fff52b5e58a4234f1246d96f53c85a6bcbca7532154a2f854374"
+    },
+    {
+      "name": "langflow",
+      "version": "1.0.0",
+      "title": "Langflow",
+      "description": "Visual builder for AI agents and RAG flows that serves them as APIs and MCP servers, with PostgreSQL backed up daily and its files on a volume. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/langflow/template.yaml",
+      "sha256": "63e783b287a5c93f6f1a2de29876586a3ef45bdb9914c94f89be1a3715854553"
     },
     {
       "name": "langfuse",
@@ -600,6 +656,14 @@
       "description": "Newsletter and mailing list manager with a PostgreSQL database backed up daily.",
       "path": "templates/listmonk/template.yaml",
       "sha256": "df5d3f4a1cbcd6f77a10f91f2311535cfe8c40c76abe05b54e935e71ada6868f"
+    },
+    {
+      "name": "litellm",
+      "version": "1.0.0",
+      "title": "LiteLLM",
+      "description": "OpenAI-compatible proxy in front of 100+ LLM providers with virtual keys, budgets, rate limits, spend tracking and an admin UI, with PostgreSQL backed up daily.",
+      "path": "templates/litellm/template.yaml",
+      "sha256": "b782e0629daec8546a10e1cee6828b60f2b89d58bd4345af55edf7e0c16ea817"
     },
     {
       "name": "logto",
@@ -722,6 +786,14 @@
       "sha256": "fc61ba3ee74cbe07da728f4b4a1d51eb8ab6ece3079107ea0cbc75af18848262"
     },
     {
+      "name": "netbox",
+      "version": "1.0.0",
+      "title": "NetBox",
+      "description": "Source of truth for networks and data centres (IPAM, DCIM, circuits, virtualization) with a REST and GraphQL API, a background worker, PostgreSQL backed up daily and Redis.",
+      "path": "templates/netbox/template.yaml",
+      "sha256": "2bed1b7ec6679b96ecf44d14508d60f77a4bd0717ab308fb9156bdfcaef7f6cc"
+    },
+    {
       "name": "nextcloud",
       "version": "1.0.0",
       "title": "Nextcloud",
@@ -800,6 +872,14 @@
       "description": "Self-hosted pastebin of gists backed by Git (a GitHub Gist alternative), with a PostgreSQL database backed up daily; the gists' repositories on a volume.",
       "path": "templates/opengist/template.yaml",
       "sha256": "4173b4d583bec9c9eee7805fb6bb595453c3b7ac196578740349e8eac3bcc6a5"
+    },
+    {
+      "name": "openobserve",
+      "version": "1.0.0",
+      "title": "OpenObserve",
+      "description": "Logs, metrics and traces in one place with OpenTelemetry, Elasticsearch-compatible ingestion, dashboards and alerts, stored compressed on a volume.",
+      "path": "templates/openobserve/template.yaml",
+      "sha256": "2bb4fb59ecc63c8ea1c34c6f55cffa28ec16c7b794c9d347b9490e099fc29f3b"
     },
     {
       "name": "openproject",
@@ -936,6 +1016,14 @@
       "description": "Makes RSS and Atom feeds for sites that have none (social networks, shops, video sites) with hundreds of bridges, behind a password at the edge; stateless. Needs flotila 0.32 or newer (basic auth from a template).",
       "path": "templates/rss-bridge/template.yaml",
       "sha256": "84cd7e39b370472b910df10f0b7db0318b6638707492d9f45da4ce92dcc6f806"
+    },
+    {
+      "name": "rsshub",
+      "version": "1.0.0",
+      "title": "RSSHub",
+      "description": "Generates RSS feeds for thousands of sites and services that have none, with Redis as its cache and an access key so only you can use it.",
+      "path": "templates/rsshub/template.yaml",
+      "sha256": "14046efcda93d68690ef382ecc4aebb3cca061ba7f13596007d38ec401e81997"
     },
     {
       "name": "searxng",
@@ -1088,6 +1176,14 @@
       "description": "Password manager compatible with the Bitwarden apps, with a PostgreSQL database backed up daily.",
       "path": "templates/vaultwarden/template.yaml",
       "sha256": "a6f83ea78010c745fd33656dd89f784473dea2c7ce479cb8aa6a5ee87df44952"
+    },
+    {
+      "name": "verdaccio",
+      "version": "1.0.0",
+      "title": "Verdaccio",
+      "description": "Private npm registry that also caches npmjs.org, for your own packages, with packages and users on a volume. Needs flotila 0.13 or newer (config files).",
+      "path": "templates/verdaccio/template.yaml",
+      "sha256": "ebf1f6ab3595defb39d2d3fd4ca49814c6d2b84d6ef7702126857ceebd6ac099"
     },
     {
       "name": "vikunja",
