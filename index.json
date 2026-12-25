@@ -546,6 +546,14 @@
       "sha256": "bd45b1becbf7e57127f1295efca87925c4fb148352f2a34c613167dbf8f3c22c"
     },
     {
+      "name": "langfuse",
+      "version": "1.0.0",
+      "title": "Langfuse",
+      "description": "LLM engineering platform (traces, evaluations, prompt management) as a web app and a worker app, with PostgreSQL backed up daily, ClickHouse for traces, Valkey for the queue and S3 storage for event payloads. Needs flotila 0.35 or newer (ClickHouse's native protocol).",
+      "path": "templates/langfuse/template.yaml",
+      "sha256": "5ba0c22fba66e6375598d66c5179e7aad381abfac949e9239dc03e2a0cf881e5"
+    },
+    {
       "name": "leantime",
       "version": "1.0.0",
       "title": "Leantime",
@@ -800,6 +808,14 @@
       "description": "Project management with work packages, Gantt charts, boards, time tracking, wikis and meetings, with a PostgreSQL database backed up daily; attachments on a volume backed up daily. Needs flotila 0.24.1 or newer (start order, health check host, secret length).",
       "path": "templates/openproject/template.yaml",
       "sha256": "22493029da76768f1b9b76d13920cc5e39b1bc3467a85db36482e373aa9c92a9"
+    },
+    {
+      "name": "owncast",
+      "version": "1.0.0",
+      "title": "Owncast",
+      "description": "Self-hosted live streaming with chat (a Twitch alternative); the web page at the domain and the RTMP ingest on an edge TCP port. Needs flotila 0.36 or newer (extra ports, entrypoint).",
+      "path": "templates/owncast/template.yaml",
+      "sha256": "5d77d3bd929467d986db770e3ce61a00d2d07f71097184bf53813987029331cd"
     },
     {
       "name": "pairdrop",
