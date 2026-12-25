@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>flotila templates: one-click apps for flotila</title>
   <meta name="description" content="Browse and search the official flotila template registry: over a hundred one-click apps (Ghost, n8n, Nextcloud, Grafana and more) with their databases, deployed to your flotila cluster in one step.">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#f3eee3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08131f" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="site/favicon.svg">
   <link rel="canonical" href="https://pipozzz.github.io/flotila-templates/">
@@ -27,7 +28,7 @@
     <div class="wrap top-in">
       <a class="brand" href="./" data-nav="home">
         <img src="site/logo.svg" alt="" width="28" height="28">
-        <span><b>flotila</b> templates</span>
+        <span><b>flotila</b> templates</span><span class="brand-tag" aria-hidden="true">Registry</span>
       </a>
       <nav class="top-links" aria-label="External">
         <a href="https://flotila.dev/guide/templates">Docs</a>
@@ -40,13 +41,37 @@
     <!-- Gallery (also the page without JavaScript: the intro stays readable) -->
     <div id="gallery-view">
       <section class="hero">
+        <svg class="chart" aria-hidden="true" focusable="false" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice">
+          <g class="chart-grid">
+            <path d="M0 130H1200M0 260H1200M0 390H1200M200 0V520M400 0V520M600 0V520M800 0V520M1000 0V520"/>
+          </g>
+          <g class="chart-depth">
+            <path d="M-20 470C120 430 210 480 330 440S520 360 640 400 860 470 980 420 1150 360 1220 380"/>
+            <path d="M-20 420C100 380 230 430 340 390S510 300 650 340 850 420 990 370 1140 300 1220 320"/>
+            <path d="M-20 360C90 330 220 370 350 330S520 230 660 270 840 360 1000 310 1130 240 1220 260"/>
+            <path d="M-20 290C120 270 230 300 360 260S540 160 680 190 860 280 1010 240 1150 170 1220 190"/>
+            <path d="M-20 210C150 200 250 220 380 180S560 90 700 110 880 190 1020 160 1160 100 1220 120"/>
+            <path d="M-20 120C170 120 280 140 400 100S580 30 720 40 900 100 1040 80 1170 30 1220 40"/>
+          </g>
+          <g class="chart-sound">
+            <text x="248" y="410">12</text><text x="472" y="352">18</text><text x="710" y="300">24</text>
+            <text x="930" y="210">31</text><text x="150" y="250">9</text><text x="560" y="150">27</text>
+            <text x="1080" y="440">16</text><text x="820" y="470">14</text>
+          </g>
+          <g class="chart-rose" transform="translate(1040 120)">
+            <circle r="78"/><circle r="64" class="thin"/>
+            <path class="rose-n" d="M0-74L9 0 0 74-9 0Z"/><path class="rose-e" d="M-74 0L0-9 74 0 0 9Z"/>
+            <path class="thin" d="M-48-48L48 48M48-48L-48 48"/>
+            <text y="-86" text-anchor="middle">N</text>
+          </g>
+        </svg>
         <div class="wrap hero-in">
           <div class="hero-text">
-            <p class="eyebrow">Official template registry</p>
-            <h1>One-click apps for your <span class="grad">flotila</span> cluster</h1>
+            <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Official template registry</p>
+            <h1>One-click apps for your <em>flotila</em>.</h1>
             <p class="lede">
               <a href="https://flotila.dev/">flotila</a> is a small, open-source PaaS on HashiCorp Nomad:
-              git push or an image, a domain, a database. Each template here deploys an app
+              git push or an image, a domain, a database. Each template here ships an app
               <em>with</em> its databases, backups and domain in one step, and new ones land
               without a new flotila release.
             </p>
@@ -54,17 +79,25 @@
               <a class="btn btn-primary" href="#templates">Browse <span id="hero-count">the</span> templates</a>
               <a class="btn" href="https://flotila.dev/guide/getting-started">Get flotila</a>
             </p>
-          </div>
-          <aside class="registry-card" aria-labelledby="reg-h">
-            <h2 id="reg-h">Add the registry to your cluster</h2>
-            <p class="muted small">In flotila: <b>Templates → Add the official registry</b>. Or by hand under
-              <b>Templates → Registries → Add registry</b>:</p>
-            <dl class="reg-fields">
-              <div><dt>Name</dt><dd><code>official</code></dd></div>
-              <div><dt>URL</dt><dd><code>https://github.com/pipozzz/flotila-templates</code><button class="copy" type="button" data-copy="https://github.com/pipozzz/flotila-templates" aria-label="Copy the URL">Copy</button></dd></div>
-              <div><dt>Ref</dt><dd><code>main</code> <span class="muted small">(or a tag to pin it)</span></dd></div>
-              <div><dt>Public key</dt><dd><code class="key">qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=</code><button class="copy" type="button" data-copy="qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=" aria-label="Copy the public key">Copy</button></dd></div>
+            <dl class="manifest" aria-label="The registry in numbers">
+              <div><dt>Cargo</dt><dd><span id="hero-n">100+</span> templates</dd></div>
+              <div><dt>Holds</dt><dd><span id="hero-cats">15</span> categories</dd></div>
+              <div><dt>Seal</dt><dd>ed25519 signed</dd></div>
             </dl>
+          </div>
+          <aside class="registry-card ticket" aria-labelledby="reg-h">
+            <div class="ticket-band" aria-hidden="true"><span>Boarding pass</span><span>Registry · official</span></div>
+            <div class="ticket-body">
+              <h2 id="reg-h">Add the registry to your cluster</h2>
+              <p class="muted small">In flotila: <b>Templates → Add the official registry</b>. Or by hand under
+                <b>Templates → Registries → Add registry</b>:</p>
+              <dl class="reg-fields">
+                <div><dt>Name</dt><dd><code>official</code></dd></div>
+                <div><dt>URL</dt><dd><code>https://github.com/pipozzz/flotila-templates</code><button class="copy" type="button" data-copy="https://github.com/pipozzz/flotila-templates" aria-label="Copy the URL">Copy</button></dd></div>
+                <div><dt>Ref</dt><dd><code>main</code> <span class="muted small">(or a tag to pin it)</span></dd></div>
+                <div><dt>Public key</dt><dd><code class="key">qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=</code><button class="copy" type="button" data-copy="qhGru9XXLsTEfC0nfHoO2oM6Dyjyk4pvogNY3nQ5iTc=" aria-label="Copy the public key">Copy</button></dd></div>
+              </dl>
+            </div>
             <details class="api-details">
               <summary>Or with the API</summary>
               <pre><code>PUT /api/template-registries/official
@@ -77,7 +110,7 @@
       </section>
 
       <section class="wrap browse" id="templates" aria-labelledby="browse-h">
-        <h2 id="browse-h" class="visually-hidden">Templates</h2>
+        <h2 id="browse-h" class="sec-title"><span class="sec-no" aria-hidden="true">01</span> The manifest</h2>
         <div class="toolbar">
           <div class="search">
             <label for="q" class="visually-hidden">Search templates</label>
@@ -97,6 +130,46 @@
             <a href="https://github.com/pipozzz/flotila-templates#templates">repository's README</a>.</p>
         </noscript>
       </section>
+
+      <section class="wrap request" id="request" aria-labelledby="req-h">
+        <h2 id="req-h" class="sec-title"><span class="sec-no" aria-hidden="true">02</span> Missing an app?</h2>
+        <p class="req-lede muted">Ask for it, or bring it aboard yourself: a template is one YAML file, and every pull request is checked by CI the way flotila checks it.</p>
+        <div class="req-grid">
+          <form class="req-card" id="req-issue" novalidate>
+            <p class="req-kicker">Signal the harbour</p>
+            <h3>Request a template</h3>
+            <p class="muted small">Opens a template request on GitHub with the name filled in. It is added once it deploys healthy on a real cluster.</p>
+            <div class="req-field">
+              <label for="req-app">App</label>
+              <input id="req-app" name="app" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Linkwarden" aria-describedby="req-app-msg">
+              <p class="req-msg small" id="req-app-msg" aria-live="polite"></p>
+            </div>
+            <button class="btn btn-primary" type="submit">Request on GitHub <span aria-hidden="true">↗</span></button>
+          </form>
+          <form class="req-card req-card-pr" id="req-pr" novalidate>
+            <p class="req-kicker">Load your own cargo</p>
+            <h3>Propose it in a pull request</h3>
+            <p class="muted small">Opens GitHub's editor with a starter <code>templates/&lt;name&gt;/template.yaml</code>. Fill it in and press <b>Propose changes</b>: GitHub forks the repository and opens the pull request for you.</p>
+            <div class="req-fields">
+              <div class="req-field">
+                <label for="pr-title">App</label>
+                <input id="pr-title" name="title" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Linkwarden" aria-describedby="pr-msg">
+              </div>
+              <div class="req-field">
+                <label for="pr-image">Image</label>
+                <input id="pr-image" name="image" type="text" autocomplete="off" spellcheck="false" placeholder="ghcr.io/linkwarden/linkwarden">
+              </div>
+              <div class="req-field req-field-port">
+                <label for="pr-port">Port</label>
+                <input id="pr-port" name="port" type="number" min="1" max="65535" inputmode="numeric" placeholder="3000">
+              </div>
+            </div>
+            <p class="req-msg small" id="pr-msg" aria-live="polite"></p>
+            <button class="btn" type="submit">Open the editor on GitHub <span aria-hidden="true">↗</span></button>
+            <p class="muted small req-foot">Needs a GitHub account. More in <a href="https://github.com/pipozzz/flotila-templates#contributing">Contributing</a>.</p>
+          </form>
+        </div>
+      </section>
     </div>
 
     <!-- Detail of one template -->
@@ -104,6 +177,7 @@
   </main>
 
   <footer class="foot">
+    <div class="foot-wave" aria-hidden="true"></div>
     <div class="wrap foot-in">
       <p>Templates of <a href="https://flotila.dev/">flotila</a>, a small PaaS on HashiCorp Nomad.
         Apache-2.0. <a href="https://github.com/pipozzz/flotila-templates#contributing">Add a template</a>.</p>

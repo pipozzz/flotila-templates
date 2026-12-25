@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Propose a template in a pull request
+    url: https://pipozzz.github.io/flotila-templates/#request
+    about: The website opens GitHub's editor with a starter template.yaml; GitHub turns it into a pull request.
