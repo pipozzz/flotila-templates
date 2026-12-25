@@ -1,0 +1,33 @@
+name: hasura
+title: Hasura
+version: "1.0.0"
+description: Instant GraphQL and REST APIs over a PostgreSQL database with permissions, events and actions, with the console behind an admin secret and the database backed up daily.
+notes: "Open https://${domain}/console and enter the admin secret (the app's env HASURA_GRAPHQL_ADMIN_SECRET). Track the tables of the linked database under Data, or connect more databases there."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. graphql.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the hasura/graphql-engine image", default: latest}
+  - {name: admin_secret, title: Admin secret, description: "Opens the console and the admin API; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "hasura/graphql-engine:${version}"
+    labels: {template: hasura}
+    env:
+      HASURA_GRAPHQL_ADMIN_SECRET: "${admin_secret}"
+      HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+      HASURA_GRAPHQL_DEV_MODE: "false"
+      HASURA_GRAPHQL_ENABLE_TELEMETRY: "false"
+      HASURA_GRAPHQL_UNAUTHORIZED_ROLE: anonymous
+    databases:
+      # Holds Hasura's metadata and is the first data source.
+      - db: "${name}-db"
+        env: HASURA_GRAPHQL_DATABASE_URL
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /healthz
+        memory_mb: 512

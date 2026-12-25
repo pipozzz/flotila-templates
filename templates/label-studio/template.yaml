@@ -1,0 +1,45 @@
+name: label-studio
+title: Label Studio
+version: "1.0.0"
+description: Data labeling for text, images, audio, video and time series to train and evaluate ML models, with PostgreSQL backed up daily and uploads on a volume.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password. Sign-up needs an invite link (Organization > Add people)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. label.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the heartexlabs/label-studio image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, required: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "heartexlabs/label-studio:${version}"
+    labels: {template: label-studio}
+    env:
+      DJANGO_DB: default
+      SECRET_KEY: "${secret_key}"
+      LABEL_STUDIO_HOST: "https://${domain}"
+      LABEL_STUDIO_USERNAME: "${admin_email}"
+      LABEL_STUDIO_PASSWORD: "${admin_password}"
+      LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK: "true"
+      CSRF_TRUSTED_ORIGINS: "https://${domain}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: POSTGRE_HOST
+          port: POSTGRE_PORT
+          user: POSTGRE_USER
+          password: POSTGRE_PASSWORD
+          database: POSTGRE_NAME
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health/
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: data, path: /label-studio/data, uid: 1001}]

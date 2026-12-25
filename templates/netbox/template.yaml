@@ -1,0 +1,68 @@
+name: netbox
+title: NetBox
+version: "1.0.0"
+description: Source of truth for networks and data centres (IPAM, DCIM, circuits, virtualization) with a REST and GraphQL API, a background worker, PostgreSQL backed up daily and Redis.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. API tokens are made under your profile. Custom scripts and reports go into the worker and web through the app's image or plugins."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. netbox.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the netboxcommunity/netbox image", default: v4.7}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_email, title: Admin email, default: "admin@example.com"}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+  - {name: token_pepper, title: API token pepper, description: "Hashes API tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "netboxcommunity/netbox:${version}"
+    labels: {template: netbox}
+    env:
+      SECRET_KEY: "${secret_key}"
+      API_TOKEN_PEPPER_1: "${token_pepper}"
+      ALLOWED_HOSTS: "${domain} localhost 127.0.0.1"
+      CSRF_TRUSTED_ORIGINS: "https://${domain}"
+      SKIP_SUPERUSER: "false"
+      SUPERUSER_NAME: "${admin_user}"
+      SUPERUSER_EMAIL: "${admin_email}"
+      SUPERUSER_PASSWORD: "${admin_password}"
+      REDIS_DATABASE: "0"
+      REDIS_CACHE_DATABASE: "1"
+      METRICS_ENABLED: "false"
+      CENSUS_REPORTING_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+      # The cache uses the same server (database 1); its REDIS_CACHE_*
+      # settings fall back to these.
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health: {path: /login/, host: "${domain}"}
+        start_timeout: 15m
+        memory_mb: 1024
+        volumes: [{name: media, path: /opt/netbox/netbox/media, uid: 999}]
+      - name: worker
+        command: ["/opt/netbox/venv/bin/python", "/opt/netbox/netbox/manage.py", "rqworker"]
+        # Waits for the web service's migrations.
+        depends_on: [{service: web}]
+        count: 1
+        start_timeout: 15m
+        memory_mb: 512

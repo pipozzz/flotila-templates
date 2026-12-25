@@ -1,0 +1,46 @@
+name: answer
+title: Apache Answer
+version: "1.0.0"
+description: Q&A platform for communities and teams (like Stack Overflow) with tags, votes, reputation and plugins, installed on first start with PostgreSQL backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password. Anyone can read and register by default: change that in Admin > Login (registration, login required)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. answers.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the apache/answer image", default: latest}
+  - {name: site_name, title: Site name, default: Answers}
+  - {name: admin_name, title: Admin user, default: admin}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "apache/answer:${version}"
+    labels: {template: answer}
+    env:
+      AUTO_INSTALL: "true"
+      DB_TYPE: postgres
+      LANGUAGE: en-US
+      SITE_NAME: "${site_name}"
+      SITE_URL: "https://${domain}"
+      CONTACT_EMAIL: "${admin_email}"
+      ADMIN_NAME: "${admin_name}"
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: DB_HOST
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_NAME
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: config and uploads are on its volume.
+        count: 1
+        health_path: /healthz
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

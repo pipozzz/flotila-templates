@@ -1,0 +1,44 @@
+name: langflow
+title: Langflow
+version: "1.0.0"
+description: Visual builder for AI agents and RAG flows that serves them as APIs and MCP servers, with PostgreSQL backed up daily and its files on a volume. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Sign-up is off; add users in the admin page. Add model provider keys under Settings > Global variables."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. flows.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the langflowai/langflow image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, required: true}
+  - {name: secret_key, title: Secret key, description: "Encrypts stored keys; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "langflowai/langflow:${version}"
+    labels: {template: langflow}
+    env:
+      LANGFLOW_AUTO_LOGIN: "false"
+      LANGFLOW_SUPERUSER: "${admin_user}"
+      LANGFLOW_SUPERUSER_PASSWORD: "${admin_password}"
+      LANGFLOW_SECRET_KEY: "${secret_key}"
+      LANGFLOW_ENABLE_SIGNUP: "false"
+      LANGFLOW_CONFIG_DIR: /app/langflow
+      LANGFLOW_HOST: 0.0.0.0
+      LANGFLOW_PORT: "7860"
+      DO_NOT_TRACK: "true"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        # Langflow refuses postgres:// URLs: rewrite the link's scheme.
+        entrypoint: [sh, -c]
+        command: ['export LANGFLOW_DATABASE_URL=$(echo "$DATABASE_URL" | sed s/^postgres:/postgresql:/); exec langflow run']
+        port: 7860
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /health_check
+        start_timeout: 10m
+        memory_mb: 2048
+        volumes: [{name: data, path: /app/langflow, uid: 1000}]
