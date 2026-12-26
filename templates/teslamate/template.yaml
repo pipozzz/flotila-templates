@@ -1,0 +1,42 @@
+name: teslamate
+title: TeslaMate
+version: "1.0.0"
+description: Data logger for Tesla cars (drives, charging, efficiency, battery health) with PostgreSQL backed up daily, behind flotila's sign-in because TeslaMate has no login of its own. Needs flotila 0.23 or newer (edge sign-in).
+notes: "Open https://${domain}: flotila asks you to sign in (users of this project only), then sign in with your Tesla account tokens in TeslaMate. Grafana dashboards are separate: deploy the grafana template, add the database as a PostgreSQL data source and import the TeslaMate dashboards."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tesla.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the teslamate/teslamate image", default: latest}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts the Tesla API tokens; never change it later. Generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "teslamate/teslamate:${version}"
+    labels: {template: teslamate}
+    env:
+      ENCRYPTION_KEY: "${encryption_key}"
+      DISABLE_MQTT: "true"
+      VIRTUAL_HOST: "${domain}"
+      CHECK_ORIGIN: "true"
+      TZ: "${time_zone}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DATABASE_HOST
+          port: DATABASE_PORT
+          user: DATABASE_USER
+          password: DATABASE_PASS
+          database: DATABASE_NAME
+    services:
+      - name: web
+        port: 4000
+        domains: ["${domain}"]
+        # TeslaMate has no login: only users of this project get through.
+        sign_in: {}
+        # One instance: it polls the cars and migrates its database.
+        count: 1
+        health_path: /health_check
+        memory_mb: 512

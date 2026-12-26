@@ -1,0 +1,40 @@
+name: minecraft
+title: Minecraft server
+version: "1.0.0"
+description: Minecraft Java Edition server (vanilla, Paper, Fabric, Forge and more) on a TCP port of the edge, with a whitelist and the world on a volume backed up daily. Needs flotila 0.36 or newer (TCP ports).
+notes: "Players connect to ${domain}:<port>, the edge TCP port shown on the app page (point an A record of ${domain} at the edge). Only the players in the whitelist may join (${whitelist}); change WHITELIST and OPS in the app's env and redeploy. Run server commands with rcon-cli in the app's terminal."
+params:
+  - {name: domain, title: Domain, description: "Name players connect to, e.g. mc.example.com (only for the notes; the server answers on any name)", required: true}
+  - {name: eula, title: Accept the Minecraft EULA, description: "TRUE accepts https://aka.ms/MinecraftEULA; the server does not start otherwise", options: ["TRUE"], required: true}
+  - {name: whitelist, title: Whitelisted players, description: "Comma-separated player names allowed to join", required: true}
+  - {name: ops, title: Operators, description: "Comma-separated player names with operator rights", default: ""}
+  - {name: server_type, title: Server type, description: "VANILLA, PAPER, FABRIC, FORGE, PURPUR, ...", default: PAPER}
+  - {name: mc_version, title: Minecraft version, description: "LATEST or a version like 1.21.4", default: LATEST}
+  - {name: version, title: Image version, description: "Tag of the itzg/minecraft-server image", default: latest}
+  - {name: rcon_password, title: RCON password, description: "For rcon-cli inside the container; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "itzg/minecraft-server:${version}"
+    labels: {template: minecraft}
+    env:
+      EULA: "${eula}"
+      TYPE: "${server_type}"
+      VERSION: "${mc_version}"
+      MEMORY: 2G
+      WHITELIST: "${whitelist}"
+      ENFORCE_WHITELIST: "TRUE"
+      OPS: "${ops}"
+      ONLINE_MODE: "TRUE"
+      RCON_PASSWORD: "${rcon_password}"
+      MOTD: "${domain}"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: game
+        port: 25565
+        tcp_port: auto
+        # One instance: the world is on its volume.
+        count: 1
+        health: {type: tcp}
+        start_timeout: 10m
+        memory_mb: 3072
+        volumes: [{name: data, path: /data, uid: 1000}]

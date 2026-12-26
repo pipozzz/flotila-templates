@@ -1,0 +1,28 @@
+name: psitransfer
+title: PsiTransfer
+version: "1.0.0"
+description: Simple file sharing with resumable uploads of large files, password-protected expiring links and a QR code, uploads behind a password, files on a volume.
+notes: "Open https://${domain}: uploading asks for the upload password (the app's env PSITRANSFER_UPLOAD_PASS); downloads work with the link alone. The admin page https://${domain}/admin uses PSITRANSFER_ADMIN_PASS."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. share.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the psitrax/psitransfer image", default: v2}
+  - {name: upload_password, title: Upload password, description: "Needed to upload; generated if empty", secret: true}
+  - {name: admin_password, title: Admin password, description: "Opens /admin; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "psitrax/psitransfer:${version}"
+    labels: {template: psitransfer}
+    env:
+      PSITRANSFER_UPLOAD_PASS: "${upload_password}"
+      PSITRANSFER_ADMIN_PASS: "${admin_password}"
+      # Express trust: the edge comes from a private address.
+      PSITRANSFER_TRUST_PROXY: "loopback,uniquelocal"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: files are on its volume.
+        count: 1
+        health_path: /robots.txt
+        memory_mb: 256
+        volumes: [{name: data, path: /data, uid: 1000}]
