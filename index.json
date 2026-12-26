@@ -106,6 +106,14 @@
       "sha256": "addd0f22c8543701580a2ef324e7769483961336213e78db00da0ebe2dc6876b"
     },
     {
+      "name": "bugsink",
+      "version": "1.0.0",
+      "title": "Bugsink",
+      "description": "Lightweight error tracking compatible with the Sentry SDKs, with issues, stack traces and alerts, PostgreSQL backed up daily and the admin account from params.",
+      "path": "templates/bugsink/template.yaml",
+      "sha256": "ce24755d3eb7f93554aa4ae9bb34d90c7c95b7adf1925a5b1b7a9c392471f358"
+    },
+    {
       "name": "calcom",
       "version": "1.0.0",
       "title": "Cal.com",
@@ -386,6 +394,14 @@
       "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
     },
     {
+      "name": "guacamole",
+      "version": "1.0.0",
+      "title": "Apache Guacamole",
+      "description": "Clientless remote desktop gateway for RDP, VNC, SSH and Telnet in the browser, with guacd, users and connections in PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (sidecars, service addresses).",
+      "path": "templates/guacamole/template.yaml",
+      "sha256": "f09d1d96ee1eeb7a37893d12a2e6665fef1cb9cf256f3d1c0a57369bc2103850"
+    },
+    {
       "name": "hasura",
       "version": "1.0.0",
       "title": "Hasura",
@@ -560,6 +576,14 @@
       "description": "Newsletter tool with campaigns, sign-up forms, contact segments and a block editor, sending through your SMTP server, with PostgreSQL backed up daily and uploads on a volume.",
       "path": "templates/keila/template.yaml",
       "sha256": "f14cfdfdab318a05439f4355d3d4790dc7f64474521048ef7bd42722ba410e7e"
+    },
+    {
+      "name": "kener",
+      "version": "1.0.0",
+      "title": "Kener",
+      "description": "Status page with monitors (HTTP, ping, DNS, TCP, SSL, API), incidents and maintenance windows, with PostgreSQL backed up daily and Redis. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/kener/template.yaml",
+      "sha256": "5e408cdad274dd0c52adb6c08768156ec4d0d4dee149ed427c98590a76ad28a1"
     },
     {
       "name": "kestra",
@@ -762,6 +786,14 @@
       "sha256": "a3b5aaed28341c9868c45da5133e04bf148afa88fd0068e63f31c9f85725d2ab"
     },
     {
+      "name": "meshcentral",
+      "version": "1.0.0",
+      "title": "MeshCentral",
+      "description": "Remote management of computers through an agent (remote desktop, terminal, files, power) in the browser, with PostgreSQL backed up daily and its certificates on a volume backed up daily.",
+      "path": "templates/meshcentral/template.yaml",
+      "sha256": "8729aec7acd4db8dc56308c5f3177673c0ac9e4a57b9bd9d3004184a5fa0381f"
+    },
+    {
       "name": "metabase",
       "version": "1.1.0",
       "title": "Metabase",
@@ -930,6 +962,14 @@
       "sha256": "460c0185e7f1912bbb92e3697cb52ccba2918773154ccf8ef62e568e4e52cfd1"
     },
     {
+      "name": "paperless-ai",
+      "version": "1.0.0",
+      "title": "Paperless-AI",
+      "description": "AI companion for Paperless-ngx that tags, titles and sorts new documents with OpenAI, Ollama or another LLM and answers questions about your archive, with its data on a volume.",
+      "path": "templates/paperless-ai/template.yaml",
+      "sha256": "5aab3063a99a34e02ee3f830aea7fa160469edb0ad90de8da85cfdf5dd33b615"
+    },
+    {
       "name": "paperless-ngx",
       "version": "1.0.0",
       "title": "Paperless-ngx",
@@ -968,6 +1008,14 @@
       "description": "AI-powered photo library that indexes, tags and finds your pictures and videos, with a MariaDB database backed up daily; originals and the cache on volumes backed up daily.",
       "path": "templates/photoprism/template.yaml",
       "sha256": "35a5952e7fa379e6635643376ea30026ce1017757e29e332d691eb687bb6a27d"
+    },
+    {
+      "name": "pinchflat",
+      "version": "1.0.0",
+      "title": "Pinchflat",
+      "description": "Downloads YouTube channels and playlists with yt-dlp on a schedule for your media server, behind basic auth, with its settings and the downloads on volumes.",
+      "path": "templates/pinchflat/template.yaml",
+      "sha256": "fb7a791f121e6f4cd61de39d91fc772fe2f0dfab2388162f7d5ab68051bf3fff"
     },
     {
       "name": "planka",
