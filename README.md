@@ -48,6 +48,7 @@ offline fallback.
 | [Beszel](templates/beszel/) `beszel` 1.0.0 | Lightweight server monitoring hub with CPU, memory, disk, network and Docker stats, history and alerts from agents on your hosts; its PocketBase data on a volume backed up daily. |
 | [BookStack](templates/bookstack/) `bookstack` 1.0.0 | Wiki organised as shelves, books, chapters and pages, with a MariaDB database backed up daily. Needs flotila 0.24.1 or newer (secret length). |
 | [Budibase](templates/budibase/) `budibase` 1.0.0 | Low-code platform for internal apps, forms and automations, the single image with its embedded CouchDB, Redis and MinIO on a volume. |
+| [Bugsink](templates/bugsink/) `bugsink` 1.0.0 | Lightweight error tracking compatible with the Sentry SDKs, with issues, stack traces and alerts, PostgreSQL backed up daily and the admin account from params. |
 | [Cal.com](templates/calcom/) `calcom` 1.0.0 | Scheduling platform (a Calendly alternative) with booking pages, event types, availability and calendar integrations, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length). |
 | [Calibre-Web](templates/calibre-web/) `calibre-web` 1.0.0 | Web app for browsing, reading and downloading e-books from a Calibre library, with OPDS and Kobo sync; the library and its settings on volumes backed up daily. Needs flotila 0.13 or newer (config files). |
 | [changedetection.io](templates/changedetection/) `changedetection` 1.0.0 | Watches web pages for changes and notifies you (price drops, restocks, updates); behind flotila sign-in, data on a volume. |
@@ -83,6 +84,7 @@ offline fallback.
 | [GoToSocial](templates/gotosocial/) `gotosocial` 1.0.0 | Lightweight ActivityPub server for a personal or small fediverse instance (works with Mastodon apps), with PostgreSQL backed up daily and media on a volume. |
 | [Grafana](templates/grafana/) `grafana` 1.0.0 | Dashboards and alerting over your metrics, logs and databases, with a PostgreSQL database backed up daily. |
 | [Grist](templates/grist/) `grist` 1.0.0 | Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume. |
+| [Apache Guacamole](templates/guacamole/) `guacamole` 1.0.0 | Clientless remote desktop gateway for RDP, VNC, SSH and Telnet in the browser, with guacd, users and connections in PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (sidecars, service addresses). |
 | [Hasura](templates/hasura/) `hasura` 1.0.0 | Instant GraphQL and REST APIs over a PostgreSQL database with permissions, events and actions, with the console behind an admin secret and the database backed up daily. |
 | [Healthchecks](templates/healthchecks/) `healthchecks` 1.0.0 | Cron job and heartbeat monitoring that alerts when a ping does not arrive on time, with a PostgreSQL database backed up daily. |
 | [HedgeDoc](templates/hedgedoc/) `hedgedoc` 1.0.0 | Collaborative Markdown editor with a PostgreSQL database backed up daily; uploads on a volume. |
@@ -105,6 +107,7 @@ offline fallback.
 | [Karakeep](templates/karakeep/) `karakeep` 1.0.0 | Bookmark-everything app (formerly Hoarder) for links, notes and images with full-text search, tags and lists, with Meilisearch for search; its SQLite database and crawled assets on a volume. |
 | [Kavita](templates/kavita/) `kavita` 1.0.0 | Reading server for manga, comics and e-books with a web reader and OPDS; its database, settings and the library on volumes. |
 | [Keila](templates/keila/) `keila` 1.0.0 | Newsletter tool with campaigns, sign-up forms, contact segments and a block editor, sending through your SMTP server, with PostgreSQL backed up daily and uploads on a volume. |
+| [Kener](templates/kener/) `kener` 1.0.0 | Status page with monitors (HTTP, ping, DNS, TCP, SSL, API), incidents and maintenance windows, with PostgreSQL backed up daily and Redis. Needs flotila 0.36 or newer (entrypoint). |
 | [Kestra](templates/kestra/) `kestra` 1.0.0 | Workflow orchestration with flows written in YAML, schedules, triggers and plugins, with PostgreSQL for flows and executions, backed up daily, and its file storage on a volume backed up daily. Needs flotila 0.16 or newer (sidecars). |
 | [Keycloak](templates/keycloak/) `keycloak` 1.0.0 | Identity and access management (SSO with OpenID Connect and SAML) with a PostgreSQL database backed up daily. |
 | [Kimai](templates/kimai/) `kimai` 1.0.0 | Time tracking for freelancers and teams with customers, projects, timesheets and invoices, with a MySQL database backed up daily; data and plugins on volumes. |
@@ -130,6 +133,7 @@ offline fallback.
 | [Mautic](templates/mautic/) `mautic` 1.0.0 | Marketing automation for email campaigns, segments, landing pages, forms and lead scoring (a HubSpot alternative), with a MySQL database backed up daily and its configuration and media on volumes. Needs flotila 0.13 or newer (config files). |
 | [Mealie](templates/mealie/) `mealie` 1.0.0 | Recipe manager and meal planner with a PostgreSQL database backed up daily. |
 | [Memos](templates/memos/) `memos` 1.0.0 | Lightweight note-taking with Markdown, tags and sharing; data on a volume. |
+| [MeshCentral](templates/meshcentral/) `meshcentral` 1.0.0 | Remote management of computers through an agent (remote desktop, terminal, files, power) in the browser, with PostgreSQL backed up daily and its certificates on a volume backed up daily. |
 | [Metabase](templates/metabase/) `metabase` 1.1.0 | Business intelligence: questions, dashboards and alerts over your databases, with its own PostgreSQL database backed up daily. |
 | [Minecraft server](templates/minecraft/) `minecraft` 1.0.0 | Minecraft Java Edition server (vanilla, Paper, Fabric, Forge and more) on a TCP port of the edge, with a whitelist and the world on a volume backed up daily. Needs flotila 0.36 or newer (TCP ports). |
 | [Miniflux](templates/miniflux/) `miniflux` 1.0.0 | Minimalist, fast feed reader with a Fever/Google Reader API for mobile apps, with a PostgreSQL database backed up daily. |
@@ -151,11 +155,13 @@ offline fallback.
 | [OpenProject](templates/openproject/) `openproject` 1.0.0 | Project management with work packages, Gantt charts, boards, time tracking, wikis and meetings, with a PostgreSQL database backed up daily; attachments on a volume backed up daily. Needs flotila 0.24.1 or newer (start order, health check host, secret length). |
 | [Owncast](templates/owncast/) `owncast` 1.0.0 | Self-hosted live streaming with chat (a Twitch alternative); the web page at the domain and the RTMP ingest on an edge TCP port. Needs flotila 0.36 or newer (extra ports, entrypoint). |
 | [PairDrop](templates/pairdrop/) `pairdrop` 1.0.0 | Send files and text between devices in the browser, peer to peer like AirDrop, with rooms and pairing across networks; stateless. |
+| [Paperless-AI](templates/paperless-ai/) `paperless-ai` 1.0.0 | AI companion for Paperless-ngx that tags, titles and sorts new documents with OpenAI, Ollama or another LLM and answers questions about your archive, with its data on a volume. |
 | [Paperless-ngx](templates/paperless-ngx/) `paperless-ngx` 1.0.0 | Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes. |
 | [Passbolt CE](templates/passbolt/) `passbolt` 1.0.0 | Password manager for teams with end-to-end encryption, browser extensions and sharing, with a MariaDB database backed up daily; the server's GPG and JWT keys on volumes backed up daily. Needs flotila 0.11 or newer (start order). |
 | [Penpot](templates/penpot/) `penpot` 1.0.0 | Design and prototyping tool for teams (a Figma alternative), as a frontend, a backend and an exporter app, with PostgreSQL backed up daily, Valkey and S3 storage for assets. Needs flotila 0.33 or newer (service addresses and apply order). |
 | [pgAdmin](templates/pgadmin/) `pgadmin` 1.0.0 | Web administration and query tool for PostgreSQL servers; its settings and saved servers on a volume backed up daily. |
 | [PhotoPrism](templates/photoprism/) `photoprism` 1.0.0 | AI-powered photo library that indexes, tags and finds your pictures and videos, with a MariaDB database backed up daily; originals and the cache on volumes backed up daily. |
+| [Pinchflat](templates/pinchflat/) `pinchflat` 1.0.0 | Downloads YouTube channels and playlists with yt-dlp on a schedule for your media server, behind basic auth, with its settings and the downloads on volumes. |
 | [PLANKA](templates/planka/) `planka` 1.0.0 | Kanban boards for teams (a Trello alternative) with real-time updates, with a PostgreSQL database backed up daily; attachments on a volume. |
 | [Plausible Analytics](templates/plausible/) `plausible` 1.0.0 | Privacy-friendly web analytics (Community Edition) with PostgreSQL for accounts, backed up daily, and ClickHouse for the events. |
 | [Pocket ID](templates/pocket-id/) `pocket-id` 1.0.0 | Simple OpenID Connect provider that signs users in with passkeys only, with a PostgreSQL database backed up daily (uploads stored in it too). |

@@ -1,0 +1,34 @@
+name: paperless-ai
+title: Paperless-AI
+version: "1.0.0"
+description: AI companion for Paperless-ngx that tags, titles and sorts new documents with OpenAI, Ollama or another LLM and answers questions about your archive, with its data on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Finish the setup with your LLM provider and key. Automatic processing of the whole archive is off: turn it on in the settings when the results look right."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. paperless-ai.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the clusterzx/paperless-ai image", default: latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, required: true}
+  - {name: paperless_url, title: Paperless-ngx API URL, description: "e.g. https://paperless.example.com/api", required: true}
+  - {name: paperless_token, title: Paperless-ngx API token, description: "From your Paperless-ngx profile", required: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "clusterzx/paperless-ai:${version}"
+    labels: {template: paperless-ai}
+    env:
+      PAPERLESS_AI_ADMIN_USERNAME: "${admin_user}"
+      PAPERLESS_AI_ADMIN_PASSWORD: "${admin_password}"
+      PAPERLESS_API_URL: "${paperless_url}"
+      PAPERLESS_API_TOKEN: "${paperless_token}"
+      JWT_SECRET: "${jwt_secret}"
+      TRUST_PROXY: "1"
+      DISABLE_AUTOMATIC_PROCESSING: "yes"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: its database is on a volume.
+        count: 1
+        health_path: /health
+        memory_mb: 1024
+        volumes: [{name: data, path: /app/data}]

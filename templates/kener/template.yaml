@@ -1,0 +1,37 @@
+name: kener
+title: Kener
+version: "1.0.0"
+description: Status page with monitors (HTTP, ping, DNS, TCP, SSL, API), incidents and maintenance windows, with PostgreSQL backed up daily and Redis. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} right away: whoever opens it first creates the admin account (Manage > Create admin). Add monitors in the manage area at https://${domain}/manage."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. status.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the rajnandan1/kener image", default: latest}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "rajnandan1/kener:${version}"
+    labels: {template: kener}
+    env:
+      KENER_SECRET_KEY: "${secret_key}"
+      ORIGIN: "https://${domain}"
+      NODE_ENV: production
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+    services:
+      - name: web
+        # Kener takes only postgresql:// URLs: rewrite the link's scheme.
+        entrypoint: [sh, -c]
+        command: ['export DATABASE_URL=$(echo "$DATABASE_URL" | sed s/^postgres:/postgresql:/); exec ./docker-entrypoint.sh node build/main.js']
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it runs the monitors and migrates its database.
+        count: 1
+        health_path: /healthcheck
+        memory_mb: 512

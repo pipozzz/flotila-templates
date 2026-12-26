@@ -1,0 +1,44 @@
+name: meshcentral
+title: MeshCentral
+version: "1.0.0"
+description: Remote management of computers through an agent (remote desktop, terminal, files, power) in the browser, with PostgreSQL backed up daily and its certificates on a volume backed up daily.
+notes: "Open https://${domain} right away: the first account you create becomes the site administrator, then sign-up closes. Install agents from a device group; they connect back to https://${domain} over websockets."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. mesh.example.com; agents connect to it", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/ylianst/meshcentral image (a -postgresql one)", default: latest-postgresql}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/ylianst/meshcentral:${version}"
+    labels: {template: meshcentral}
+    env:
+      DYNAMIC_CONFIG: "true"
+      HOSTNAME: "${domain}"
+      TLS_OFFLOAD: "true"
+      REVERSE_PROXY: "${domain}"
+      REVERSE_PROXY_TLS_PORT: "443"
+      ALLOW_NEW_ACCOUNTS: "false"
+      USE_POSTGRESQL: "true"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: PSQL_HOST
+          port: PSQL_PORT
+          user: PSQL_USER
+          password: PSQL_PASS
+          database: PSQL_DATABASE
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 443
+        domains: ["${domain}"]
+        # One instance: agents keep a connection to it.
+        count: 1
+        health: {type: tcp}
+        memory_mb: 512
+        volumes:
+          - {name: data, path: /opt/meshcentral/meshcentral-data}
+          - {name: files, path: /opt/meshcentral/meshcentral-files}

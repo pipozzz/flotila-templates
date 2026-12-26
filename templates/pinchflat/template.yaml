@@ -1,0 +1,30 @@
+name: pinchflat
+title: Pinchflat
+version: "1.0.0"
+description: Downloads YouTube channels and playlists with yt-dlp on a schedule for your media server, behind basic auth, with its settings and the downloads on volumes.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose (the browser asks). Downloads fill the downloads volume: watch its size on the app page. Point Jellyfin or Plex at the files with flotila cp or a shared storage."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tube.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/kieraneglin/pinchflat image", default: latest}
+  - {name: admin_user, title: User, default: admin}
+  - {name: admin_password, title: Password, description: "Basic auth for the web UI", required: true}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+apps:
+  "${name}":
+    image: "ghcr.io/kieraneglin/pinchflat:${version}"
+    labels: {template: pinchflat}
+    env:
+      BASIC_AUTH_USERNAME: "${admin_user}"
+      BASIC_AUTH_PASSWORD: "${admin_password}"
+      TZ: "${time_zone}"
+    services:
+      - name: web
+        port: 8945
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /healthcheck
+        memory_mb: 1024
+        volumes:
+          - {name: config, path: /config}
+          - {name: downloads, path: /downloads}
