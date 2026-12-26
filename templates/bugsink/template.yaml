@@ -1,0 +1,36 @@
+name: bugsink
+title: Bugsink
+version: "1.0.0"
+description: Lightweight error tracking compatible with the Sentry SDKs, with issues, stack traces and alerts, PostgreSQL backed up daily and the admin account from params.
+notes: "Open https://${domain} and sign in as ${admin_email} with the admin password. Create a project and point a Sentry SDK at its DSN. Only admins can add users (USER_REGISTRATION=CB_ADMINS)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. errors.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the bugsink/bugsink image", default: latest}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, required: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "bugsink/bugsink:${version}"
+    labels: {template: bugsink}
+    env:
+      SECRET_KEY: "${secret_key}"
+      CREATE_SUPERUSER: "${admin_email}:${admin_password}"
+      BASE_URL: "https://${domain}"
+      BEHIND_HTTPS_PROXY: "True"
+      USER_REGISTRATION: CB_ADMINS
+      PORT: "8000"
+    databases:
+      - db: "${name}-db"
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it migrates its database and runs its task queue.
+        count: 1
+        health_path: /health/ready
+        memory_mb: 512

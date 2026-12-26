@@ -1,0 +1,78 @@
+name: guacamole
+title: Apache Guacamole
+version: "1.0.0"
+description: Clientless remote desktop gateway for RDP, VNC, SSH and Telnet in the browser, with guacd, users and connections in PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (sidecars, service addresses).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Add connections under Settings > Connections; guacd reaches the hosts from the cluster. Turn on TOTP for the admin under your profile once TOTP_ENABLED is set."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. remote.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the guacamole/guacamole and guacamole/guacd images", default: "1.6.0"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "Replaces the default guacadmin password when the database is created", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "guacamole/guacamole:${version}"
+    labels: {template: guacamole}
+    env:
+      WEBAPP_CONTEXT: ROOT
+      REMOTE_IP_VALVE_ENABLED: "true"
+      GUACD_HOSTNAME: "${{${name}-guacd.HOST}}"
+      GUACD_PORT: "${{${name}-guacd.PORT}}"
+      # Read by the schema task only.
+      GUACAMOLE_ADMIN_USER: "${admin_user}"
+      GUACAMOLE_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: DATABASE_URL
+        env_parts:
+          host: POSTGRESQL_HOSTNAME
+          port: POSTGRESQL_PORT
+          user: POSTGRESQL_USERNAME
+          password: POSTGRESQL_PASSWORD
+          database: POSTGRESQL_DATABASE
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 768
+        sidecars:
+          # Guacamole never creates its schema: the image prints it, and a
+          # psql task loads it into an empty database, then replaces the
+          # well-known guacadmin/guacadmin account with the one from params.
+          - name: schema-sql
+            lifecycle: init
+            entrypoint: [sh, -c]
+            command: ["/opt/guacamole/bin/initdb.sh --postgresql > /alloc/data/schema.tmp && mv /alloc/data/schema.tmp /alloc/data/schema.sql"]
+            memory_mb: 128
+          - name: schema
+            image: "postgres:17-alpine"
+            lifecycle: init
+            inherit_env: true
+            entrypoint: [sh, -c]
+            command:
+              - |-
+                set -e
+                until [ -s /alloc/data/schema.sql ]; do sleep 1; done
+                if [ "$(psql "$DATABASE_URL" -tAc "select to_regclass('public.guacamole_user') is not null")" = t ]; then exit 0; fi
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -q -f /alloc/data/schema.sql
+                psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -q -v pw="$GUACAMOLE_ADMIN_PASSWORD" -v who="$GUACAMOLE_ADMIN_USER" <<'SQL'
+                UPDATE guacamole_user u SET password_salt = s.salt,
+                  password_hash = sha256(convert_to(:'pw' || upper(encode(s.salt, 'hex')), 'UTF8')), password_date = now()
+                  FROM (SELECT sha256(convert_to(random()::text || clock_timestamp()::text, 'UTF8')) AS salt) s
+                  WHERE u.entity_id = (SELECT entity_id FROM guacamole_entity WHERE name = 'guacadmin' AND type = 'USER');
+                UPDATE guacamole_entity SET name = :'who' WHERE name = 'guacadmin' AND type = 'USER';
+                SQL
+            memory_mb: 128
+  # The proxy daemon that speaks RDP, VNC and SSH to the hosts.
+  "${name}-guacd":
+    image: "guacamole/guacd:${version}"
+    labels: {template: guacamole}
+    services:
+      - name: guacd
+        port: 4822
+        health: {type: tcp}
+        memory_mb: 512
