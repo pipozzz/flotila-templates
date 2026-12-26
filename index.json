@@ -426,6 +426,14 @@
       "sha256": "92bafe6fc94bb5e297f22da5ce983d36d6df0e8d21f7b1ff8564fe5d6f4d6f2e"
     },
     {
+      "name": "home-assistant",
+      "version": "1.0.0",
+      "title": "Home Assistant",
+      "description": "Home automation for thousands of devices and services, with dashboards, automations and the mobile apps, its configuration on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/home-assistant/template.yaml",
+      "sha256": "8e049aa9f099d0218899bf70a75b8c4835ff3a49925b2b4da94668b7a6e32375"
+    },
+    {
       "name": "homebox",
       "version": "1.0.0",
       "title": "Homebox",
@@ -464,6 +472,14 @@
       "description": "Secrets manager for teams and infrastructure (environment variables, API keys, certificates, with CLI, SDKs and integrations), with a PostgreSQL database backed up daily and Redis. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/infisical/template.yaml",
       "sha256": "2378ab9b46dc047d81f58d3b398e87064487a346813da49bef217cf0938f08c2"
+    },
+    {
+      "name": "influxdb",
+      "version": "1.0.0",
+      "title": "InfluxDB",
+      "description": "Time series database for metrics, sensors and events with a web UI, dashboards and tasks, set up on first start with an organization, a bucket and an admin token, data on a volume.",
+      "path": "templates/influxdb/template.yaml",
+      "sha256": "60bcd01fef44827d53c1d7a666fe280e92a038135a582f2cc4de7f8204e9b23a"
     },
     {
       "name": "invoiceshelf",
@@ -754,6 +770,14 @@
       "sha256": "2d745f6786df10cf934e78321c2f44ef26b23a24ad2de4da316fd9ec89d092c4"
     },
     {
+      "name": "minecraft",
+      "version": "1.0.0",
+      "title": "Minecraft server",
+      "description": "Minecraft Java Edition server (vanilla, Paper, Fabric, Forge and more) on a TCP port of the edge, with a whitelist and the world on a volume backed up daily. Needs flotila 0.36 or newer (TCP ports).",
+      "path": "templates/minecraft/template.yaml",
+      "sha256": "c271ba2eb88b2f9e900ffc36694f61a970e49d247e0d40fb71673239c41562c2"
+    },
+    {
       "name": "miniflux",
       "version": "1.0.0",
       "title": "Miniflux",
@@ -970,12 +994,28 @@
       "sha256": "5e6acd22f794be423a6c7ee02fb11b35a98de88323e83bcbc14f5ae539d02cbb"
     },
     {
+      "name": "prefect",
+      "version": "1.0.0",
+      "title": "Prefect",
+      "description": "Workflow orchestration for Python data pipelines with schedules, retries, a UI and an API behind basic auth, with PostgreSQL backed up daily.",
+      "path": "templates/prefect/template.yaml",
+      "sha256": "c72d64198202b1aa8f7f76caa74dcac6c245bf6a5ad6def654b66409456f8f4e"
+    },
+    {
       "name": "privatebin",
       "version": "1.0.0",
       "title": "PrivateBin",
       "description": "Minimalist pastebin where the server has zero knowledge of the pastes (encrypted in the browser), with expiry, burn after reading and discussions; pastes on a volume.",
       "path": "templates/privatebin/template.yaml",
       "sha256": "92050f41e591e563174f100654141dcbb0512d27bf1f17c2e595f649748e56d7"
+    },
+    {
+      "name": "psitransfer",
+      "version": "1.0.0",
+      "title": "PsiTransfer",
+      "description": "Simple file sharing with resumable uploads of large files, password-protected expiring links and a QR code, uploads behind a password, files on a volume.",
+      "path": "templates/psitransfer/template.yaml",
+      "sha256": "84470c357f4d6791417eab860eac16438310686382de1b5db740b37e189579a3"
     },
     {
       "name": "rallly",
@@ -1050,6 +1090,14 @@
       "sha256": "51fb7d2f410fdee4bad89a7ba82efe96c10dcfe6ac33f3e2bc2d4498c0eab03b"
     },
     {
+      "name": "sftpgo",
+      "version": "1.0.0",
+      "title": "SFTPGo",
+      "description": "File server with SFTP, a web client, sharing links and a REST API, users and virtual folders managed in a web admin, with PostgreSQL backed up daily and the files on a volume. Needs flotila 0.36 or newer (extra ports).",
+      "path": "templates/sftpgo/template.yaml",
+      "sha256": "43ba5cbfa19fc5b51d951867a1c09f59db47ca38db8b46b779b9002feb1519f0"
+    },
+    {
       "name": "shiori",
       "version": "1.0.0",
       "title": "Shiori",
@@ -1114,6 +1162,14 @@
       "sha256": "d56526f9fff6e5cf4c449faea3a58388709327da953bff1e63e44d84ac5f425f"
     },
     {
+      "name": "teslamate",
+      "version": "1.0.0",
+      "title": "TeslaMate",
+      "description": "Data logger for Tesla cars (drives, charging, efficiency, battery health) with PostgreSQL backed up daily, behind flotila's sign-in because TeslaMate has no login of its own. Needs flotila 0.23 or newer (edge sign-in).",
+      "path": "templates/teslamate/template.yaml",
+      "sha256": "0e0eb4d866ca700731204974e3a8503cb2d7758282a87340ff8dc67852e7cb50"
+    },
+    {
       "name": "tooljet",
       "version": "1.0.0",
       "title": "ToolJet",
@@ -1128,6 +1184,14 @@
       "description": "Hierarchical note-taking for large personal knowledge bases, with scripting, sync and encryption (TriliumNext); data on a volume.",
       "path": "templates/trilium/template.yaml",
       "sha256": "e402d49cdc23bb19ecb163790bbfd874665d971085fa6186023b74b35c81b0c9"
+    },
+    {
+      "name": "tuwunel",
+      "version": "1.0.0",
+      "title": "Tuwunel",
+      "description": "Fast, lightweight Matrix homeserver in Rust (successor of conduwuit) with its embedded database and media on a volume backed up daily; sign-up only with a registration token.",
+      "path": "templates/tuwunel/template.yaml",
+      "sha256": "744a3e281c96f229702bbc1648f13dedb12e1ce8eada223ecf3f497c3c7f09e5"
     },
     {
       "name": "twenty",
