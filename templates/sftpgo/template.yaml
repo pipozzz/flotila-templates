@@ -1,0 +1,46 @@
+name: sftpgo
+title: SFTPGo
+version: "1.0.0"
+description: File server with SFTP, a web client, sharing links and a REST API, users and virtual folders managed in a web admin, with PostgreSQL backed up daily and the files on a volume. Needs flotila 0.36 or newer (extra ports).
+notes: "Open https://${domain}/web/admin and sign in as ${admin_user} with the admin password, then add users. They use the web client at https://${domain}/web/client or SFTP at ${domain}:<port>, the edge TCP port shown on the app page."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. files.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the drakkan/sftpgo image", default: v2.8}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "drakkan/sftpgo:${version}"
+    labels: {template: sftpgo}
+    env:
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: "${admin_user}"
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: "${admin_password}"
+      SFTPGO_DATA_PROVIDER__DRIVER: postgresql
+      SFTPGO_DATA_PROVIDER__SSLMODE: "0"
+      SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: SFTPGO_DATA_PROVIDER__HOST
+          port: SFTPGO_DATA_PROVIDER__PORT
+          user: SFTPGO_DATA_PROVIDER__USERNAME
+          password: SFTPGO_DATA_PROVIDER__PASSWORD
+          database: SFTPGO_DATA_PROVIDER__NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        extra_ports: [{name: sftp, port: 2022, tcp_port: auto}]
+        # One instance: files and SSH host keys are on its volumes.
+        count: 1
+        health_path: /healthz
+        memory_mb: 512
+        volumes:
+          - {name: files, path: /srv/sftpgo, uid: 1000}
+          - {name: state, path: /var/lib/sftpgo, uid: 1000}

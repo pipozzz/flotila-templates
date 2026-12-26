@@ -1,0 +1,42 @@
+name: prefect
+title: Prefect
+version: "1.0.0"
+description: Workflow orchestration for Python data pipelines with schedules, retries, a UI and an API behind basic auth, with PostgreSQL backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Point workers and flows at it with PREFECT_API_URL=https://${domain}/api and PREFECT_API_AUTH_STRING=${admin_user}:<password>."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. prefect.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the prefecthq/prefect image", default: 3-latest}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "Basic auth for the UI and the API", required: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "prefecthq/prefect:${version}"
+    labels: {template: prefect}
+    env:
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_UI_API_URL: "https://${domain}/api"
+      PREFECT_SERVER_API_AUTH_STRING: "${admin_user}:${admin_password}"
+      PREFECT_SERVER_DATABASE_DRIVER: postgresql+asyncpg
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: PREFECT_SERVER_DATABASE_HOST
+          port: PREFECT_SERVER_DATABASE_PORT
+          user: PREFECT_SERVER_DATABASE_USER
+          password: PREFECT_SERVER_DATABASE_PASSWORD
+          database: PREFECT_SERVER_DATABASE_NAME
+    services:
+      - name: web
+        command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+        port: 4200
+        domains: ["${domain}"]
+        # One instance: events are kept in memory without Redis.
+        count: 1
+        health_path: /api/health
+        start_timeout: 10m
+        memory_mb: 1024

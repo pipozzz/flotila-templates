@@ -1,0 +1,39 @@
+name: influxdb
+title: InfluxDB
+version: "1.0.0"
+description: Time series database for metrics, sensors and events with a web UI, dashboards and tasks, set up on first start with an organization, a bucket and an admin token, data on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Clients write with the admin token (the app's env DOCKER_INFLUXDB_INIT_ADMIN_TOKEN) or tokens you make under Load Data > API Tokens, to org ${org} and bucket ${bucket}."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. influx.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the influxdb image", default: "2"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true}
+  - {name: org, title: Organization, default: main}
+  - {name: bucket, title: First bucket, default: default}
+  - {name: retention, title: Retention of the first bucket, description: "e.g. 30d; empty keeps data forever", default: ""}
+  - {name: admin_token, title: Admin token, description: "Full-access API token; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "influxdb:${version}"
+    labels: {template: influxdb}
+    env:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: "${admin_user}"
+      DOCKER_INFLUXDB_INIT_PASSWORD: "${admin_password}"
+      DOCKER_INFLUXDB_INIT_ORG: "${org}"
+      DOCKER_INFLUXDB_INIT_BUCKET: "${bucket}"
+      DOCKER_INFLUXDB_INIT_RETENTION: "${retention}"
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: "${admin_token}"
+      INFLUXD_REPORTING_DISABLED: "true"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8086
+        domains: ["${domain}"]
+        # One instance: the data is on its volume.
+        count: 1
+        health_path: /health
+        memory_mb: 1024
+        volumes:
+          - {name: data, path: /var/lib/influxdb2}
+          - {name: config, path: /etc/influxdb2}

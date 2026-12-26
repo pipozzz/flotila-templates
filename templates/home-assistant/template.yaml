@@ -1,0 +1,39 @@
+name: home-assistant
+title: Home Assistant
+version: "1.0.0"
+description: Home automation for thousands of devices and services, with dashboards, automations and the mobile apps, its configuration on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} right away: whoever opens it first creates the owner account. Integrations that discover devices on the local network (mDNS, Bluetooth, USB) do not work in a cluster; cloud and IP-based integrations do. Edit configuration.yaml in the app's terminal under /config."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/home-assistant/home-assistant image", default: stable}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+apps:
+  "${name}":
+    image: "ghcr.io/home-assistant/home-assistant:${version}"
+    labels: {template: home-assistant}
+    env:
+      TZ: "${time_zone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # On the first start, write a configuration.yaml that trusts the
+        # edge's X-Forwarded-For (Home Assistant answers 400 otherwise),
+        # with the files the default one includes.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            if [ ! -f /config/configuration.yaml ]; then
+              printf '%s\n' 'default_config:' '' 'http:' '  use_x_forwarded_for: true' '  trusted_proxies:' '    - 10.0.0.0/8' '    - 172.16.0.0/12' '    - 192.168.0.0/16' '    - 127.0.0.1' '' 'frontend:' '  themes: !include_dir_merge_named themes' '' 'automation: !include automations.yaml' 'script: !include scripts.yaml' 'scene: !include scenes.yaml' > /config/configuration.yaml
+              echo '[]' > /config/automations.yaml
+              touch /config/scripts.yaml /config/scenes.yaml
+              mkdir -p /config/themes
+            fi
+            exec /init
+        port: 8123
+        domains: ["${domain}"]
+        # One instance: the configuration is on its volume.
+        count: 1
+        health_path: /manifest.json
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: config, path: /config}]

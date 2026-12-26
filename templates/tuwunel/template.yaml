@@ -1,0 +1,34 @@
+name: tuwunel
+title: Tuwunel
+version: "1.0.0"
+description: Fast, lightweight Matrix homeserver in Rust (successor of conduwuit) with its embedded database and media on a volume backed up daily; sign-up only with a registration token.
+notes: "The domain is the server name in user IDs (@you:${domain}) and cannot change later. Register right away in a Matrix client (e.g. Element) against https://${domain} with the registration token (the app's env TUWUNEL_REGISTRATION_TOKEN): the first account becomes the admin. Share the token only with people you invite."
+params:
+  - {name: domain, title: Domain, description: "Server name and public domain, e.g. matrix.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/matrix-construct/tuwunel image", default: latest}
+  - {name: registration_token, title: Registration token, description: "Needed to sign up; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/matrix-construct/tuwunel:${version}"
+    labels: {template: tuwunel}
+    env:
+      TUWUNEL_SERVER_NAME: "${domain}"
+      TUWUNEL_ADDRESS: 0.0.0.0
+      TUWUNEL_PORT: "8008"
+      TUWUNEL_DATABASE_PATH: /var/lib/tuwunel
+      TUWUNEL_ALLOW_REGISTRATION: "true"
+      TUWUNEL_REGISTRATION_TOKEN: "${registration_token}"
+      TUWUNEL_WELL_KNOWN__CLIENT: "https://${domain}"
+      TUWUNEL_WELL_KNOWN__SERVER: "${domain}:443"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8008
+        domains: ["${domain}"]
+        # One instance: the database is on its volume.
+        count: 1
+        health_path: /_tuwunel/server_version
+        # Database migrations must not be cut off.
+        shutdown: {timeout: 10m}
+        memory_mb: 512
+        volumes: [{name: data, path: /var/lib/tuwunel}]
