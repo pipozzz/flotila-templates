@@ -266,6 +266,14 @@
       "sha256": "a7155c416ff4a355b85e88da84747ba7c8dcd5a9697f00083167260913623312"
     },
     {
+      "name": "flarum",
+      "version": "1.0.0",
+      "title": "Flarum",
+      "description": "Simple, fast discussion forum, with MariaDB backed up daily, uploads and extensions on a volume, and the admin account from params (never the image's default flarum/flarum). Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/flarum/template.yaml",
+      "sha256": "356056a7582abbb08a36e268ff912b7e572050a10ec9b6321054d88c4b07ce76"
+    },
+    {
       "name": "flowise",
       "version": "1.1.0",
       "title": "Flowise",
@@ -658,6 +666,14 @@
       "sha256": "87c7302f216ab6973556868be9ed3226a9d56bbc3003d709bffe4eaa6d696dba"
     },
     {
+      "name": "lemmy",
+      "version": "1.0.0",
+      "title": "Lemmy",
+      "description": "Federated link aggregator and discussion forum (a Reddit alternative on ActivityPub), with the backend, the web UI, pict-rs for images and a small Caddy router that splits fediverse and API traffic from the UI, PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (service addresses, config files).",
+      "path": "templates/lemmy/template.yaml",
+      "sha256": "986bef2bea4c82a78083ffd5a3558b6d795a4f1e2325ccfc4411567f2f42a221"
+    },
+    {
       "name": "librechat",
       "version": "1.0.0",
       "title": "LibreChat",
@@ -874,6 +890,14 @@
       "sha256": "0ffef2a66e945eac0b5dcc85667f41b4625742f6b419ab40cf4fe4f85da5e76a"
     },
     {
+      "name": "nodebb",
+      "version": "1.0.0",
+      "title": "NodeBB",
+      "description": "Modern real-time community forum, with PostgreSQL backed up daily, the config, build and uploads on volumes, and the admin account from params. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/nodebb/template.yaml",
+      "sha256": "c1992f50093cc802d24967ce5037ec58227d6af743e2896807a2f119409d88f4"
+    },
+    {
       "name": "ntfy",
       "version": "1.0.0",
       "title": "ntfy",
@@ -986,6 +1010,14 @@
       "sha256": "a60854b0fe9a171a9188257c6402bb494e5d0278614680e4c535a03f290ccf9a"
     },
     {
+      "name": "peertube",
+      "version": "1.0.0",
+      "title": "PeerTube",
+      "description": "Federated video platform (a YouTube alternative on ActivityPub) with transcoding, PostgreSQL backed up daily, Redis, videos and config on volumes, sign-ups closed, and the root password from params.",
+      "path": "templates/peertube/template.yaml",
+      "sha256": "f03a93914d71aefc3d9c00e68213d4d1474d36b7e6b37671b859e4d59969748a"
+    },
+    {
       "name": "penpot",
       "version": "1.0.0",
       "title": "Penpot",
@@ -1016,6 +1048,14 @@
       "description": "Downloads YouTube channels and playlists with yt-dlp on a schedule for your media server, behind basic auth, with its settings and the downloads on volumes.",
       "path": "templates/pinchflat/template.yaml",
       "sha256": "fb7a791f121e6f4cd61de39d91fc772fe2f0dfab2388162f7d5ab68051bf3fff"
+    },
+    {
+      "name": "pixelfed",
+      "version": "1.0.0",
+      "title": "Pixelfed",
+      "description": "Federated photo sharing (an Instagram alternative on ActivityPub), with the web app, Horizon queue worker and scheduler in one app, MariaDB backed up daily, Redis, photos on a volume, registration closed, and the admin account from params. Needs flotila 0.24.1 or newer (secret length).",
+      "path": "templates/pixelfed/template.yaml",
+      "sha256": "c488f77ce67c40851ba4c9b5b3728e3747ed76d83694823610a27792fe1920ff"
     },
     {
       "name": "planka",
@@ -1360,6 +1400,14 @@
       "description": "WordPress with a MySQL database backed up daily.",
       "path": "templates/wordpress/template.yaml",
       "sha256": "71ec230dc280e18a8a6252c217bf13237d8bc5c56e3789ea869fc82e5610712d"
+    },
+    {
+      "name": "writefreely",
+      "version": "1.0.0",
+      "title": "WriteFreely",
+      "description": "Minimalist, distraction-free blogging that federates with the fediverse (ActivityPub), with MySQL backed up daily, the admin account from params and registration closed. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/writefreely/template.yaml",
+      "sha256": "d3c53b3569f12aa5eb26e5116a5c5ff7f399d03870691674de4291b742788b60"
     },
     {
       "name": "yourls",
