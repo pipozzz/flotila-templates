@@ -1,0 +1,58 @@
+name: peertube
+title: PeerTube
+version: "1.0.0"
+description: Federated video platform (a YouTube alternative on ActivityPub) with transcoding, PostgreSQL backed up daily, Redis, videos and config on volumes, sign-ups closed, and the root password from params.
+notes: "Open https://${domain} and sign in as root with the root password. Sign-ups are closed: create accounts under Administration > Users, or open them in Administration > Configuration. Videos are transcoded in the app, so give it CPU and memory for uploads; storage grows with every video (the data volume). The domain can never change once videos federate. Emails need PEERTUBE_SMTP_HOSTNAME, PEERTUBE_SMTP_PORT, PEERTUBE_SMTP_USERNAME, PEERTUBE_SMTP_PASSWORD and PEERTUBE_SMTP_FROM in the env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. video.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the chocobozzz/peertube image", default: "v9.0.1-trixie"}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: root_password, title: Root password, description: "Password of the root account, set when the database is created", required: true, secret: true}
+  - {name: secret, title: Secret, description: "Signs sessions and tokens; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    # Searching needs them; PeerTube refuses to start without.
+    pg_extensions: [pg_trgm, unaccent]
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "chocobozzz/peertube:${version}"
+    labels: {template: peertube}
+    env:
+      PEERTUBE_WEBSERVER_HOSTNAME: "${domain}"
+      PEERTUBE_WEBSERVER_PORT: "443"
+      PEERTUBE_WEBSERVER_HTTPS: "true"
+      PEERTUBE_SECRET: "${secret}"
+      PEERTUBE_ADMIN_EMAIL: "${admin_email}"
+      PT_INITIAL_ROOT_PASSWORD: "${root_password}"
+      PEERTUBE_TRUST_PROXY: '["loopback", "linklocal", "uniquelocal"]'
+      PEERTUBE_SIGNUP_ENABLED: "false"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: PEERTUBE_DB_HOSTNAME
+          port: PEERTUBE_DB_PORT
+          user: PEERTUBE_DB_USERNAME
+          password: PEERTUBE_DB_PASSWORD
+          database: PEERTUBE_DB_NAME
+      - db: "${name}-redis"
+        env_parts:
+          host: PEERTUBE_REDIS_HOSTNAME
+          port: PEERTUBE_REDIS_PORT
+          password: PEERTUBE_REDIS_AUTH
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 9000
+        domains: ["${domain}"]
+        # One instance: the videos are on its volume.
+        count: 1
+        health_path: /api/v1/ping
+        start_timeout: 10m
+        memory_mb: 2048
+        volumes:
+          - {name: data, path: /data}
+          - {name: config, path: /config}

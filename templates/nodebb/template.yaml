@@ -1,0 +1,58 @@
+name: nodebb
+title: NodeBB
+version: "1.0.0"
+description: Modern real-time community forum, with PostgreSQL backed up daily, the config, build and uploads on volumes, and the admin account from params. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password; the admin panel is at https://${domain}/admin. Registration is open by default: change it under Admin > Settings > User > Registration type. Emails need SMTP under Admin > Settings > Email. The first start builds the front end and takes a few minutes."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. community.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/nodebb/nodebb image", default: "4.17.3"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "At least 6 characters", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/nodebb/nodebb:${version}"
+    labels: {template: nodebb}
+    env:
+      NODEBB_URL: "https://${domain}"
+      NODEBB_ADMIN_USERNAME: "${admin_user}"
+      NODEBB_ADMIN_EMAIL: "${admin_email}"
+      NODEBB_ADMIN_PASSWORD: "${admin_password}"
+      NODEBB_DB: postgres
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: NODEBB_DB_HOST
+          port: NODEBB_DB_PORT
+          user: NODEBB_DB_USER
+          password: NODEBB_DB_PASSWORD
+          database: NODEBB_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Without config.json the image opens the web installer to the
+        # first visitor: the setup with the values from the env runs first.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            if [ ! -f /opt/config/config.json ]; then
+              /usr/src/app/nodebb setup --config=/opt/config/config.json
+            fi
+            exec tini -- entrypoint.sh
+        port: 4567
+        domains: ["${domain}"]
+        # One instance: the uploads are on its volume (several need Redis).
+        count: 1
+        health_path: /api/config
+        start_timeout: 15m
+        memory_mb: 1536
+        # The image runs as nodebb (uid 1001).
+        volumes:
+          - {name: config, path: /opt/config, uid: 1001}
+          - {name: build, path: /usr/src/app/build, uid: 1001}
+          - {name: uploads, path: /usr/src/app/public/uploads, uid: 1001}

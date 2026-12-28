@@ -1,0 +1,94 @@
+name: writefreely
+title: WriteFreely
+version: "1.0.0"
+description: Minimalist, distraction-free blogging that federates with the fediverse (ActivityPub), with MySQL backed up daily, the admin account from params and registration closed. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain}/login and sign in as ${admin_user} with the admin password. Registration is closed: invite writers or open it under Admin > Settings (saved on the volume, kept across restarts). The domain is part of every blog's fediverse handle (@blog@${domain}): pick it before publishing."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. write.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/writefreely/writefreely image", default: "v0.17.3"}
+  - {name: site_name, title: Site name, default: WriteFreely}
+  - {name: admin_user, title: Admin user, description: "Lowercase letters, digits and hyphens; not a reserved name such as admin", default: editor}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: mysql
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/writefreely/writefreely:${version}"
+    labels: {template: writefreely}
+    env:
+      WF_DOMAIN: "${domain}"
+      WF_SITE_NAME: "${site_name}"
+      WF_ADMIN_USER: "${admin_user}"
+      WF_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: WF_DB_HOST
+          port: WF_DB_PORT
+          user: WF_DB_USER
+          password: WF_DB_PASSWORD
+          database: WF_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # WriteFreely reads only config.ini. The first start writes it to the
+        # volume (the admin page edits it later), creates the keys, the
+        # schema and the admin; every start refreshes the database lines.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /go
+            W="/go/cmd/writefreely/writefreely -c /data/config.ini"
+            if [ ! -f /data/config.ini ]; then
+            cat > /data/config.ini <<EOF
+            [server]
+            port = 8080
+            bind = 0.0.0.0
+            templates_parent_dir = /go
+            static_parent_dir = /go
+            pages_parent_dir = /go
+            keys_parent_dir = /data
+
+            [database]
+            type = mysql
+            username =
+            password =
+            database =
+            host =
+            port = 3306
+
+            [app]
+            site_name = $WF_SITE_NAME
+            host = https://$WF_DOMAIN
+            theme = write
+            single_user = false
+            open_registration = false
+            min_username_len = 3
+            max_blogs = 1
+            federation = true
+            public_stats = false
+            update_checks = false
+            EOF
+            fi
+            sed -i -e "s|^username *=.*|username = $WF_DB_USER|" -e "s|^password *=.*|password = $WF_DB_PASSWORD|" \
+              -e "s|^database *=.*|database = $WF_DB_NAME|" -e "s|^host *=[^/]*$|host = $WF_DB_HOST|" \
+              -e "/^\[database\]/,/^\[/s|^port *=.*|port = $WF_DB_PORT|" /data/config.ini
+            [ -f /data/keys/email.aes256 ] || { mkdir -p /data/keys; $W keys generate; }
+            if [ ! -f /data/.installed ]; then
+              $W db init
+              $W user create --admin "$WF_ADMIN_USER:$WF_ADMIN_PASSWORD"
+              touch /data/.installed
+            fi
+            $W db migrate
+            exec $W serve
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: config.ini and the keys are on its volume.
+        count: 1
+        health_path: /
+        memory_mb: 256
+        # The image runs as daemon (uid 2).
+        volumes: [{name: data, path: /data, uid: 2}]
