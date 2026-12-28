@@ -1,0 +1,69 @@
+name: flarum
+title: Flarum
+version: "1.0.0"
+description: Simple, fast discussion forum, with MariaDB backed up daily, uploads and extensions on a volume, and the admin account from params (never the image's default flarum/flarum). Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password; the admin panel is at https://${domain}/admin. Sign-ups are open by default: close them under Admin > Permissions (Sign up) if you want an invite-only forum. Confirmation and reset emails need SMTP under Admin > Email. Extensions: list Composer packages in /data/extensions/list (terminal of ${name}) and redeploy."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. forum.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the crazymax/flarum image", default: "2.0.2"}
+  - {name: title, title: Forum title, default: Flarum}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "crazymax/flarum:${version}"
+    labels: {template: flarum}
+    env:
+      FLARUM_BASE_URL: "https://${domain}"
+      FLARUM_FORUM_TITLE: "${title}"
+      # The edge forwards the client address from a private network.
+      REAL_IP_FROM: 10.0.0.0/8
+      FLARUM_ADMIN_USER: "${admin_user}"
+      FLARUM_ADMIN_EMAIL: "${admin_email}"
+      FLARUM_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # The image installs an empty database with the admin flarum/flarum.
+        # Installing first with the admin from params makes it skip that.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /opt/flarum
+            db() { mariadb -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p"$DB_PASSWORD" "$@"; }
+            until db -e 'select 1' >/dev/null 2>&1; do sleep 2; done
+            if [ "$(db "$DB_NAME" -Nse 'SHOW TABLES' | wc -l)" -eq 0 ]; then
+              php -r '$e = "getenv"; echo json_encode([
+                "debug" => false, "baseUrl" => $e("FLARUM_BASE_URL"),
+                "databaseConfiguration" => ["driver" => "mariadb", "host" => $e("DB_HOST"), "port" => (int) $e("DB_PORT"),
+                  "database" => $e("DB_NAME"), "username" => $e("DB_USER"), "password" => $e("DB_PASSWORD"), "prefix" => "flarum_"],
+                "adminUser" => ["username" => $e("FLARUM_ADMIN_USER"), "password" => $e("FLARUM_ADMIN_PASSWORD"),
+                  "password_confirmation" => $e("FLARUM_ADMIN_PASSWORD"), "email" => $e("FLARUM_ADMIN_EMAIL")],
+                "settings" => ["forum_title" => $e("FLARUM_FORUM_TITLE")]]);' > /tmp/install.json
+              chown flarum:flarum /tmp/install.json
+              gosu flarum:flarum php flarum install --file=/tmp/install.json
+              rm -f /tmp/install.json config.php
+            fi
+            exec /init
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: uploads and extensions are on its volume.
+        count: 1
+        health_path: /
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

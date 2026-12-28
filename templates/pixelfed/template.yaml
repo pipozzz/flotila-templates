@@ -1,0 +1,120 @@
+name: pixelfed
+title: Pixelfed
+version: "1.0.0"
+description: Federated photo sharing (an Instagram alternative on ActivityPub), with the web app, Horizon queue worker and scheduler in one app, MariaDB backed up daily, Redis, photos on a volume, registration closed, and the admin account from params. Needs flotila 0.24.1 or newer (secret length).
+notes: "Open https://${domain} and sign in with ${admin_email} and the admin password; the admin dashboard is at https://${domain}/i/admin/dashboard. Registration is closed (OPEN_REGISTRATION): create users in the dashboard or set it to true in the env. Emails (confirmations, resets) need MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION and MAIL_FROM_ADDRESS in the env. The domain is part of every account's fediverse handle and can never change."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. photos.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/pixelfed/pixelfed image", default: "v0.15.2"}
+  - {name: app_name, title: Instance name, default: Pixelfed}
+  - {name: admin_user, title: Admin username, default: admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: app_key, title: App key, description: "Encrypts data in the database: keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/pixelfed/pixelfed:${version}"
+    labels: {template: pixelfed}
+    env:
+      APP_NAME: "${app_name}"
+      APP_ENV: production
+      APP_KEY: "${app_key}"
+      APP_URL: "https://${domain}"
+      APP_DOMAIN: "${domain}"
+      ADMIN_DOMAIN: "${domain}"
+      SESSION_DOMAIN: "${domain}"
+      TRUST_PROXIES: "*"
+      TRUSTED_PROXY: local
+      SSL_MODE: "off"
+      OPEN_REGISTRATION: "false"
+      ENFORCE_EMAIL_VERIFICATION: "false"
+      ACTIVITY_PUB: "true"
+      AP_REMOTE_FOLLOW: "true"
+      AP_INBOX: "true"
+      AP_OUTBOX: "true"
+      AP_SHAREDINBOX: "true"
+      OAUTH_ENABLED: "true"
+      IMAGE_DRIVER: vips
+      DB_CONNECTION: mysql
+      REDIS_CLIENT: phpredis
+      SESSION_DRIVER: database
+      CACHE_STORE: redis
+      QUEUE_DRIVER: redis
+      BROADCAST_DRIVER: log
+      LOG_CHANNEL: stderr
+      MAIL_MAILER: log
+      PHP_POST_MAX_SIZE: 100M
+      PHP_UPLOAD_MAX_FILE_SIZE: 100M
+      LARAVEL_STORAGE_PATH: /pixelfed
+      # Horizon starts a pool of PHP workers per queue: sized for a small
+      # instance; raise them (and memory) for a busy one.
+      HORIZON_MAX_PROCESSES: "2"
+      HORIZON_DELIVER_MAX_PROCESSES: "2"
+      HORIZON_MEDIA_MAX_PROCESSES: "1"
+      HORIZON_FANOUT_MAX_PROCESSES: "2"
+      HORIZON_BACKGROUND_MAX_PROCESSES: "1"
+      AUTORUN_ENABLED: "true"
+      AUTORUN_LARAVEL_MIGRATION: "true"
+      PF_ADMIN_USER: "${admin_user}"
+      PF_ADMIN_EMAIL: "${admin_email}"
+      PF_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Storage lives on the volume (LARAVEL_STORAGE_PATH): the image's
+        # files are copied there when missing. The image's entrypoint then
+        # migrates the database and runs the second script: the first start
+        # sets up the federation and OAuth keys and the admin; the queue
+        # worker and the scheduler share the photos, so they run next to
+        # the web server.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/html
+            cp -rn storage/. /pixelfed/
+            cat > /tmp/run.sh <<'EOF'
+            set -e
+            cd /var/www/html
+            if [ ! -f /pixelfed/.flotila-installed ]; then
+              php artisan passport:keys --no-interaction || true
+              php artisan instance:actor
+              php artisan import:cities || true
+              php artisan passport:client --personal --no-interaction --name=Pixelfed || true
+              php artisan user:create --name="$PF_ADMIN_USER" --username="$PF_ADMIN_USER" --email="$PF_ADMIN_EMAIL" \
+                --password="$PF_ADMIN_PASSWORD" --is_admin=true --confirm_email=1
+              touch /pixelfed/.flotila-installed
+            fi
+            (while true; do php artisan horizon; sleep 5; done) &
+            (while true; do php artisan schedule:work; sleep 5; done) &
+            exec frankenphp run --config /etc/frankenphp/Caddyfile --adapter caddyfile
+            EOF
+            exec docker-php-serversideup-entrypoint sh /tmp/run.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the photos and the workers are in it.
+        count: 1
+        health_path: /api/service/health-check
+        start_timeout: 10m
+        memory_mb: 2048
+        # The image runs as www-data (uid 33).
+        volumes: [{name: storage, path: /pixelfed, uid: 33}]

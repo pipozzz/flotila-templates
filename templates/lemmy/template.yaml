@@ -1,0 +1,125 @@
+name: lemmy
+title: Lemmy
+version: "1.0.0"
+description: Federated link aggregator and discussion forum (a Reddit alternative on ActivityPub), with the backend, the web UI, pict-rs for images and a small Caddy router that splits fediverse and API traffic from the UI, PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (service addresses, config files).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Registration and federation are set in Admin > Settings (sign-ups need an application by default); emails need an email section in the backend's config file (service web of ${name}, Config files: /config/config.hjson). The domain is part of every account's fediverse handle (@user@${domain}) and can never change."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. lemmy.example.com; cannot change later", required: true}
+  - {name: version, title: Version, description: "Tag of the dessalines/lemmy and dessalines/lemmy-ui images (keep them equal)", default: "0.19.22"}
+  - {name: site_name, title: Site name, default: Lemmy}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "10 to 60 characters, without double quotes", required: true, secret: true}
+  - {name: pictrs_key, title: pict-rs API key, description: "Lets the backend manage images; generated if empty", secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  # The backend: API, federation, feeds.
+  "${name}":
+    image: "dessalines/lemmy:${version}"
+    labels: {template: lemmy}
+    env:
+      LEMMY_CONFIG_LOCATION: /config/config.hjson
+      RUST_LOG: warn
+    databases:
+      - db: "${name}-db"
+        env: LEMMY_DATABASE_URL
+    services:
+      - name: web
+        port: 8536
+        # One instance: it runs the scheduled tasks and the federation queue.
+        count: 1
+        health_path: /api/v3/site
+        start_timeout: 10m
+        memory_mb: 512
+        files:
+          - path: /config/config.hjson
+            secret: true
+            content: |
+              {
+                hostname: "${domain}"
+                bind: "0.0.0.0"
+                port: 8536
+                tls_enabled: true
+                pictrs: {
+                  url: "http://${{${name}-pictrs.HOSTPORT}}/"
+                  api_key: "${pictrs_key}"
+                }
+                # Creates the admin and the site on the first start.
+                setup: {
+                  admin_username: "${admin_user}"
+                  admin_password: "${admin_password}"
+                  site_name: "${site_name}"
+                }
+              }
+  "${name}-ui":
+    image: "dessalines/lemmy-ui:${version}"
+    labels: {template: lemmy}
+    env:
+      LEMMY_UI_LEMMY_INTERNAL_HOST: "${{${name}.HOSTPORT}}"
+      LEMMY_UI_LEMMY_EXTERNAL_HOST: "${domain}"
+      LEMMY_UI_HTTPS: "true"
+    services:
+      - name: web
+        port: 1234
+        health_path: /
+        memory_mb: 384
+  # Image storage: uploads, thumbnails and remote image cache.
+  "${name}-pictrs":
+    image: "asonix/pictrs:0.5"
+    labels: {template: lemmy}
+    env:
+      PICTRS__SERVER__API_KEY: "${pictrs_key}"
+      PICTRS__MEDIA__VIDEO__VIDEO_CODEC: vp9
+      PICTRS__MEDIA__ANIMATION__MAX_WIDTH: "256"
+      PICTRS__MEDIA__ANIMATION__MAX_HEIGHT: "256"
+      PICTRS__MEDIA__ANIMATION__MAX_FRAME_COUNT: "400"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        port: 8080
+        count: 1
+        health_path: /healthz
+        memory_mb: 512
+        # The image runs as app (uid 991).
+        volumes: [{name: data, path: /mnt, uid: 991}]
+  # The public entry: fediverse requests (an ActivityPub Accept header or a
+  # POST) and the API go to the backend, everything else to the UI, as in
+  # Lemmy's own nginx config.
+  "${name}-proxy":
+    image: "caddy:2-alpine"
+    labels: {template: lemmy}
+    env:
+      LEMMY: "${{${name}.HOSTPORT}}"
+      LEMMY_UI: "${{${name}-ui.HOSTPORT}}"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64
+        files:
+          - path: /etc/caddy/Caddyfile
+            content: |
+              {
+                admin off
+                auto_https off
+              }
+              :8080 {
+                @backend path /api/* /pictrs/* /feeds/* /nodeinfo/* /version /.well-known/*
+                @activitypub header_regexp Accept ^application/
+                @post method POST
+                handle @backend {
+                  reverse_proxy {$LEMMY}
+                }
+                handle @activitypub {
+                  reverse_proxy {$LEMMY}
+                }
+                handle @post {
+                  reverse_proxy {$LEMMY}
+                }
+                handle {
+                  reverse_proxy {$LEMMY_UI}
+                }
+              }
