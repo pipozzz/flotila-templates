@@ -1,0 +1,92 @@
+name: mediawiki
+title: MediaWiki
+version: "1.0.0"
+description: The wiki engine behind Wikipedia, installed on the first start with the admin account from params, with MariaDB backed up daily, uploads on a volume and account creation closed to visitors. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Visitors can read and edit but not create accounts: create them under Special:CreateAccount, or change the permissions in /data/LocalSettings.php (terminal of ${name}; reloaded on the next request). Extensions bundled with MediaWiki are enabled there too (wfLoadExtension)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wiki.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the mediawiki image", default: "1.45.10"}
+  - {name: site_name, title: Wiki name, default: Wiki}
+  - {name: admin_user, title: Admin user, default: Admin}
+  - {name: admin_password, title: Admin password, description: "At least 10 characters, not a common password", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "mediawiki:${version}"
+    labels: {template: mediawiki}
+    env:
+      MW_DOMAIN: "${domain}"
+      MW_SITE_NAME: "${site_name}"
+      MW_ADMIN_USER: "${admin_user}"
+      MW_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: MW_DB_HOST
+          port: MW_DB_PORT
+          user: MW_DB_USER
+          password: MW_DB_PASSWORD
+          database: MW_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # The first start runs the command-line installer and keeps
+        # LocalSettings.php on the volume, with the database settings read
+        # from the environment (the address can change). Every start runs
+        # the schema update, then Apache as the image does.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/html
+            until php -r 'try { mysqli_connect(getenv("MW_DB_HOST"), getenv("MW_DB_USER"), getenv("MW_DB_PASSWORD"), getenv("MW_DB_NAME"), (int) getenv("MW_DB_PORT")); } catch (Throwable $e) { exit(1); }'; do
+              echo "waiting for the database"; sleep 3
+            done
+            mkdir -p /data/images
+            chown www-data:www-data /data/images
+            if [ ! -f /data/LocalSettings.php ]; then
+              rm -rf /tmp/mw && mkdir /tmp/mw
+              php maintenance/run.php install --dbtype=mysql --dbserver="$MW_DB_HOST:$MW_DB_PORT" \
+                --dbname="$MW_DB_NAME" --dbuser="$MW_DB_USER" --dbpass="$MW_DB_PASSWORD" \
+                --server="https://$MW_DOMAIN" --scriptpath= --lang=en --pass="$MW_ADMIN_PASSWORD" \
+                --confpath=/tmp/mw "$MW_SITE_NAME" "$MW_ADMIN_USER"
+            cat >> /tmp/mw/LocalSettings.php <<'PHP'
+
+            # flotila: the database address and password come from the environment.
+            $wgDBserver = getenv('MW_DB_HOST') . ':' . getenv('MW_DB_PORT');
+            $wgDBname = getenv('MW_DB_NAME');
+            $wgDBuser = getenv('MW_DB_USER');
+            $wgDBpassword = getenv('MW_DB_PASSWORD');
+            $wgServer = 'https://' . getenv('MW_DOMAIN');
+            # Uploads are on the volume (/var/www/html/images links there).
+            $wgEnableUploads = true;
+            $wgUploadDirectory = '/data/images';
+            # The edge forwards the client address from a private network.
+            $wgUsePrivateIPs = true;
+            $wgCdnServersNoPurge = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'];
+            # Only signed-in users with the right create accounts.
+            $wgGroupPermissions['*']['createaccount'] = false;
+            PHP
+              mv /tmp/mw/LocalSettings.php /data/LocalSettings.php
+            fi
+            ln -sf /data/LocalSettings.php LocalSettings.php
+            # Keep the image's .htaccess (no PHP, nosniff, CSP) with the uploads.
+            cp -n images/.htaccess /data/images/ || true
+            rm -rf images && ln -s /data/images images
+            # The web root is sticky and owned by www-data: links Apache
+            # follows must be owned by www-data too (protected_symlinks).
+            chown -h www-data:www-data LocalSettings.php images
+            php maintenance/run.php update --quick
+            exec docker-php-entrypoint apache2-foreground
+        port: 80
+        domains: ["${domain}"]
+        # One instance: LocalSettings.php and uploads are on its volume.
+        count: 1
+        health_path: /api.php
+        start_timeout: 10m
+        memory_mb: 512
+        # Apache serves as www-data (uid 33).
+        volumes: [{name: data, path: /data, uid: 33}]

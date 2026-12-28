@@ -1,0 +1,88 @@
+name: solidtime
+title: solidtime
+version: "1.0.0"
+description: Modern open-source time tracker for freelancers and teams (projects, clients, billable rates, reports), with PostgreSQL backed up daily, the admin account from params as super admin and sign-up by invitation only. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in with ${admin_email} and the admin password; the admin panel is at https://${domain}/admin. Only invited people can sign up: invite members to your organization from Members (invitations need SMTP: MAIL_* env of ${name}, e.g. MAIL_MAILER=smtp, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS). PDF reports need a Gotenberg service in GOTENBERG_URL."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. time.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the solidtime/solidtime image", default: "0.25.0"}
+  - {name: admin_name, title: Admin name, default: Admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: app_key, title: Application key, description: "Encrypts sessions and secrets; generated if empty, keep it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "solidtime/solidtime:${version}"
+    labels: {template: solidtime}
+    env:
+      APP_NAME: solidtime
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: "https://${domain}"
+      APP_KEY: "${app_key}"
+      APP_FORCE_HTTPS: "true"
+      # Only people invited to an organization can sign up.
+      APP_ENABLE_REGISTRATION: invite-only
+      TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      SUPER_ADMINS: "${admin_email}"
+      DB_CONNECTION: pgsql
+      QUEUE_CONNECTION: database
+      CACHE_DRIVER: database
+      SESSION_DRIVER: database
+      FILESYSTEM_DISK: local
+      PUBLIC_FILESYSTEM_DISK: public
+      LOG_CHANNEL: stderr
+      MAIL_MAILER: log
+      MAIL_FROM_ADDRESS: "no-reply@${domain}"
+      OCTANE_SERVER: frankenphp
+      # Migrations run in the start script below: --isolated (the image's
+      # AUTO_DB_MIGRATE) needs the cache table before it exists.
+      AUTO_DB_MIGRATE: "false"
+      # Laravel's storage (OAuth keys, exports, files) on the volume.
+      LARAVEL_STORAGE_PATH: /data
+      ST_ADMIN_NAME: "${admin_name}"
+      ST_ADMIN_EMAIL: "${admin_email}"
+      ST_ADMIN_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Every start seeds storage on the volume and migrates; the first
+        # one also creates the OAuth keys and the admin. The queue worker and the scheduler
+        # run next to the web server (they share the storage volume), then
+        # the image's start script serves with Octane.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/html
+            cp -rn storage/. /data/
+            [ -f /data/oauth-private.key ] || php artisan passport:keys --force
+            php artisan migrate --force
+            if [ ! -f /data/.flotila-installed ]; then
+              printf '%s\n' "$ST_ADMIN_PASSWORD" | php artisan admin:user:create "$ST_ADMIN_NAME" "$ST_ADMIN_EMAIL" --ask-for-password --verify-email
+              touch /data/.flotila-installed
+            fi
+            (while true; do php artisan queue:work --tries=3 --max-time=3600 || true; sleep 5; done) &
+            (while true; do php artisan schedule:work || true; sleep 5; done) &
+            exec start-container
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: storage is on its volume.
+        count: 1
+        health_path: /health-check/up
+        start_timeout: 10m
+        memory_mb: 1024
+        # The image runs as laravel (uid 1000).
+        volumes: [{name: data, path: /data, uid: 1000}]

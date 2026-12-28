@@ -1,0 +1,72 @@
+name: jenkins
+title: Jenkins
+version: "1.0.0"
+description: Automation server for CI/CD pipelines, with the setup wizard replaced by the admin account from params, the common pipeline plugins installed on the first start and the Jenkins home on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password. Signed-in users can do everything and anonymous visitors nothing; finer roles come with the Matrix Authorization plugin (installed) under Manage Jenkins > Security. Builds run on the built-in node, inside the Jenkins container (no Docker): connect agents for bigger work under Manage Jenkins > Nodes. Add plugins under Manage Jenkins > Plugins; they stay on the volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. ci.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the jenkins/jenkins image (an LTS tag)", default: "2.580.3-lts-jdk21"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+apps:
+  "${name}":
+    image: "jenkins/jenkins:${version}"
+    labels: {template: jenkins}
+    env:
+      JENKINS_URL: "https://${domain}/"
+      JENKINS_ADMIN_USER: "${admin_user}"
+      JENKINS_ADMIN_PASSWORD: "${admin_password}"
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Xmx768m"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # The first start installs the plugins the setup wizard would
+        # suggest, straight into the Jenkins home, then starts Jenkins as
+        # the image does. The init script below creates the admin once.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            if [ ! -f /var/jenkins_home/.flotila-plugins ]; then
+              mkdir -p /var/jenkins_home/plugins
+              jenkins-plugin-cli --plugin-download-directory /var/jenkins_home/plugins --plugins \
+                workflow-aggregator pipeline-stage-view git github-branch-source pipeline-github-lib \
+                credentials-binding timestamper ws-cleanup build-timeout matrix-auth ssh-slaves \
+                email-ext mailer antisamy-markup-formatter cloudbees-folder pipeline-graph-view
+              touch /var/jenkins_home/.flotila-plugins
+            fi
+            exec /usr/bin/tini -- /usr/local/bin/jenkins.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the Jenkins home is on its volume.
+        count: 1
+        health_path: /login
+        start_timeout: 15m
+        memory_mb: 1536
+        volumes: [{name: home, path: /var/jenkins_home, uid: 1000}]
+        files:
+          # jenkins.sh copies files under ref/ into the Jenkins home on the
+          # first start; Jenkins runs init.groovy.d scripts at every start.
+          - path: /usr/share/jenkins/ref/init.groovy.d/flotila-admin.groovy
+            content: |
+              import jenkins.model.Jenkins
+              import jenkins.model.JenkinsLocationConfiguration
+              import hudson.security.HudsonPrivateSecurityRealm
+              import hudson.security.FullControlOnceLoggedInAuthorizationStrategy
+
+              def j = Jenkins.get()
+              def marker = new File(j.rootDir, ".flotila-admin")
+              if (!marker.exists()) {
+                def env = System.getenv()
+                def realm = new HudsonPrivateSecurityRealm(false)
+                realm.createAccount(env.JENKINS_ADMIN_USER, env.JENKINS_ADMIN_PASSWORD)
+                j.setSecurityRealm(realm)
+                def auth = new FullControlOnceLoggedInAuthorizationStrategy()
+                auth.setAllowAnonymousRead(false)
+                j.setAuthorizationStrategy(auth)
+                j.save()
+                def loc = JenkinsLocationConfiguration.get()
+                loc.setUrl(env.JENKINS_URL)
+                loc.save()
+                marker.text = "done\n"
+              }

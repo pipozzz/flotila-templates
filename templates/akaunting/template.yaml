@@ -1,0 +1,73 @@
+name: akaunting
+title: Akaunting
+version: "1.0.0"
+description: Online accounting for small businesses (invoices, bills, banking, reports), installed on the first start with the company and admin from params, with MariaDB backed up daily and settings and uploads on a volume. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in with ${admin_email} and the admin password. Invite colleagues under Settings > Users. Apps from the Akaunting app store install into the container and must be installed again after a redeploy; emails need SMTP under Settings > Email Service."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. books.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the akaunting/akaunting image", default: "3.3.3"}
+  - {name: company_name, title: Company name, default: My Company}
+  - {name: company_email, title: Company email, required: true}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+  - {name: locale, title: Language, default: en-GB, options: [en-GB, en-US, de-DE, fr-FR, es-ES, it-IT, nl-NL, pt-BR, sk-SK, cs-CZ, pl-PL]}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "akaunting/akaunting:${version}"
+    labels: {template: akaunting}
+    env:
+      APP_URL: "https://${domain}"
+      DB_PREFIX: ak_
+      COMPANY_NAME: "${company_name}"
+      COMPANY_EMAIL: "${company_email}"
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASSWORD: "${admin_password}"
+      LOCALE: "${locale}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Akaunting keeps its key and install state in .env and files in
+        # storage/: both live on the volume (seeded from the image). The
+        # first start runs the image's installer; later starts skip it.
+        # The database settings in the environment win over .env.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/html
+            mkdir -p /data/storage
+            cp -rn storage/. /data/storage/
+            rm -rf storage && ln -s /data/storage storage
+            [ -f /data/.env ] || cp .env /data/.env
+            ln -sf /data/.env .env
+            # The web root is sticky and owned by www-data: links PHP follows
+            # must be owned by www-data too (protected_symlinks).
+            chown -h www-data:root storage .env
+            chown -R www-data:root /data
+            if grep -q '^APP_INSTALLED=true' /data/.env; then
+              unset AKAUNTING_SETUP
+            else
+              export AKAUNTING_SETUP=true AKAUNTING_SETUP_TIMEOUT=300
+            fi
+            exec /usr/local/bin/akaunting.sh --start
+        port: 80
+        domains: ["${domain}"]
+        # One instance: .env and storage are on its volume.
+        count: 1
+        # Akaunting answers only for the host of APP_URL.
+        health: {path: /auth/login, host: "${domain}"}
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /data, uid: 33}]
