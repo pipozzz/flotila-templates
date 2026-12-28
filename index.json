@@ -42,6 +42,14 @@
       "sha256": "a2060f491e64df16dbd3a4c2612bf1166fe378278b127d20e79c28926fc195d3"
     },
     {
+      "name": "akaunting",
+      "version": "1.0.0",
+      "title": "Akaunting",
+      "description": "Online accounting for small businesses (invoices, bills, banking, reports), installed on the first start with the company and admin from params, with MariaDB backed up daily and settings and uploads on a volume. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/akaunting/template.yaml",
+      "sha256": "ff0e0c38b909b7c7eb648d78024dfccb5a9df2bfc739a6361593aa97fce0f6db"
+    },
+    {
       "name": "answer",
       "version": "1.0.0",
       "title": "Apache Answer",
@@ -530,6 +538,14 @@
       "sha256": "68cad70ee545944d6bf90252640fa5e99d253332616525953b9e8b31306604e7"
     },
     {
+      "name": "jenkins",
+      "version": "1.0.0",
+      "title": "Jenkins",
+      "description": "Automation server for CI/CD pipelines, with the setup wizard replaced by the admin account from params, the common pipeline plugins installed on the first start and the Jenkins home on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/jenkins/template.yaml",
+      "sha256": "f67d6b3df83050b806732ad9a8a0c57c3b0105b18ed5e6c6293db060a14f31bd"
+    },
+    {
       "name": "joomla",
       "version": "1.0.0",
       "title": "Joomla",
@@ -794,6 +810,14 @@
       "sha256": "9d622e384fa1c148f8e9877e5415133d6babdf645d1f8af881f619d512cfa4d5"
     },
     {
+      "name": "mediawiki",
+      "version": "1.0.0",
+      "title": "MediaWiki",
+      "description": "The wiki engine behind Wikipedia, installed on the first start with the admin account from params, with MariaDB backed up daily, uploads on a volume and account creation closed to visitors. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/mediawiki/template.yaml",
+      "sha256": "4b320251a12b3b2c4f98fd8d77648afe2cb1b408f1b2fc3a4099375f4aafb3d0"
+    },
+    {
       "name": "memos",
       "version": "1.0.0",
       "title": "Memos",
@@ -872,6 +896,14 @@
       "description": "Files, calendar, contacts and office in one place, with PostgreSQL backed up daily and Redis for locking and caching.",
       "path": "templates/nextcloud/template.yaml",
       "sha256": "a66226eaf5e791eff3b380761f3a8830cddc1062424225bf07d2daa6eb7ade49"
+    },
+    {
+      "name": "nexus",
+      "version": "1.0.0",
+      "title": "Nexus Repository",
+      "description": "Artifact repository manager (Community Edition) for Maven, npm, PyPI, NuGet, Docker and raw files, with the admin password from params, anonymous access off and the data on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/nexus/template.yaml",
+      "sha256": "e48a2e45a8a80ecdad37a20d6ecd476a357a610784e2b05aaf536086db7e59cb"
     },
     {
       "name": "nocodb",
@@ -1208,6 +1240,22 @@
       "description": "IT asset management for hardware, licenses, accessories and consumables with check-in/check-out and audits, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/snipe-it/template.yaml",
       "sha256": "3ad5598f1220df39cd48a1ec6eaa374ce9615b02d790c172e7a941d017a44af6"
+    },
+    {
+      "name": "solidtime",
+      "version": "1.0.0",
+      "title": "solidtime",
+      "description": "Modern open-source time tracker for freelancers and teams (projects, clients, billable rates, reports), with PostgreSQL backed up daily, the admin account from params as super admin and sign-up by invitation only. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/solidtime/template.yaml",
+      "sha256": "386e793134e7aec114ef93d80502966df840d430499a93b61460a2f2387e5d47"
+    },
+    {
+      "name": "sonarqube",
+      "version": "1.0.0",
+      "title": "SonarQube",
+      "description": "Continuous code quality and security inspection (Community Build), with PostgreSQL backed up daily and the admin password from params instead of the default admin/admin. Needs flotila 0.36 or newer (entrypoint).",
+      "path": "templates/sonarqube/template.yaml",
+      "sha256": "436262131a9abba006275e7d996744334fe6666cd2532924c219045ba24015ed"
     },
     {
       "name": "speedtest-tracker",
