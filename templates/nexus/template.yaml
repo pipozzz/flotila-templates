@@ -1,0 +1,54 @@
+name: nexus
+title: Nexus Repository
+version: "1.0.0"
+description: Artifact repository manager (Community Edition) for Maven, npm, PyPI, NuGet, Docker and raw files, with the admin password from params, anonymous access off and the data on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as admin with the admin password; accept the Community Edition terms when asked. Anonymous access is off: clients use a user or a user token. Proxy and hosted repositories for Maven, npm and others work on this domain; a Docker registry needs its own port per repository (not set up here)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. nexus.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the sonatype/nexus3 image", default: "3.99.3"}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+apps:
+  "${name}":
+    image: "sonatype/nexus3:${version}"
+    labels: {template: nexus}
+    env:
+      NEXUS_ADMIN_PASSWORD: "${admin_password}"
+      # Known first password (admin123), replaced below before anyone can
+      # use it; no admin.password file on the volume.
+      NEXUS_SECURITY_RANDOMPASSWORD: "false"
+      INSTALL4J_ADD_VM_PARAMS: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g -Djava.util.prefs.userRoot=/nexus-data/javaprefs"
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # On the first start the admin gets the password from params and
+        # anonymous access is turned off as soon as the REST API answers; a
+        # failure stops the container so the default never stays.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            /opt/sonatype/nexus/bin/nexus run &
+            pid=$!
+            trap 'kill -TERM $pid; wait $pid; exit 0' TERM INT
+            if [ ! -f /nexus-data/.flotila-admin ]; then
+              API=http://127.0.0.1:8081/service/rest/v1
+              until curl -fs $API/status/writable >/dev/null; do
+                kill -0 $pid
+                sleep 5
+              done
+              curl -fsS -u admin:admin123 -X PUT -H 'Content-Type: text/plain' \
+                --data-raw "$NEXUS_ADMIN_PASSWORD" $API/security/users/admin/change-password
+              curl -fsS -u "admin:$NEXUS_ADMIN_PASSWORD" -X PUT -H 'Content-Type: application/json' \
+                -d '{"enabled":false,"userId":"anonymous","realmName":"NexusAuthorizingRealm"}' $API/security/anonymous >/dev/null
+              touch /nexus-data/.flotila-admin
+              echo "flotila: admin password set, anonymous access off"
+            fi
+            wait $pid
+        port: 8081
+        domains: ["${domain}"]
+        # One instance: the embedded database is on its volume.
+        count: 1
+        health_path: /service/rest/v1/status
+        start_timeout: 15m
+        memory_mb: 2560
+        volumes: [{name: data, path: /nexus-data, uid: 200}]

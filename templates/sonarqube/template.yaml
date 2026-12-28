@@ -1,0 +1,66 @@
+name: sonarqube
+title: SonarQube
+version: "1.0.0"
+description: Continuous code quality and security inspection (Community Build), with PostgreSQL backed up daily and the admin password from params instead of the default admin/admin. Needs flotila 0.36 or newer (entrypoint).
+notes: "Open https://${domain} and sign in as admin with the admin password. Create a project and a token there, then run the scanner in CI with SONAR_HOST_URL=https://${domain} and SONAR_TOKEN. Sign-in is required for everything (Administration > Configuration > Security)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sonar.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the sonarqube image (a -community tag)", default: "26.12.0.136340-community"}
+  - {name: admin_password, title: Admin password, description: "At least 12 characters with upper and lower case letters, a digit and a special character", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "sonarqube:${version}"
+    labels: {template: sonarqube}
+    env:
+      SONAR_ADMIN_PASSWORD: "${admin_password}"
+      # The embedded Elasticsearch listens on loopback only; its production
+      # checks (vm.max_map_count on the host) are not needed there.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    databases:
+      - db: "${name}-db"
+        env: SONAR_DATABASE_URL
+        env_parts:
+          hostport: SONAR_DB_HOSTPORT
+          user: SONAR_JDBC_USERNAME
+          password: SONAR_JDBC_PASSWORD
+          database: SONAR_DB_NAME
+    services:
+      - name: web
+        # SonarQube takes a JDBC URL, built from the link's parts. On the
+        # first start the default admin/admin gets the password from params
+        # as soon as the web server is up; a refused password stops the
+        # container so the default never stays.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            export SONAR_JDBC_URL="jdbc:postgresql://$SONAR_DB_HOSTPORT/$SONAR_DB_NAME"
+            /opt/sonarqube/docker/entrypoint.sh &
+            pid=$!
+            trap 'kill -TERM $pid; wait $pid; exit 0' TERM INT
+            if [ ! -f /opt/sonarqube/data/.flotila-admin ]; then
+              until curl -fs http://127.0.0.1:9000/api/system/status | grep -q '"status":"UP"'; do
+                kill -0 $pid
+                sleep 5
+              done
+              curl -fsS -u admin:admin -X POST http://127.0.0.1:9000/api/users/change_password \
+                --data-urlencode login=admin --data-urlencode previousPassword=admin \
+                --data-urlencode "password=$SONAR_ADMIN_PASSWORD"
+              touch /opt/sonarqube/data/.flotila-admin
+              echo "flotila: admin password set"
+            fi
+            wait $pid
+        port: 9000
+        domains: ["${domain}"]
+        # One instance: the search index is on its volume.
+        count: 1
+        health_path: /api/system/status
+        start_timeout: 15m
+        memory_mb: 3072
+        volumes:
+          - {name: data, path: /opt/sonarqube/data, uid: 1000}
+          - {name: extensions, path: /opt/sonarqube/extensions, uid: 1000}
