@@ -1,0 +1,59 @@
+name: otterwiki
+title: An Otter Wiki
+version: "1.0.0"
+description: Small wiki in Markdown that keeps every page in a Git repository, with history, drafts, attachments and a page index; private by default, admin account from params, data on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_email} with the password you chose. Only approved accounts read and write, and sign-up is closed: add people under Settings → User Management, or change READ_ACCESS to ANONYMOUS in the app's env for a public wiki."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wiki.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the redimp/otterwiki image (a -slim one)", default: 2.28.2-slim}
+  - {name: site_name, title: Site name, default: Wiki}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+apps:
+  "${name}":
+    image: "redimp/otterwiki:${version}"
+    labels: {template: otterwiki}
+    env:
+      SITE_NAME: "${site_name}"
+      READ_ACCESS: APPROVED
+      WRITE_ACCESS: APPROVED
+      ATTACHMENT_ACCESS: APPROVED
+      DISABLE_REGISTRATION: "true"
+      AUTO_APPROVAL: "false"
+      EMAIL_NEEDS_CONFIRMATION: "false"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The first account is the administrator: made here from the params
+        # on the first start, before the wiki answers.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cat > /tmp/setup.py <<'PY'
+            import os
+            from datetime import datetime
+            from werkzeug.security import generate_password_hash
+            from otterwiki.server import app, db
+            from otterwiki.models import User
+            with app.app_context():
+                db.create_all()
+                if not User.query.first():
+                    now = datetime.now()
+                    db.session.add(User(name="Admin", email=os.environ["SETUP_EMAIL"].strip().lower(),
+                        password_hash=generate_password_hash(os.environ["SETUP_PASSWORD"], method="scrypt"),
+                        first_seen=now, last_seen=now, is_admin=True, is_approved=True))
+                    db.session.commit()
+                    print("admin account created")
+            PY
+            /entrypoint.sh python3 /tmp/setup.py
+            exec /entrypoint.sh /usr/sbin/uwsgi --ini /app/uwsgi.ini
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: its SQLite database and Git repository are on a volume.
+        count: 1
+        health_path: /-/healthz
+        memory_mb: 256
+        volumes: [{name: data, path: /app-data, uid: 33}]

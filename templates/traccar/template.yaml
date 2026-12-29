@@ -1,0 +1,67 @@
+name: traccar
+title: Traccar
+version: "1.0.0"
+description: GPS tracking of phones and vehicles on a map, with history, geofences, alerts and reports; admin account from params, PostgreSQL and pictures backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_email} with the password you chose. Phones: install Traccar Client, enter https://${domain} as the server and add a device with its identifier. Hardware trackers speak their own protocol on a TCP or UDP port (https://www.traccar.org/devices/): add that port to the service's extra ports with an edge port in flotila and enter the edge's address in the tracker. Sign-up is off."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. gps.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the traccar/traccar image (an -alpine one)", default: 6.18.1-alpine}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "traccar/traccar:${version}"
+    labels: {template: traccar}
+    env:
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      DATABASE_DRIVER: org.postgresql.Driver
+      LOGGER_CONSOLE: "true"
+      MEDIA_PATH: /data/media
+      WEB_URL: "https://${domain}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: TRACCAR_DATABASE_URL
+        env_parts:
+          hostport: TRACCAR_DB_HOSTPORT
+          user: DATABASE_USER
+          password: DATABASE_PASSWORD
+          database: TRACCAR_DB_NAME
+    backup: {kind: volumes, schedule: "0 4 * * *"}
+    services:
+      - name: web
+        # Traccar takes a JDBC URL, and it makes the first account that is
+        # registered the administrator: the first start registers yours.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            export DATABASE_URL="jdbc:postgresql://$TRACCAR_DB_HOSTPORT/$TRACCAR_DB_NAME"
+            jre/bin/java -XX:+ExitOnOutOfMemoryError -Xmx512m -jar tracker-server.jar conf/traccar.xml &
+            pid=$!
+            trap 'kill -TERM $pid' TERM INT
+            for i in $(seq 240); do
+              wget -q -O /tmp/server http://127.0.0.1:8082/api/server 2>/dev/null && break
+              kill -0 $pid; sleep 1
+            done
+            if grep -q '"newServer":true' /tmp/server; then
+              json() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+              wget -q -O /dev/null --header 'Content-Type: application/json' \
+                --post-data "{\"name\":\"Admin\",\"email\":\"$(json "$SETUP_EMAIL")\",\"password\":\"$(json "$SETUP_PASSWORD")\"}" \
+                http://127.0.0.1:8082/api/users \
+                || { echo "creating the admin account failed"; kill $pid; exit 1; }
+            fi
+            wait $pid
+        port: 8082
+        domains: ["${domain}"]
+        # One instance: trackers keep their connections to it.
+        count: 1
+        health_path: /api/health
+        start_timeout: 5m
+        memory_mb: 768
+        volumes: [{name: data, path: /data}]

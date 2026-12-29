@@ -1,0 +1,29 @@
+name: redisinsight
+title: Redis Insight
+version: "1.0.0"
+description: The official browser interface for Redis and Valkey, with a key browser, a command line, a workbench, a profiler and the slow log, behind a password; connections on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose (the browser asks for it). Add a database with the host, port and password shown under Credentials on an add-on's page in flotila. Whoever signs in can use every saved connection."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. redis.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the redis/redisinsight image", default: 3.12.0}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "Opens the page", required: true, secret: true}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts the saved passwords; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "redis/redisinsight:${version}"
+    labels: {template: redisinsight}
+    env:
+      RI_ENCRYPTION_KEY: "${encryption_key}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 5540
+        domains: ["${domain}"]
+        # Redis Insight has no accounts of its own.
+        basic_auth: [{user: "${admin_user}", password: "${password}"}]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /api/health/
+        memory_mb: 512
+        volumes: [{name: data, path: /data, uid: 1000}]
