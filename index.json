@@ -442,14 +442,6 @@
       "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
     },
     {
-      "name": "grocy",
-      "version": "1.0.0",
-      "title": "Grocy",
-      "description": "Household manager for groceries, stock and expiry dates, shopping lists, recipes, chores and batteries; admin account from params, SQLite database on a volume backed up daily.",
-      "path": "templates/grocy/template.yaml",
-      "sha256": "1ec2f06953a63b367d011d0236e300fec1a8ecc0fa2727e95ee006e970ab7c4d"
-    },
-    {
       "name": "guacamole",
       "version": "1.0.0",
       "title": "Apache Guacamole",
