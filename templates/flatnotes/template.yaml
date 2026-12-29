@@ -1,0 +1,31 @@
+name: flatnotes
+title: flatnotes
+version: "1.0.0"
+description: Simple note taking in one flat folder of Markdown files with fast search, tags and wikilinks, no database; notes on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Each note is a Markdown file in /data."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dullage/flatnotes image", default: v5.5.5}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "You sign in with it", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true}
+apps:
+  "${name}":
+    image: "dullage/flatnotes:${version}"
+    labels: {template: flatnotes}
+    env:
+      FLATNOTES_AUTH_TYPE: password
+      FLATNOTES_USERNAME: "${admin_user}"
+      FLATNOTES_PASSWORD: "${password}"
+      FLATNOTES_SECRET_KEY: "${secret_key}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the notes and their search index are on a volume.
+        count: 1
+        health_path: /health
+        memory_mb: 256
+        # The image's start gives /data to its user.
+        volumes: [{name: data, path: /data}]

@@ -1,0 +1,45 @@
+name: microbin
+title: MicroBin
+version: "1.0.0"
+description: Tiny pastebin, file sharing and URL shortener with expiry, burn after reading and encryption; only people with the upload password can post, data on a volume backed up daily.
+notes: "Open https://${domain}. Anyone can open a paste by its link; creating one needs the upload password. The admin page is https://${domain}/admin (${admin_user} and the admin password). To let everyone post, set MICROBIN_READONLY to false in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. bin.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the danielszabo99/microbin image", default: "2.2.0"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "Opens the admin page", required: true, secret: true}
+  - {name: upload_password, title: Upload password, description: "Needed to create a paste", required: true, secret: true}
+apps:
+  "${name}":
+    image: "danielszabo99/microbin:${version}"
+    labels: {template: microbin}
+    env:
+      MICROBIN_PORT: "8080"
+      MICROBIN_BIND: "0.0.0.0"
+      MICROBIN_DATA_DIR: /data
+      MICROBIN_PUBLIC_PATH: "https://${domain}"
+      MICROBIN_ADMIN_USERNAME: "${admin_user}"
+      MICROBIN_ADMIN_PASSWORD: "${admin_password}"
+      # Read-only for those without the upload password.
+      MICROBIN_READONLY: "true"
+      MICROBIN_UPLOADER_PASSWORD: "${upload_password}"
+      MICROBIN_PRIVATE: "true"
+      MICROBIN_HIGHLIGHTSYNTAX: "true"
+      MICROBIN_QR: "true"
+      MICROBIN_HASH_IDS: "true"
+      MICROBIN_ENABLE_BURN_AFTER: "true"
+      MICROBIN_ENCRYPTION_SERVER_SIDE: "true"
+      MICROBIN_ENCRYPTION_CLIENT_SIDE: "true"
+      MICROBIN_DISABLE_TELEMETRY: "true"
+      MICROBIN_DISABLE_UPDATE_CHECKING: "true"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 128
+        # The image runs as uid 65532.
+        volumes: [{name: data, path: /data, uid: 65532}]

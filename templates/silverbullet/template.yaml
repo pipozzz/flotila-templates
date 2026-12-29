@@ -1,0 +1,42 @@
+name: silverbullet
+title: SilverBullet
+version: "1.0.0"
+description: Programmable Markdown notes and personal wiki that also works offline, with links, tasks, queries and Lua scripting; the account and first space made on the first start, notes on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Other accounts and spaces are made in the Dashboard. The pages are Markdown files on the app's volume (/data/spaces)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/silverbulletmd/silverbullet image; -slim is without Chromium", default: 3.0.1-slim}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true, secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/silverbulletmd/silverbullet:${version}"
+    labels: {template: silverbullet}
+    env:
+      SB_FOLDER: /data
+      PUID: "1000"
+      PGID: "1000"
+      SETUP_ADMIN_USER: "${admin_user}"
+      SETUP_ADMIN_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The first start makes the admin and a space instead of the setup
+        # wizard, which is open to whoever comes first.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            if [ ! -f /data/users.json ]; then
+              /silverbullet setup --admin "$SETUP_ADMIN_USER:$SETUP_ADMIN_PASSWORD" --space Notes /data
+            fi
+            unset SETUP_ADMIN_USER SETUP_ADMIN_PASSWORD
+            chown -R 1000:1000 /data
+            exec /docker-entrypoint.sh
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: the notes are files on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 256
+        volumes: [{name: data, path: /data, uid: 1000}]

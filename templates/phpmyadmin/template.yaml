@@ -1,0 +1,36 @@
+name: phpmyadmin
+title: phpMyAdmin
+version: "1.0.0"
+description: The well-known web administration of MySQL and MariaDB; sign in with a database's own credentials, stateless.
+notes: "Open https://${domain} and sign in with a database's server (host:port), user and password: in flotila, a database's page shows them under Credentials. Nobody gets in without them, but the sign-in form is public and reaches any server the app can: limit who opens it with the service's Access settings (allowed IPs or Sign in with flotila)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pma.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the phpmyadmin image", default: "5.2.3"}
+  - {name: upload_limit, title: Import limit, description: "Largest SQL file to import, e.g. 64M", default: 64M}
+  - {name: blowfish_secret, title: Cookie secret, description: "Encrypts the sign-in cookie; generated if empty", secret: true, length: 32}
+apps:
+  "${name}":
+    image: "phpmyadmin:${version}"
+    labels: {template: phpmyadmin}
+    env:
+      # A field for the server on the sign-in form.
+      PMA_ARBITRARY: "1"
+      PMA_ABSOLUTE_URI: "https://${domain}/"
+      UPLOAD_LIMIT: "${upload_limit}"
+      HIDE_PHP_VERSION: "true"
+      PMA_BLOWFISH_SECRET: "${blowfish_secret}"
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # Sessions are files in the container.
+        count: 1
+        health_path: /
+        memory_mb: 256
+        files:
+          # The image makes a new secret in each container, which would sign
+          # everyone out on every deploy.
+          - path: /etc/phpmyadmin/conf.d/flotila.php
+            content: |
+              <?php
+              $cfg['blowfish_secret'] = getenv('PMA_BLOWFISH_SECRET');
