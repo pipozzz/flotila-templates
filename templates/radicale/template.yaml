@@ -1,0 +1,56 @@
+name: radicale
+title: Radicale
+version: "1.0.0"
+description: Small CalDAV and CardDAV server for calendars, to-do lists and contacts, synced with iPhone, Android (DAVx5), Thunderbird and others; account from params, data on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose to create calendars and address books, then add https://${domain} as a CalDAV or CardDAV account in your devices. To add a person, run in the app's terminal: /venv/bin/python /data/adduser.py NAME PASSWORD (it also changes a password)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. dav.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the tomsquest/docker-radicale image", default: "3.9.4.0"}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "You sign in with it", required: true, secret: true}
+apps:
+  "${name}":
+    image: "tomsquest/docker-radicale:${version}"
+    labels: {template: radicale}
+    env:
+      # The image's own configuration lets everyone in.
+      RADICALE_CONFIG_AUTH_TYPE: htpasswd
+      RADICALE_CONFIG_AUTH_HTPASSWD_FILENAME: /data/users
+      RADICALE_CONFIG_AUTH_HTPASSWD_ENCRYPTION: bcrypt
+      RADICALE_CONFIG_RIGHTS_TYPE: owner_only
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Adds the account from the params on the first start.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cat > /data/adduser.py <<'PY'
+            import bcrypt, os, sys
+            name, password = sys.argv[1:3]
+            if not name or ":" in name or "\n" in name:
+                sys.exit("a user name cannot be empty or contain a colon")
+            path = "/data/users"
+            lines = open(path).read().splitlines() if os.path.exists(path) else []
+            lines = [l for l in lines if l.split(":", 1)[0] != name]
+            lines.append(name + ":" + bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode())
+            with open(path + ".new", "w") as f:
+                f.write("\n".join(lines) + "\n")
+            os.chmod(path + ".new", 0o644)
+            os.replace(path + ".new", path)
+            PY
+            if [ ! -f /data/users ]; then
+              /venv/bin/python /data/adduser.py "$SETUP_USER" "$SETUP_PASSWORD"
+            fi
+            exec docker-entrypoint.sh /venv/bin/radicale --config /config/config
+        port: 5232
+        domains: ["${domain}"]
+        # One instance: the collections are files on a volume.
+        count: 1
+        health_path: /.web/
+        memory_mb: 128
+        # The image's start gives /data to its user.
+        volumes: [{name: data, path: /data}]

@@ -1,0 +1,33 @@
+name: libretranslate
+title: LibreTranslate
+version: "1.0.0"
+description: Machine translation of texts and documents as a web page and an HTTP API (a Google Translate alternative) that runs on your server; language models kept on a volume.
+notes: "Open https://${domain}; the API is POST https://${domain}/translate, described at https://${domain}/docs. The first start downloads the models of the chosen languages (roughly 100 to 300 MB each), so it takes a few minutes. Add languages in LT_LOAD_ONLY in the app's env and give the service more memory for them. The page and the API have no accounts, only a limit of ${requests_per_minute} requests a minute per address in each of the two workers: use the service's Access settings (allowed IPs or Sign in with flotila) to keep them private."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. translate.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the libretranslate/libretranslate image", default: v1.11.0}
+  - {name: languages, title: Languages, description: "Codes separated by commas, English included, e.g. en,de,sk", default: "en,de,fr,es"}
+  - {name: requests_per_minute, title: Requests per minute, description: "Limit per client address in each of the two workers", default: "60"}
+apps:
+  "${name}":
+    image: "libretranslate/libretranslate:${version}"
+    labels: {template: libretranslate}
+    env:
+      LT_LOAD_ONLY: "${languages}"
+      LT_REQ_LIMIT: "${requests_per_minute}"
+      LT_CHAR_LIMIT: "10000"
+      # The edge sets X-Forwarded-For: limits count per client.
+      LT_TRUST_FORWARDED_FOR: "true"
+      LT_THREADS: "2"
+    services:
+      - name: web
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: the models are on its volume.
+        count: 1
+        health_path: /health
+        # The first start downloads the models.
+        start_timeout: 20m
+        memory_mb: 2048
+        # The image runs as uid 1032.
+        volumes: [{name: models, path: /home/libretranslate/.local, uid: 1032}]

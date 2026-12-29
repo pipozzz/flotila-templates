@@ -1,0 +1,62 @@
+name: shaarli
+title: Shaarli
+version: "1.0.0"
+description: Personal, fast bookmark manager with tags, notes, public or private links and RSS, without a database; set up from params, data on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Links are public unless you mark them private. The bookmarklet for the browser is under Tools; mobile apps use the REST API secret from Tools > Configure your Shaarli."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. links.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the shaarli/shaarli image", default: v0.17.0}
+  - {name: page_title, title: Title, default: Bookmarks}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "You sign in with it", required: true, secret: true}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: UTC}
+apps:
+  "${name}":
+    image: "shaarli/shaarli:${version}"
+    labels: {template: shaarli}
+    env:
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${password}"
+      SETUP_TITLE: "${page_title}"
+      SETUP_TIME_ZONE: "${time_zone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The first start writes the configuration as Shaarli's installer
+        # does, so the installer is never open to visitors.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/shaarli
+            if [ ! -f data/config.json.php ]; then
+              cat > /tmp/setup.php <<'PHP'
+            <?php
+            $login = getenv('SETUP_USER');
+            $salt = bin2hex(random_bytes(20));
+            $conf = [
+                'credentials' => ['login' => $login, 'salt' => $salt,
+                    'hash' => sha1(getenv('SETUP_PASSWORD') . $login . $salt)],
+                'general' => ['title' => htmlspecialchars(getenv('SETUP_TITLE')),
+                    'timezone' => getenv('SETUP_TIME_ZONE'), 'header_link' => '/'],
+                'api' => ['enabled' => true, 'secret' => bin2hex(random_bytes(16))],
+                'updates' => ['check_updates' => false],
+            ];
+            file_put_contents('data/config.json.php',
+                '<?php /*' . json_encode($conf, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . '*/ ?>');
+            PHP
+              php84 /tmp/setup.php
+            fi
+            chown -R nginx:nginx data
+            # Client addresses from the edge: without them, a few wrong
+            # passwords would ban everyone from signing in.
+            sed -i 's/^http {/http {\n    set_real_ip_from 10.0.0.0\/8;\n    set_real_ip_from 172.16.0.0\/12;\n    set_real_ip_from 192.168.0.0\/16;\n    real_ip_header X-Forwarded-For;/' /etc/nginx/nginx.conf
+            cd /var/www
+            exec /usr/bin/s6-svscan /etc/services.d
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its bookmarks are a file on a volume.
+        count: 1
+        health_path: /login
+        memory_mb: 128
+        volumes: [{name: data, path: /var/www/shaarli/data}]

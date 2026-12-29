@@ -1,0 +1,18 @@
+name: moodist
+title: Moodist
+version: "1.0.0"
+description: Ambient sounds for focus and calm (rain, cafe, nature and more) that you mix in the browser, with a timer and notepad; static, no accounts.
+notes: "Open https://${domain}. Mixes and settings are kept in the visitor's browser."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sounds.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/remvze/moodist image", default: v3.1.1}
+apps:
+  "${name}":
+    image: "ghcr.io/remvze/moodist:${version}"
+    labels: {template: moodist}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

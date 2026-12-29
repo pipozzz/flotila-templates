@@ -1,0 +1,43 @@
+name: homer
+title: Homer
+version: "1.0.0"
+description: Very light static start page for your apps and links, with search, themes and an installable web app; configured in a YAML file kept by flotila, nothing to back up.
+notes: "Open https://${domain}. The page is the config file /www/assets/config.yml (service web, Config files): saving it redeploys Homer. The options are described at https://github.com/homer-dashboard/homer/blob/main/docs/configuration.md. Anyone with the address sees the page: turn on Sign in with flotila or a password in the service's Access settings to keep it private, and put no secrets in the file."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the b4bz/homer image", default: v26.12.3}
+  - {name: page_title, title: Page title, default: Dashboard}
+apps:
+  "${name}":
+    image: "b4bz/homer:${version}"
+    labels: {template: homer}
+    env:
+      # The configuration below is used instead of the example.
+      INIT_ASSETS: "0"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64
+        files:
+          - path: /www/assets/config.yml
+            content: |
+              title: "${page_title}"
+              subtitle: Home
+              header: true
+              footer: false
+              columns: "3"
+              connectivityCheck: false
+              services:
+                - name: Applications
+                  icon: fas fa-cloud
+                  items:
+                    - name: flotila
+                      subtitle: Documentation
+                      icon: fas fa-ship
+                      url: https://flotila.dev/
+                    - name: Homer
+                      subtitle: How to configure this page
+                      icon: fas fa-book
+                      url: https://github.com/homer-dashboard/homer/blob/main/docs/configuration.md
