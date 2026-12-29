@@ -90,7 +90,6 @@ offline fallback.
 | [GoToSocial](templates/gotosocial/) `gotosocial` 1.0.0 | Lightweight ActivityPub server for a personal or small fediverse instance (works with Mastodon apps), with PostgreSQL backed up daily and media on a volume. |
 | [Grafana](templates/grafana/) `grafana` 1.0.0 | Dashboards and alerting over your metrics, logs and databases, with a PostgreSQL database backed up daily. |
 | [Grist](templates/grist/) `grist` 1.0.0 | Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume. |
-| [Grocy](templates/grocy/) `grocy` 1.0.0 | Household manager for groceries, stock and expiry dates, shopping lists, recipes, chores and batteries; admin account from params, SQLite database on a volume backed up daily. |
 | [Apache Guacamole](templates/guacamole/) `guacamole` 1.0.0 | Clientless remote desktop gateway for RDP, VNC, SSH and Telnet in the browser, with guacd, users and connections in PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (sidecars, service addresses). |
 | [Hasura](templates/hasura/) `hasura` 1.0.0 | Instant GraphQL and REST APIs over a PostgreSQL database with permissions, events and actions, with the console behind an admin secret and the database backed up daily. |
 | [Healthchecks](templates/healthchecks/) `healthchecks` 1.0.0 | Cron job and heartbeat monitoring that alerts when a ping does not arrive on time, with a PostgreSQL database backed up daily. |
