@@ -114,6 +114,14 @@
       "sha256": "4e2a0e0f501ba879aca939305cfeae54c3ea0946f60aeba150f819be28121741"
     },
     {
+      "name": "browserless",
+      "version": "1.0.0",
+      "title": "Browserless",
+      "description": "Headless Chromium as a service for Puppeteer and Playwright, with an API for screenshots, PDFs and page content, protected by a token; keeps nothing. Needs flotila 0.36 or newer.",
+      "path": "templates/browserless/template.yaml",
+      "sha256": "bd1e6419e80e061503fa2a0bcfa182ff858aae492c71e7e10419c1e5fcb716b1"
+    },
+    {
       "name": "budibase",
       "version": "1.0.0",
       "title": "Budibase",
@@ -168,6 +176,14 @@
       "description": "Customer support inbox for live chat, email and social channels (an Intercom/Zendesk alternative), a web service and a worker, with PostgreSQL (pgvector) backed up daily, Redis and S3 storage for attachments.",
       "path": "templates/chatwoot/template.yaml",
       "sha256": "1c4d7c3e72420865018363cf469b16ec6b18986a38fc73ec02dad45f462d8d4a"
+    },
+    {
+      "name": "cloudbeaver",
+      "version": "1.0.0",
+      "title": "CloudBeaver",
+      "description": "Database manager in the browser by the makers of DBeaver, for PostgreSQL, MySQL, MariaDB, SQLite, ClickHouse and many more, with users, teams and an SQL editor; admin account from params, settings on a volume backed up daily.",
+      "path": "templates/cloudbeaver/template.yaml",
+      "sha256": "37ab122bf766bf6cb571f818a40f24f229b4424c5dfa80cf67ce9561a625f520"
     },
     {
       "name": "code-server",
@@ -306,6 +322,14 @@
       "sha256": "4903a0b1af4ecc14b2bce0174de685a4e3c03a52300dba90eea9fe22a2d89e9f"
     },
     {
+      "name": "fider",
+      "version": "1.0.0",
+      "title": "Fider",
+      "description": "Feedback board where your users suggest, discuss and vote for ideas, with statuses, tags, webhooks and sign-in by email or OAuth, with PostgreSQL backed up daily. Needs an SMTP server.",
+      "path": "templates/fider/template.yaml",
+      "sha256": "76f5005cde0d76f077edc949a9681d2a4a2eab1f955213d826f2608cb4478a55"
+    },
+    {
       "name": "firefly-iii",
       "version": "1.0.0",
       "title": "Firefly III",
@@ -416,6 +440,14 @@
       "description": "IT service management with a helpdesk, asset inventory, licenses, contracts, projects and a knowledge base, with a MariaDB database backed up daily; configuration, documents and marketplace plugins on a volume backed up daily.",
       "path": "templates/glpi/template.yaml",
       "sha256": "beac3a26ddb43f37bcb414fa15752250609c81a28e854012d0c2cecc3c8fe46c"
+    },
+    {
+      "name": "gokapi",
+      "version": "1.0.0",
+      "title": "Gokapi",
+      "description": "File sharing where only your users upload and anyone with the link downloads, with links that expire after a number of downloads or days, file requests and an API; admin account from params, files on a volume backed up daily.",
+      "path": "templates/gokapi/template.yaml",
+      "sha256": "0d74c2891e404ce7e0c615ef44409cd98e6715729c13265c797a8cae380520e5"
     },
     {
       "name": "gotenberg",
@@ -696,6 +728,14 @@
       "description": "Media server for comics, manga and e-books with a web reader, OPDS and Kobo sync; its database, settings and the library on volumes.",
       "path": "templates/komga/template.yaml",
       "sha256": "b40a0062fa2d13e38abecf5ad4079f69cc5195f7170b73bbd29077b09f185bd3"
+    },
+    {
+      "name": "kroki",
+      "version": "1.0.0",
+      "title": "Kroki",
+      "description": "One API that turns text into diagrams with PlantUML, Graphviz, D2, Structurizr, DBML, Vega, WaveDrom, TikZ and more, for wikis and documentation; keeps nothing.",
+      "path": "templates/kroki/template.yaml",
+      "sha256": "bbb33e763ccb68d2b46bcb96189ed8016e70716d2816e091420a8515f1baf6b1"
     },
     {
       "name": "kutt",
@@ -1114,6 +1154,14 @@
       "sha256": "22493029da76768f1b9b76d13920cc5e39b1bc3467a85db36482e373aa9c92a9"
     },
     {
+      "name": "otterwiki",
+      "version": "1.0.0",
+      "title": "An Otter Wiki",
+      "description": "Small wiki in Markdown that keeps every page in a Git repository, with history, drafts, attachments and a page index; private by default, admin account from params, data on a volume backed up daily.",
+      "path": "templates/otterwiki/template.yaml",
+      "sha256": "f6946b0f7ce6b85a449905d1206143b6cfec74636b4e29e8dc2bb546828a19a5"
+    },
+    {
       "name": "owncast",
       "version": "1.0.0",
       "title": "Owncast",
@@ -1218,6 +1266,14 @@
       "sha256": "41363e3b06bf7aef3493c1b12cdc3dde68168d8567bc7556a1591415ac080d97"
     },
     {
+      "name": "plantuml",
+      "version": "1.0.0",
+      "title": "PlantUML Server",
+      "description": "Turns PlantUML text into sequence, class, component and other diagrams as PNG, SVG or text, with an editor in the browser and URLs that wikis and IDEs can use; keeps nothing.",
+      "path": "templates/plantuml/template.yaml",
+      "sha256": "5867a4c7e5c6f8f08793fb750825ecaef829d74039f18ee3e248281ef472a374"
+    },
+    {
       "name": "plausible",
       "version": "1.0.0",
       "title": "Plausible Analytics",
@@ -1288,6 +1344,14 @@
       "description": "SQL dashboards and visualisations over many data sources, as a web server, a scheduler and a worker, with a PostgreSQL database backed up daily and Redis for the job queues.",
       "path": "templates/redash/template.yaml",
       "sha256": "68196bf51606fd4a1d1a437df4f7f11897784a165769377b4bdca5420cd3d2ab"
+    },
+    {
+      "name": "redisinsight",
+      "version": "1.0.0",
+      "title": "Redis Insight",
+      "description": "The official browser interface for Redis and Valkey, with a key browser, a command line, a workbench, a profiler and the slow log, behind a password; connections on a volume backed up daily.",
+      "path": "templates/redisinsight/template.yaml",
+      "sha256": "2addfb7b9ac5537a2b34e3e9866966362f17a08f6b97f08d090496f1f8be3404"
     },
     {
       "name": "redmine",
@@ -1458,6 +1522,14 @@
       "sha256": "bd47d95eaf26692ceb451afb46ba86d4089221ae362cc6bb95319f04aab7f42d"
     },
     {
+      "name": "traccar",
+      "version": "1.0.0",
+      "title": "Traccar",
+      "description": "GPS tracking of phones and vehicles on a map, with history, geofences, alerts and reports; admin account from params, PostgreSQL and pictures backed up daily.",
+      "path": "templates/traccar/template.yaml",
+      "sha256": "0f1b37fc679811367f6af129e85caa5168109b1ed6708ff2239fef00f6989cac"
+    },
+    {
       "name": "trilium",
       "version": "1.0.0",
       "title": "Trilium Notes",
@@ -1560,6 +1632,14 @@
       "description": "Personal subscription tracker for recurring costs with reminders, statistics and currency conversion; its SQLite database and uploaded logos on volumes backed up daily.",
       "path": "templates/wallos/template.yaml",
       "sha256": "018ab79bc92e750813411d5fa097a4b2c6ae22e9e99356548461ac0335bb4eef"
+    },
+    {
+      "name": "wastebin",
+      "version": "1.0.0",
+      "title": "wastebin",
+      "description": "Minimal, fast pastebin with syntax highlighting, rendered Markdown, expiry, burn after reading and encryption with a password, SQLite on a volume backed up daily.",
+      "path": "templates/wastebin/template.yaml",
+      "sha256": "bb9470a85d334942b402417b04f155be555b57dbcd424cc5c78310556ac20caf"
     },
     {
       "name": "wekan",
