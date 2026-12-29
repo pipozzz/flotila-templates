@@ -130,6 +130,14 @@
       "sha256": "ce24755d3eb7f93554aa4ae9bb34d90c7c95b7adf1925a5b1b7a9c392471f358"
     },
     {
+      "name": "bytestash",
+      "version": "1.0.0",
+      "title": "ByteStash",
+      "description": "Store for your code snippets with search, categories, syntax highlighting and sharing by link; admin account made on the first start and sign-up closed, SQLite on a volume backed up daily.",
+      "path": "templates/bytestash/template.yaml",
+      "sha256": "654a48dc31eb72e684a7a7dfbd0d2dd71188f92a5166c551f099677ed5522941"
+    },
+    {
       "name": "calcom",
       "version": "1.0.0",
       "title": "Cal.com",
@@ -200,6 +208,14 @@
       "description": "Customizable start page for your apps and links with status checks, widgets, themes and an editor in the browser, behind a password; its configuration on a volume backed up daily.",
       "path": "templates/dashy/template.yaml",
       "sha256": "00767c9fba22cd19c9ead32e68f211c399b699c36783bbddc1e4e49937fe4123"
+    },
+    {
+      "name": "dbgate",
+      "version": "1.0.0",
+      "title": "DbGate",
+      "description": "Database manager in the browser for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQLite, ClickHouse and more, with a query editor, charts and import and export; behind its own sign-in, connections on a volume backed up daily.",
+      "path": "templates/dbgate/template.yaml",
+      "sha256": "dbfb1aee89074c768dc5cdcb6f4c9859accc150c5749374733458750b0ef3691"
     },
     {
       "name": "directus",
@@ -514,6 +530,14 @@
       "sha256": "e081706fbb601960b66d1163007c51a4fce15c68bce30eb1b13111e637d2f518"
     },
     {
+      "name": "homer",
+      "version": "1.0.0",
+      "title": "Homer",
+      "description": "Very light static start page for your apps and links, with search, themes and an installable web app; configured in a YAML file kept by flotila, nothing to back up.",
+      "path": "templates/homer/template.yaml",
+      "sha256": "4c43553fd76d53737e0f8a77e5b4961829904eb0cf27ab5749aede7d4b94e71d"
+    },
+    {
       "name": "hoppscotch",
       "version": "1.0.0",
       "title": "Hoppscotch",
@@ -738,6 +762,14 @@
       "sha256": "4109d7eb92f02b6509ffe5d895d2e10c8e6e0dc61b329f486f80afe47861bb19"
     },
     {
+      "name": "libretranslate",
+      "version": "1.0.0",
+      "title": "LibreTranslate",
+      "description": "Machine translation of texts and documents as a web page and an HTTP API (a Google Translate alternative) that runs on your server; language models kept on a volume.",
+      "path": "templates/libretranslate/template.yaml",
+      "sha256": "24d3603d494c01566aa07afe085d7007039e0f6139cae822473bbab90418a243"
+    },
+    {
       "name": "linkace",
       "version": "1.0.0",
       "title": "LinkAce",
@@ -866,6 +898,14 @@
       "sha256": "a3b5aaed28341c9868c45da5133e04bf148afa88fd0068e63f31c9f85725d2ab"
     },
     {
+      "name": "mermaid-live-editor",
+      "version": "1.0.0",
+      "title": "Mermaid Live Editor",
+      "description": "Editor for diagrams written as text (flowcharts, sequence, Gantt, class and ER diagrams) with a live preview and shareable links; static, diagrams stay in the browser.",
+      "path": "templates/mermaid-live-editor/template.yaml",
+      "sha256": "5ddc2eeb21e26e2b667cf950ff1283242bb074a4ce9b9adacc9d0e2a86f068e8"
+    },
+    {
       "name": "meshcentral",
       "version": "1.0.0",
       "title": "MeshCentral",
@@ -880,6 +920,14 @@
       "description": "Business intelligence: questions, dashboards and alerts over your databases, with its own PostgreSQL database backed up daily.",
       "path": "templates/metabase/template.yaml",
       "sha256": "2d745f6786df10cf934e78321c2f44ef26b23a24ad2de4da316fd9ec89d092c4"
+    },
+    {
+      "name": "metube",
+      "version": "1.0.0",
+      "title": "MeTube",
+      "description": "Web interface of yt-dlp to download videos, playlists and audio from YouTube and many other sites, behind a password; downloads on a volume.",
+      "path": "templates/metube/template.yaml",
+      "sha256": "55c44a1f0e3f19376a1a02f6119b44e3ae2bd986896e2c6a28ed5786ff1b97d3"
     },
     {
       "name": "microbin",
@@ -912,6 +960,14 @@
       "description": "Personal relationship manager to remember contacts, conversations, reminders and important dates, a web service and a cron worker, with a MariaDB database backed up daily; uploads on a volume. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/monica/template.yaml",
       "sha256": "dd1012199b832a811119040a277202132c07bb9e3f769fa541f17f617b2542cb"
+    },
+    {
+      "name": "moodist",
+      "version": "1.0.0",
+      "title": "Moodist",
+      "description": "Ambient sounds for focus and calm (rain, cafe, nature and more) that you mix in the browser, with a timer and notepad; static, no accounts.",
+      "path": "templates/moodist/template.yaml",
+      "sha256": "9990ee85184d0bae824025c43385574058940d470e9418a1c48a1268f722d8bf"
     },
     {
       "name": "n8n",
@@ -1202,6 +1258,14 @@
       "sha256": "84470c357f4d6791417eab860eac16438310686382de1b5db740b37e189579a3"
     },
     {
+      "name": "radicale",
+      "version": "1.0.0",
+      "title": "Radicale",
+      "description": "Small CalDAV and CardDAV server for calendars, to-do lists and contacts, synced with iPhone, Android (DAVx5), Thunderbird and others; account from params, data on a volume backed up daily.",
+      "path": "templates/radicale/template.yaml",
+      "sha256": "8730b5316d9f84ec8be79f2fa8c2ac2bfe44c7bf056a63e3c4adb15a01a38650"
+    },
+    {
       "name": "rallly",
       "version": "1.0.0",
       "title": "Rallly",
@@ -1280,6 +1344,14 @@
       "description": "File server with SFTP, a web client, sharing links and a REST API, users and virtual folders managed in a web admin, with PostgreSQL backed up daily and the files on a volume. Needs flotila 0.36 or newer (extra ports).",
       "path": "templates/sftpgo/template.yaml",
       "sha256": "43ba5cbfa19fc5b51d951867a1c09f59db47ca38db8b46b779b9002feb1519f0"
+    },
+    {
+      "name": "shaarli",
+      "version": "1.0.0",
+      "title": "Shaarli",
+      "description": "Personal, fast bookmark manager with tags, notes, public or private links and RSS, without a database; set up from params, data on a volume backed up daily.",
+      "path": "templates/shaarli/template.yaml",
+      "sha256": "edb9b0de850766e4dda1cce19a16646d39ca110e3380bf6b8aed54e26789a411"
     },
     {
       "name": "shiori",
@@ -1528,6 +1600,14 @@
       "description": "Minimalist, distraction-free blogging that federates with the fediverse (ActivityPub), with MySQL backed up daily, the admin account from params and registration closed. Needs flotila 0.36 or newer (entrypoint).",
       "path": "templates/writefreely/template.yaml",
       "sha256": "d3c53b3569f12aa5eb26e5116a5c5ff7f399d03870691674de4291b742788b60"
+    },
+    {
+      "name": "yopass",
+      "version": "1.0.0",
+      "title": "Yopass",
+      "description": "Share passwords, secrets and files through one-time links that expire; encrypted in the browser, so the server never sees them, kept in Valkey until opened.",
+      "path": "templates/yopass/template.yaml",
+      "sha256": "6745d48724d3132ad130fd235a83f3735ba022741732c9ebc289ae0b03c96f04"
     },
     {
       "name": "yourls",
