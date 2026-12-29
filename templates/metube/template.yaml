@@ -1,0 +1,30 @@
+name: metube
+title: MeTube
+version: "1.0.0"
+description: Web interface of yt-dlp to download videos, playlists and audio from YouTube and many other sites, behind a password; downloads on a volume.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose (the browser asks for it). Files are on the app's volume (/downloads), which is not backed up: turn on backups in the app if you need them, and mind the disk. Sites change often, so update the version when downloads start to fail. Some sites refuse addresses of data centers."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. videos.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/alexta69/metube image", default: "2026.12.25"}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "Opens the page", required: true, secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/alexta69/metube:${version}"
+    labels: {template: metube}
+    env:
+      PUID: "1000"
+      PGID: "1000"
+      MAX_CONCURRENT_DOWNLOADS: "2"
+    services:
+      - name: web
+        port: 8081
+        domains: ["${domain}"]
+        # MeTube has no accounts of its own.
+        basic_auth: [{user: "${admin_user}", password: "${password}"}]
+        # One instance: its queue and files are on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 512
+        # The image's start gives /downloads to PUID.
+        volumes: [{name: downloads, path: /downloads}]

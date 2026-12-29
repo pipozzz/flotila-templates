@@ -1,0 +1,57 @@
+name: bytestash
+title: ByteStash
+version: "1.0.0"
+description: Store for your code snippets with search, categories, syntax highlighting and sharing by link; admin account made on the first start and sign-up closed, SQLite on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. To let others sign up, set ALLOW_NEW_ACCOUNTS to true in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. snippets.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/jordan-dalby/bytestash image", default: "1.6.3"}
+  - {name: admin_user, title: Admin user, description: "3 to 30 letters, digits, - and _", default: admin}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: jwt_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "ghcr.io/jordan-dalby/bytestash:${version}"
+    labels: {template: bytestash}
+    env:
+      JWT_SECRET: "${jwt_secret}"
+      TOKEN_EXPIRY: 7d
+      ALLOW_NEW_ACCOUNTS: "false"
+      ALLOW_PASSWORD_CHANGES: "true"
+      PUBLIC_URL: "https://${domain}"
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # ByteStash lets the first visitor register: the first start does it
+        # with the account from the params, before the edge sends anyone.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            node src/app.js &
+            pid=$!
+            trap 'kill -TERM $pid' TERM INT
+            for i in $(seq 60); do
+              wget -q -O /tmp/config http://127.0.0.1:5000/api/auth/config && break
+              kill -0 $pid; sleep 1
+            done
+            if ! grep -q '"hasUsers":true' /tmp/config; then
+              if ! node -e '
+                const {SETUP_USER: username, SETUP_PASSWORD: password} = process.env;
+                fetch("http://127.0.0.1:5000/api/auth/register", {method: "POST",
+                  headers: {"Content-Type": "application/json"}, body: JSON.stringify({username, password})})
+                  .then(async r => { if (!r.ok) { console.error(await r.text()); process.exit(1); } })' \
+                || ! node src/scripts/admin.js grant "$SETUP_USER"; then
+                echo "creating the admin account failed"; kill $pid; exit 1
+              fi
+            fi
+            wait $pid
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /api/auth/config
+        memory_mb: 256
+        volumes: [{name: data, path: /data/snippets}]

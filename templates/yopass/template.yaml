@@ -1,0 +1,27 @@
+name: yopass
+title: Yopass
+version: "1.0.0"
+description: Share passwords, secrets and files through one-time links that expire; encrypted in the browser, so the server never sees them, kept in Valkey until opened.
+notes: "Open https://${domain}. Anyone who opens the page can create a secret; use the service's Access settings to limit it, but then those who receive a link must pass them too. Secrets live only in Valkey and are not backed up on purpose."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. secret.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the jhaals/yopass image", default: "17.1.0"}
+databases:
+  "${name}-valkey":
+    kind: valkey
+    memory_mb: 256
+apps:
+  "${name}":
+    image: "jhaals/yopass:${version}"
+    labels: {template: yopass}
+    env:
+      DATABASE: redis
+      PORT: "1337"
+    databases:
+      - {db: "${name}-valkey", env: REDIS}
+    services:
+      - name: web
+        port: 1337
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

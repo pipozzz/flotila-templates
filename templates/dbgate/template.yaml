@@ -1,0 +1,27 @@
+name: dbgate
+title: DbGate
+version: "1.0.0"
+description: Database manager in the browser for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQLite, ClickHouse and more, with a query editor, charts and import and export; behind its own sign-in, connections on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Add a connection with the host, port, user and password shown under Credentials on an add-on's page in flotila. Whoever signs in can use every saved connection: consider limiting the site further in the service's Access settings (allowed IPs)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. db.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dbgate/dbgate image", default: 7.4.0-alpine}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "You sign in with it", required: true, secret: true}
+apps:
+  "${name}":
+    image: "dbgate/dbgate:${version}"
+    labels: {template: dbgate}
+    env:
+      LOGIN: "${admin_user}"
+      PASSWORD: "${password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: sessions are in memory, connections on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 512
+        volumes: [{name: data, path: /root/.dbgate}]

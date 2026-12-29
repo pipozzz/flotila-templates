@@ -1,0 +1,19 @@
+name: mermaid-live-editor
+title: Mermaid Live Editor
+version: "1.0.0"
+description: Editor for diagrams written as text (flowcharts, sequence, Gantt, class and ER diagrams) with a live preview and shareable links; static, diagrams stay in the browser.
+notes: "Open https://${domain}. There are no accounts and nothing is stored on the server: a diagram lives in the browser and in the link you share. PNG and SVG links in the Actions menu use the public mermaid.ink service; the download buttons do not."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. diagrams.example.com", required: true}
+  # The project publishes only latest and nightly.
+  - {name: version, title: Version, description: "Tag of the ghcr.io/mermaid-js/mermaid-live-editor image", default: latest}
+apps:
+  "${name}":
+    image: "ghcr.io/mermaid-js/mermaid-live-editor:${version}"
+    labels: {template: mermaid-live-editor}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64
