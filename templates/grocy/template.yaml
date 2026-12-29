@@ -1,0 +1,62 @@
+name: grocy
+title: Grocy
+version: "1.0.0"
+description: Household manager for groceries, stock and expiry dates, shopping lists, recipes, chores and batteries; admin account from params, SQLite database on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the admin password you chose. Add the household under Settings > Manage users. Currency and other settings are in /config/data/config.php on the app's volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. grocy.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/grocy image", default: "4.8.0"}
+  - {name: admin_user, title: Admin user, default: admin}
+  - {name: admin_password, title: Admin password, description: "You sign in with it", required: true, secret: true}
+  - {name: currency, title: Currency, description: "ISO code, e.g. EUR", default: EUR}
+  - {name: time_zone, title: Time zone, description: "e.g. Europe/Berlin", default: Etc/UTC}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/grocy:${version}"
+    labels: {template: grocy}
+    env:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: "${time_zone}"
+      GROCY_CURRENCY: "${currency}"
+      SETUP_ADMIN_USER: "${admin_user}"
+      SETUP_ADMIN_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /login
+        memory_mb: 256
+        # The image's init hands /config to its user (abc).
+        volumes: [{name: config, path: /config}]
+        files:
+          # Runs before the web server: creates the database with the admin
+          # from the params, where Grocy itself would make admin/admin.
+          - path: /custom-cont-init.d/10-database
+            mode: "0755"
+            content: |
+              #!/usr/bin/with-contenv bash
+              [ -f /config/data/.setup-done ] && exit 0
+              cat > /tmp/setup.php <<'PHP'
+              <?php
+              define('GROCY_DATAPATH', '/config/data');
+              define('GROCY_HTTP_USER', getenv('SETUP_ADMIN_USER'));
+              define('GROCY_HTTP_PASSWORD', getenv('SETUP_ADMIN_PASSWORD'));
+              require '/app/www/packages/autoload.php';
+              require GROCY_DATAPATH . '/config.php';
+              require '/app/www/config-dist.php';
+              Grocy\Services\DatabaseMigrationService::GetInstance()->MigrateDatabase();
+              PHP
+              rm -f /config/data/grocy.db
+              if s6-setuidgid abc php /tmp/setup.php; then
+                touch /config/data/.setup-done
+              else
+                # Never serve with the default password.
+                echo "creating the Grocy database failed"
+                rm -f /config/data/grocy.db
+                echo 1 > /run/s6-linux-init-container-results/exitcode
+                /run/s6/basedir/bin/halt
+              fi

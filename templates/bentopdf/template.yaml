@@ -1,0 +1,19 @@
+name: bentopdf
+title: BentoPDF
+version: "1.0.0"
+description: PDF toolkit that works entirely in the browser (merge, split, compress, convert, edit, sign); files never leave your computer, nothing to store.
+notes: "Open https://${domain}. There are no accounts: every file is processed in the visitor's browser and nothing is uploaded. To keep the site to yourself, turn on Sign in with flotila in the service's Access settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. pdf.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/alam00000/bentopdf-simple image", default: "2.8.12"}
+apps:
+  "${name}":
+    # The "simple" build: every tool without the project's marketing pages.
+    image: "ghcr.io/alam00000/bentopdf-simple:${version}"
+    labels: {template: bentopdf}
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

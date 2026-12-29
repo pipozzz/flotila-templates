@@ -1,0 +1,42 @@
+name: dashy
+title: Dashy
+version: "1.0.0"
+description: Customizable start page for your apps and links with status checks, widgets, themes and an editor in the browser, behind a password; its configuration on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose (the browser asks for it). Edit the page with the pencil icon and save to disk; the configuration is /app/user-data/conf.yml on the app's volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. home.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lissy93/dashy image", default: "4.10.11"}
+  - {name: admin_user, title: User, default: admin}
+  - {name: password, title: Password, description: "Opens the dashboard", required: true, secret: true}
+apps:
+  "${name}":
+    image: "lissy93/dashy:${version}"
+    labels: {template: dashy}
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The volume hides the image's first configuration: write one once.
+        entrypoint: [/sbin/tini, --, sh, -c]
+        command:
+          - |-
+            set -e
+            if [ ! -f user-data/conf.yml ]; then
+              printf '%s\n' \
+                'pageInfo:' '  title: Dashboard' \
+                'appConfig:' '  theme: colorful' \
+                'sections:' '  - name: Getting started' '    icon: fas fa-rocket' '    items:' \
+                '      - title: Dashy documentation' '        icon: far fa-book' '        url: https://dashy.to/docs' \
+                '      - title: flotila' '        icon: fas fa-ship' '        url: https://flotila.dev/' \
+                > user-data/conf.yml
+            fi
+            exec node server.js
+        port: 8080
+        domains: ["${domain}"]
+        # Without it anyone could read and save the configuration.
+        basic_auth: [{user: "${admin_user}", password: "${password}"}]
+        # One instance: its configuration is on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 256
+        # The image runs as node (uid 1000).
+        volumes: [{name: data, path: /app/user-data, uid: 1000}]

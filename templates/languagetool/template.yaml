@@ -1,0 +1,22 @@
+name: languagetool
+title: LanguageTool
+version: "1.0.0"
+description: Grammar and spell checker for more than 25 languages as your own HTTP API (a Grammarly alternative), for its browser extensions, editors and scripts; texts stay on your server.
+notes: "The API answers at https://${domain}/v2: try https://${domain}/v2/check?language=en-US&text=This+are+a+test. In LanguageTool's browser extension choose your own server in its settings and enter https://${domain}/v2. The API has no accounts, so anyone who knows the address can use it: limit it with the service's Access settings (allowed IPs) or a rate limit."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. grammar.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the erikvl87/languagetool image", default: "6.8"}
+apps:
+  "${name}":
+    image: "erikvl87/languagetool:${version}"
+    labels: {template: languagetool}
+    env:
+      Java_Xms: 256m
+      Java_Xmx: 1g
+    services:
+      - name: web
+        port: 8010
+        domains: ["${domain}"]
+        health_path: /v2/healthcheck
+        start_timeout: 5m
+        memory_mb: 1536

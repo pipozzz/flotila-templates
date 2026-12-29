@@ -1,0 +1,59 @@
+name: convertx
+title: ConvertX
+version: "1.0.0"
+description: Online converter for more than a thousand formats of images, video, audio, documents and e-books that runs on your server; the account made on the first start and sign-up closed.
+notes: "Open https://${domain} and sign in with ${admin_email} and the password you chose. Converted files are deleted after a day (AUTO_DELETE_EVERY_N_HOURS). To add people, set ACCOUNT_REGISTRATION to true in the app's env while they sign up, then back to false. The image has every converter inside and is large (about 1.5 GB to download), so the first deploy takes a while; give the service more memory for large videos."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. convert.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/c4illin/convertx image", default: v0.20.0}
+  - {name: admin_email, title: Email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Password, description: "You sign in with it", required: true, secret: true}
+  - {name: jwt_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "ghcr.io/c4illin/convertx:${version}"
+    labels: {template: convertx}
+    env:
+      JWT_SECRET: "${jwt_secret}"
+      PUID: "1000"
+      PGID: "1000"
+      ACCOUNT_REGISTRATION: "false"
+      ALLOW_UNAUTHENTICATED: "false"
+      AUTO_DELETE_EVERY_N_HOURS: "24"
+      MAX_CONVERT_PROCESS: "2"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    services:
+      - name: web
+        # ConvertX lets the first visitor register: the first start does it
+        # with the account from the params, before the edge sends anyone.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            /entrypoint.sh /app/convertx &
+            pid=$!
+            trap 'kill -TERM $pid' TERM INT
+            if [ ! -f /app/data/.account-created ]; then
+              for i in $(seq 60); do
+                curl -fs -o /dev/null http://127.0.0.1:3000/healthcheck && break
+                kill -0 $pid; sleep 1
+              done
+              to=$(curl -s -o /dev/null -w '%{redirect_url}' --data-urlencode "email=$SETUP_EMAIL" \
+                --data-urlencode "password=$SETUP_PASSWORD" http://127.0.0.1:3000/register)
+              if [ "$to" != http://127.0.0.1:3000/ ]; then
+                echo "creating the account failed (answer: $to)"; kill $pid; exit 1
+              fi
+              touch /app/data/.account-created
+            fi
+            wait $pid
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: its SQLite database and files are on a volume.
+        count: 1
+        health_path: /healthcheck
+        # The image is large.
+        start_timeout: 15m
+        memory_mb: 1024
+        # The image's start gives /app/data to PUID.
+        volumes: [{name: data, path: /app/data}]

@@ -1,0 +1,18 @@
+name: omni-tools
+title: OmniTools
+version: "1.0.0"
+description: Everyday tools in the browser for images, video, PDF, text, lists, dates and numbers; files stay on your computer, static and stateless.
+notes: "Open https://${domain}. There are no accounts: files are processed in the visitor's browser and nothing is uploaded."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tools.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the iib0011/omni-tools image", default: "0.7.0"}
+apps:
+  "${name}":
+    image: "iib0011/omni-tools:${version}"
+    labels: {template: omni-tools}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64
