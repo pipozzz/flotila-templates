@@ -90,6 +90,14 @@
       "sha256": "e41a7969549e57894d1c855ac2d54e932db253d2b855d3ce8e14052e9fa8b050"
     },
     {
+      "name": "bentopdf",
+      "version": "1.0.0",
+      "title": "BentoPDF",
+      "description": "PDF toolkit that works entirely in the browser (merge, split, compress, convert, edit, sign); files never leave your computer, nothing to store.",
+      "path": "templates/bentopdf/template.yaml",
+      "sha256": "9fc0a02050661e05b2e57fa76c3d5003c4ddd150bd4d43038b0a77282490fd6e"
+    },
+    {
       "name": "beszel",
       "version": "1.0.0",
       "title": "Beszel",
@@ -170,12 +178,28 @@
       "sha256": "69906bf0e9b1af01744e105ba3236a07fc9d723fa0fed62639013074ee4eb8bd"
     },
     {
+      "name": "convertx",
+      "version": "1.0.0",
+      "title": "ConvertX",
+      "description": "Online converter for more than a thousand formats of images, video, audio, documents and e-books that runs on your server; the account made on the first start and sign-up closed.",
+      "path": "templates/convertx/template.yaml",
+      "sha256": "57609f0300d2e531aa8720d335054a15a2d08cb40959bf7f328e47282fc97b51"
+    },
+    {
       "name": "cyberchef",
       "version": "1.0.0",
       "title": "CyberChef",
       "description": "The \"Cyber Swiss Army Knife\" for encoding, decoding, encryption, compression and data analysis in the browser; static, stateless.",
       "path": "templates/cyberchef/template.yaml",
       "sha256": "3a3a68e619677694a4b82c6c64247bd24e09297b29c3f45b0d5687a65461efc8"
+    },
+    {
+      "name": "dashy",
+      "version": "1.0.0",
+      "title": "Dashy",
+      "description": "Customizable start page for your apps and links with status checks, widgets, themes and an editor in the browser, behind a password; its configuration on a volume backed up daily.",
+      "path": "templates/dashy/template.yaml",
+      "sha256": "00767c9fba22cd19c9ead32e68f211c399b699c36783bbddc1e4e49937fe4123"
     },
     {
       "name": "directus",
@@ -280,6 +304,14 @@
       "description": "Simple, fast discussion forum, with MariaDB backed up daily, uploads and extensions on a volume, and the admin account from params (never the image's default flarum/flarum). Needs flotila 0.36 or newer (entrypoint).",
       "path": "templates/flarum/template.yaml",
       "sha256": "356056a7582abbb08a36e268ff912b7e572050a10ec9b6321054d88c4b07ce76"
+    },
+    {
+      "name": "flatnotes",
+      "version": "1.0.0",
+      "title": "flatnotes",
+      "description": "Simple note taking in one flat folder of Markdown files with fast search, tags and wikilinks, no database; notes on a volume backed up daily.",
+      "path": "templates/flatnotes/template.yaml",
+      "sha256": "c953b69a10ec02d176b46bd26fed3767bb5835cfcecbdb7f8b4aab8ca69cba51"
     },
     {
       "name": "flowise",
@@ -408,6 +440,14 @@
       "description": "Spreadsheet-database hybrid with formulas in Python, forms and an API (an Airtable alternative); documents and its home database on a volume.",
       "path": "templates/grist/template.yaml",
       "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
+    },
+    {
+      "name": "grocy",
+      "version": "1.0.0",
+      "title": "Grocy",
+      "description": "Household manager for groceries, stock and expiry dates, shopping lists, recipes, chores and batteries; admin account from params, SQLite database on a volume backed up daily.",
+      "path": "templates/grocy/template.yaml",
+      "sha256": "1ec2f06953a63b367d011d0236e300fec1a8ecc0fa2727e95ee006e970ab7c4d"
     },
     {
       "name": "guacamole",
@@ -674,6 +714,14 @@
       "sha256": "5ba0c22fba66e6375598d66c5179e7aad381abfac949e9239dc03e2a0cf881e5"
     },
     {
+      "name": "languagetool",
+      "version": "1.0.0",
+      "title": "LanguageTool",
+      "description": "Grammar and spell checker for more than 25 languages as your own HTTP API (a Grammarly alternative), for its browser extensions, editors and scripts; texts stay on your server.",
+      "path": "templates/languagetool/template.yaml",
+      "sha256": "745782b90920541a6dc811c6809ced5fa8aa956edb48f85908a97d468ee0c6da"
+    },
+    {
       "name": "leantime",
       "version": "1.0.0",
       "title": "Leantime",
@@ -842,6 +890,14 @@
       "sha256": "2d745f6786df10cf934e78321c2f44ef26b23a24ad2de4da316fd9ec89d092c4"
     },
     {
+      "name": "microbin",
+      "version": "1.0.0",
+      "title": "MicroBin",
+      "description": "Tiny pastebin, file sharing and URL shortener with expiry, burn after reading and encryption; only people with the upload password can post, data on a volume backed up daily.",
+      "path": "templates/microbin/template.yaml",
+      "sha256": "06822f738dd201e760ec2c4a50f449f357efcc00669cad2a9127793a035e358e"
+    },
+    {
       "name": "minecraft",
       "version": "1.0.0",
       "title": "Minecraft server",
@@ -962,6 +1018,14 @@
       "sha256": "c0652bd0b63d3e584e6d3a1f722ac33016cc714128b3a6c82a276f565011fa5b"
     },
     {
+      "name": "omni-tools",
+      "version": "1.0.0",
+      "title": "OmniTools",
+      "description": "Everyday tools in the browser for images, video, PDF, text, lists, dates and numbers; files stay on your computer, static and stateless.",
+      "path": "templates/omni-tools/template.yaml",
+      "sha256": "2e2692333e90577bf5104f15060c6beae06c4d75c1871c6bbc888e241e1c0cd1"
+    },
+    {
       "name": "onedev",
       "version": "1.0.0",
       "title": "OneDev",
@@ -1072,6 +1136,14 @@
       "description": "AI-powered photo library that indexes, tags and finds your pictures and videos, with a MariaDB database backed up daily; originals and the cache on volumes backed up daily.",
       "path": "templates/photoprism/template.yaml",
       "sha256": "35a5952e7fa379e6635643376ea30026ce1017757e29e332d691eb687bb6a27d"
+    },
+    {
+      "name": "phpmyadmin",
+      "version": "1.0.0",
+      "title": "phpMyAdmin",
+      "description": "The well-known web administration of MySQL and MariaDB; sign in with a database's own credentials, stateless.",
+      "path": "templates/phpmyadmin/template.yaml",
+      "sha256": "2c08d404ee51fc589090277f88077014dd7da43b63b73a231a525d496bcd00f2"
     },
     {
       "name": "pinchflat",
@@ -1232,6 +1304,14 @@
       "description": "URL shortener with visit statistics and a REST API, with a PostgreSQL database backed up daily.",
       "path": "templates/shlink/template.yaml",
       "sha256": "b80ca240f3edcc18b87efebd57f239ea4db7e756e18ad0d2c4eacd52f5e9b2fd"
+    },
+    {
+      "name": "silverbullet",
+      "version": "1.0.0",
+      "title": "SilverBullet",
+      "description": "Programmable Markdown notes and personal wiki that also works offline, with links, tasks, queries and Lua scripting; the account and first space made on the first start, notes on a volume backed up daily.",
+      "path": "templates/silverbullet/template.yaml",
+      "sha256": "6e185b11ad8fd03c9fa6c0ca97d80c7002111ea8a844cf14fe11ae7f1dad5643"
     },
     {
       "name": "snipe-it",
