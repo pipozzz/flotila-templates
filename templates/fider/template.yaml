@@ -1,0 +1,78 @@
+name: fider
+title: Fider
+version: "1.0.0"
+description: Feedback board where your users suggest, discuss and vote for ideas, with statuses, tags, webhooks and sign-in by email or OAuth, with PostgreSQL backed up daily. Needs an SMTP server.
+notes: "Fider signs people in by email, so the SMTP settings must work. The first start sends an activation link to ${admin_email}: open it within 48 hours to become the administrator. If it did not arrive, correct the EMAIL_* variables in the app's env, open https://${domain} and have the email sent again."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. feedback.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the getfider/fider image", default: v0.43.0}
+  - {name: site_name, title: Site name, default: Feedback}
+  - {name: admin_name, title: Your name, description: "Shown on the board", default: Admin}
+  - {name: admin_email, title: Admin email, description: "Gets the activation link", required: true}
+  - {name: from_email, title: From email, description: "Sender of Fider's emails, e.g. noreply@example.com", required: true}
+  - {name: smtp_host, title: SMTP host, required: true}
+  - {name: smtp_port, title: SMTP port, description: "587 for STARTTLS; for 465 also set EMAIL_SMTP_ENABLE_IMPLICIT_TLS=true in the app's env", default: "587"}
+  - {name: smtp_user, title: SMTP user, default: ""}
+  - {name: smtp_password, title: SMTP password, description: "Leave empty for a server without sign-in", default: ""}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "getfider/fider:${version}"
+    labels: {template: fider}
+    env:
+      BASE_URL: "https://${domain}"
+      JWT_SECRET: "${jwt_secret}"
+      # The add-on is reached over the private network, without TLS.
+      PGSSLMODE: disable
+      EMAIL: smtp
+      EMAIL_NOREPLY: "${from_email}"
+      EMAIL_SMTP_HOST: "${smtp_host}"
+      EMAIL_SMTP_PORT: "${smtp_port}"
+      EMAIL_SMTP_USERNAME: "${smtp_user}"
+      EMAIL_SMTP_PASSWORD: "${smtp_password}"
+      SETUP_SITE: "${site_name}"
+      SETUP_NAME: "${admin_name}"
+      SETUP_EMAIL: "${admin_email}"
+    databases:
+      - {db: "${name}-db", env: DATABASE_URL}
+    services:
+      - name: web
+        # Fider's sign-up page makes the first visitor the administrator: the
+        # first start signs up the admin from the params instead.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            ./fider migrate
+            ./fider &
+            pid=$!
+            trap 'kill -TERM $pid' TERM INT
+            for i in $(seq 60); do
+              ./fider ping >/dev/null 2>&1 && break
+              kill -0 $pid; sleep 1
+            done
+            json() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
+            request() {
+              exec 3<>/dev/tcp/127.0.0.1/3000
+              printf '%s /%s HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
+                "$1" "$2" "$(printf '%s' "$3" | wc -c)" "$3" >&3
+              head -1 <&3; exec 3>&-
+            }
+            # The sign-up page answers 200 only while there is no site.
+            case "$(request GET signup)" in *" 200 "*)
+              echo "signing up $SETUP_EMAIL"
+              request POST _api/tenants "{\"legalAgreement\":true,\"tenantName\":\"$(json "$SETUP_SITE")\",\"name\":\"$(json "$SETUP_NAME")\",\"email\":\"$(json "$SETUP_EMAIL")\"}" | grep " 200 " \
+                || { echo "creating the site failed"; kill $pid; exit 1; } ;;
+            esac
+            wait $pid
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: it migrates its database on start.
+        count: 1
+        health_path: /_health
+        # The first post loads the language models of its search (about 400 MB).
+        memory_mb: 768

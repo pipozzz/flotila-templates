@@ -1,0 +1,34 @@
+name: cloudbeaver
+title: CloudBeaver
+version: "1.0.0"
+description: Database manager in the browser by the makers of DBeaver, for PostgreSQL, MySQL, MariaDB, SQLite, ClickHouse and many more, with users, teams and an SQL editor; admin account from params, settings on a volume backed up daily.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Add a connection with the host, port, user and password shown under Credentials on an add-on's page in flotila, and people under Administration. Anonymous access is off."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. db.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dbeaver/cloudbeaver image", default: 26.3.1}
+  - {name: admin_user, title: Admin user, description: "Anything but admin or user, which are the names of its teams", default: cbadmin}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters with a digit, a lowercase and an uppercase letter", required: true, secret: true}
+apps:
+  "${name}":
+    image: "dbeaver/cloudbeaver:${version}"
+    labels: {template: cloudbeaver}
+    env:
+      # With these the server sets itself up instead of asking the first visitor.
+      CB_SERVER_NAME: CloudBeaver
+      CB_SERVER_URL: "https://${domain}"
+      CB_ADMIN_NAME: "${admin_user}"
+      CB_ADMIN_PASSWORD: "${admin_password}"
+      CLOUDBEAVER_APP_ANONYMOUS_ACCESS_ENABLED: "false"
+      JAVA_OPTS: "-Xmx768m"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8978
+        domains: ["${domain}"]
+        # One instance: its own database is on a volume.
+        count: 1
+        health_path: /status
+        start_timeout: 5m
+        memory_mb: 1280
+        # The image's start gives the workspace to its user.
+        volumes: [{name: workspace, path: /opt/cloudbeaver/workspace}]

@@ -1,0 +1,30 @@
+name: browserless
+title: Browserless
+version: "1.0.0"
+description: Headless Chromium as a service for Puppeteer and Playwright, with an API for screenshots, PDFs and page content, protected by a token; keeps nothing. Needs flotila 0.36 or newer.
+notes: "Connect Puppeteer or Playwright to wss://${domain}?token=TOKEN, or POST to https://${domain}/pdf?token=TOKEN; the token is TOKEN in the app's env. The browser opens any page it is told to, also inside your network, so give the token only to code you trust. Free under the SSPL; closed-source commercial products need a license (https://www.browserless.io)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chrome.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/browserless/chromium image", default: v2.68.0}
+  - {name: token, title: Token, description: "Sent with every request; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "ghcr.io/browserless/chromium:${version}"
+    labels: {template: browserless}
+    env:
+      TOKEN: "${token}"
+      EXTERNAL: "https://${domain}"
+      CONCURRENT: "4"
+      QUEUED: "10"
+      # Ends a session after a minute.
+      TIMEOUT: "60000"
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        container: {shm_size_mb: 512, init: true}
+        # A client's session stays on one instance.
+        count: 1
+        health: {type: tcp}
+        start_timeout: 10m
+        memory_mb: 2048

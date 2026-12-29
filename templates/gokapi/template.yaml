@@ -1,0 +1,57 @@
+name: gokapi
+title: Gokapi
+version: "1.0.0"
+description: File sharing where only your users upload and anyone with the link downloads, with links that expire after a number of downloads or days, file requests and an API; admin account from params, files on a volume backed up daily.
+notes: "Open https://${domain}/admin and sign in as ${admin_user} with the password you chose; add people under Users. Files are on the app's volume (/data/files), so mind the disk; uploads are limited to 2 GB each (GOKAPI_MAX_FILESIZE in the app's env, in MB)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. files.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the f0rc3/gokapi image", default: v2.2.4}
+  - {name: admin_user, title: Admin user, description: "Lowercase letters and digits, at least 4 characters", default: admin}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+apps:
+  "${name}":
+    image: "f0rc3/gokapi:${version}"
+    labels: {template: gokapi}
+    env:
+      GOKAPI_CONFIG_DIR: /data/config
+      GOKAPI_DATA_DIR: /data/files
+      GOKAPI_MAX_FILESIZE: "2048"
+      # The edge's address, so that Gokapi sees the visitor's.
+      GOKAPI_TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      GOKAPI_LOG_STDOUT: "true"
+      SETUP_URL: "https://${domain}"
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Gokapi's setup page is open to the first visitor: the first start
+        # writes the configuration and the admin account instead.
+        entrypoint: [/sbin/tini, --, sh, -c]
+        command:
+          - |-
+            set -e
+            cd /app
+            if [ ! -f /data/config/.ready ]; then
+              mkdir -p /data/config /data/files
+              salt() { od -An -N20 -tx1 /dev/urandom | tr -d ' \n'; }
+              cat > /data/config/config.json <<JSON
+            {"Authentication": {"Method": 0, "SaltAdmin": "$(salt)", "SaltFiles": "$(salt)", "Username": "$SETUP_USER",
+              "OAuthGroups": [], "OAuthRecheckInterval": 12},
+             "Port": ":53842", "ServerUrl": "$SETUP_URL/", "RedirectUrl": "$SETUP_URL/admin", "PublicName": "Gokapi",
+             "DataDir": "/data/files", "DatabaseUrl": "sqlite:///data/files/gokapi.sqlite", "ConfigVersion": 22,
+             "MaxFileSizeMB": 2048, "MaxMemory": 50, "ChunkSize": 45, "MaxParallelUploads": 3,
+             "Encryption": {"Level": 0, "Cipher": null, "Salt": "", "Checksum": "", "ChecksumSalt": ""},
+             "UseSsl": false, "PicturesAlwaysLocal": false, "SaveIp": false, "IncludeFilename": false}
+            JSON
+              ./gokapi --deployment-password "$SETUP_PASSWORD"
+              touch /data/config/.ready
+            fi
+            exec ./gokapi
+        port: 53842
+        domains: ["${domain}"]
+        # One instance: its SQLite database and files are on a volume.
+        count: 1
+        health_path: /login
+        memory_mb: 256
+        volumes: [{name: data, path: /data}]
