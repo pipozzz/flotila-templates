@@ -43,7 +43,6 @@
   "firefly-iii": {"repo": "https://github.com/firefly-iii/firefly-iii"},
   "flarum": {"repo": "https://github.com/flarum/flarum"},
   "flatnotes": {"repo": "https://github.com/dullage/flatnotes"},
-  "flowise": {"repo": "https://github.com/FlowiseAI/Flowise"},
   "forgejo": {"repo": "https://codeberg.org/forgejo/forgejo", "site": "https://forgejo.org"},
   "freescout": {"repo": "https://github.com/freescout-help-desk/freescout"},
   "freshrss": {"repo": "https://github.com/FreshRSS/FreshRSS"},

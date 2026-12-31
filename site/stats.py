@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes site/stats.json: stars, license, latest release, last activity and
-website of each template's project, for the gallery.
+website of each template's project, for the gallery here and the one in
+flotila (which reads stats.json and logos/ from the registry).
 
 Reads site/projects.json (template -> repository). GitHub needs a token in
 GITHUB_TOKEN or a signed-in gh; Codeberg and GitLab are read without one. A
@@ -120,6 +121,7 @@ def main():
 
     for name, p in projects.items():
         if name in new:
+            new[name]["repo"] = web(p["repo"])  # flotila's gallery reads only this file
             if "site" in p:  # projects.json wins; "" is no website
                 new[name].pop("site", None)
                 if web(p["site"]):
