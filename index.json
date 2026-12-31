@@ -354,14 +354,6 @@
       "sha256": "c953b69a10ec02d176b46bd26fed3767bb5835cfcecbdb7f8b4aab8ca69cba51"
     },
     {
-      "name": "flowise",
-      "version": "1.1.0",
-      "title": "Flowise",
-      "description": "Visual builder for LLM apps and agents, with a PostgreSQL database backed up daily; files on a volume.",
-      "path": "templates/flowise/template.yaml",
-      "sha256": "901b7437a8f2e43959f1f4e06cb2132cc78adf92780a2788d67f8f553f50975b"
-    },
-    {
       "name": "forgejo",
       "version": "1.0.0",
       "title": "Forgejo",
