@@ -189,6 +189,7 @@
   "teslamate": {"repo": "https://github.com/teslamate-org/teslamate"},
   "tooljet": {"repo": "https://github.com/ToolJet/ToolJet"},
   "traccar": {"repo": "https://github.com/traccar/traccar"},
+  "trek": {"repo": "https://github.com/liketrek/TREK"},
   "trilium": {"repo": "https://github.com/TriliumNext/Trilium"},
   "tuwunel": {"repo": "https://github.com/matrix-construct/tuwunel"},
   "twenty": {"repo": "https://github.com/twentyhq/twenty"},
