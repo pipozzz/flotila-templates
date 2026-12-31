@@ -1522,6 +1522,14 @@
       "sha256": "0f1b37fc679811367f6af129e85caa5168109b1ed6708ff2239fef00f6989cac"
     },
     {
+      "name": "trek",
+      "version": "1.0.0",
+      "title": "TREK",
+      "description": "Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, SQLite and uploads on volumes backed up daily.",
+      "path": "templates/trek/template.yaml",
+      "sha256": "b1eaeb9445d69d27b3146fc1d9c3dcc8c1801c49bdae2d7ab90ec06f63a3ee89"
+    },
+    {
       "name": "trilium",
       "version": "1.0.0",
       "title": "Trilium Notes",
