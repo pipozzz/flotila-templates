@@ -9,4 +9,5 @@
 Closes #<!-- the template request, if any -->
 
 CI checks every template with `flotila templates index`; maintainers add
-the README and CHANGELOG lines if you leave them out.
+the README, CHANGELOG and website lines (`site/categories.json`,
+`site/projects.json`, the logo) if you leave them out.

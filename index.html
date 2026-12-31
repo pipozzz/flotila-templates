@@ -100,7 +100,13 @@
             <div class="chips chips-sub" id="feats" role="group" aria-label="What it needs"></div>
           </div>
         </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
+        <div class="list-head">
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+          <div class="sort" id="sort" role="group" aria-label="Sort by">
+            <button type="button" data-sort="" aria-pressed="true">Most stars</button>
+            <button type="button" data-sort="name" aria-pressed="false">A–Z</button>
+          </div>
+        </div>
         <ul class="grid" id="grid" aria-label="Templates"></ul>
         <noscript>
           <p class="notice">This gallery needs JavaScript. The list of templates is also in the
@@ -158,7 +164,7 @@
       <a class="brand brand-foot" href="./" data-nav="home"><img src="site/logo.svg" alt="" width="24" height="24"><span><b>flotila</b> templates</span></a>
       <p>Templates of <a href="https://flotila.dev/">flotila</a>, a small PaaS on HashiCorp Nomad.
         Apache-2.0. <a href="https://github.com/pipozzz/flotila-templates#contributing">Add a template</a>.</p>
-      <p class="muted">The apps belong to their authors; their names are used to describe what a template deploys.</p>
+      <p class="muted">The apps belong to their authors; their names and logos only show what a template deploys and imply no endorsement.</p>
     </div>
   </footer>
 </body>

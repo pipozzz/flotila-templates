@@ -1,0 +1,39 @@
+# Keeps site/stats.json (stars, releases, archived projects) fresh for the
+# website: weekly, and when a project or logo is added on main.
+name: site
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    branches: [main]
+    paths: [site/projects.json, "site/logos/**", site/stats.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: site-stats
+  cancel-in-progress: false
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the projects' numbers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 site/stats.py
+      - name: Commit when changed
+        run: |
+          git add site/stats.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update site/stats.json"
+          # The index workflow may push to main at the same time.
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
