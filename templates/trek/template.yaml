@@ -1,0 +1,59 @@
+name: trek
+title: TREK
+version: "1.0.0"
+description: Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, SQLite and uploads on volumes backed up daily.
+notes: "Open https://${domain}, sign in with ${admin_email} and the password you chose; TREK then asks for a new one. Invite people under Admin, or open sign-up in Admin → Settings. Place search, maps and routing ask TREK's public services (liketrek.com) and OpenStreetMap."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. trips.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the mauriceboe/trek image", default: "5.3.1"}
+  - {name: admin_email, title: Admin email, description: "The admin signs in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "For the first sign-in; TREK asks for a new one then", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "For reminders and scheduled tasks, e.g. Europe/Berlin", default: UTC}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts stored API keys and tokens; generated if empty, keep it", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "mauriceboe/trek:${version}"
+    labels: {template: trek}
+    env:
+      ADMIN_EMAIL: "${admin_email}"
+      ADMIN_PASSWORD: "${admin_password}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      APP_URL: "https://${domain}"
+      ALLOWED_ORIGINS: "https://${domain}"
+      TZ: "${timezone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # TREK lets anyone register by default. The first start makes the
+        # database reachable from inside the container only, closes sign-up
+        # (invites still work, the admin can open it), then starts normally.
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            if [ ! -f /app/data/.signup-closed ]; then
+              HOST=127.0.0.1 trek-entrypoint &
+              pid=$!
+              for i in $(seq 90); do
+                wget -q -O /dev/null http://127.0.0.1:3000/api/health && break
+                kill -0 $pid; sleep 1
+              done
+              kill $pid; wait $pid || true
+              cd /app/server
+              node -e '
+                const db = require("better-sqlite3")("/app/data/travel.db", {fileMustExist: true});
+                db.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)").run("password_registration", "false");
+                db.close();'
+              touch /app/data/.signup-closed
+            fi
+            exec trek-entrypoint
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 1024
+        volumes:
+          - {name: data, path: /app/data}
+          - {name: uploads, path: /app/uploads}
