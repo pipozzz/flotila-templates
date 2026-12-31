@@ -34,6 +34,14 @@
       "sha256": "999471e4476d1ecc742b340cbbd2a4c791929ebb96b5ba4063f76da714514938"
     },
     {
+      "name": "adventurelog",
+      "version": "1.0.0",
+      "title": "AdventureLog",
+      "description": "Travel log and trip planner with a world map of places you have been, collections, itineraries, checklists and photos; PostgreSQL with PostGIS and media on a volume backed up daily, admin account made on the first start and sign-up closed.",
+      "path": "templates/adventurelog/template.yaml",
+      "sha256": "ba6d92761af85235e3bdbecb24719e657097d7d5837219b222a9f964443ab64d"
+    },
+    {
       "name": "affine",
       "version": "1.0.0",
       "title": "AFFiNE",
@@ -226,6 +234,14 @@
       "sha256": "00767c9fba22cd19c9ead32e68f211c399b699c36783bbddc1e4e49937fe4123"
     },
     {
+      "name": "dawarich",
+      "version": "1.0.0",
+      "title": "Dawarich",
+      "description": "Your own location history (an alternative to Google Timeline) with maps, trips, visits and statistics from the phone apps, OwnTracks, Overland or a Google export; PostgreSQL with PostGIS and imports on a volume backed up daily, admin account made on the first start.",
+      "path": "templates/dawarich/template.yaml",
+      "sha256": "0af9c5abd5ed43732231505901ded143214d5c43fe08e04cbc8eb2eb5bf59521"
+    },
+    {
       "name": "dbgate",
       "version": "1.0.0",
       "title": "DbGate",
@@ -320,6 +336,14 @@
       "description": "Virtual whiteboard for hand-drawn-style diagrams; static, drawings stay in the browser.",
       "path": "templates/excalidraw/template.yaml",
       "sha256": "4903a0b1af4ecc14b2bce0174de685a4e3c03a52300dba90eea9fe22a2d89e9f"
+    },
+    {
+      "name": "ezbookkeeping",
+      "version": "1.0.0",
+      "title": "ezBookkeeping",
+      "description": "Lightweight personal bookkeeping for the phone and the desktop with accounts, categories, scheduled transactions, statistics and import from banks and other apps; SQLite and pictures on a volume backed up daily, first user made on the first start and sign-up closed.",
+      "path": "templates/ezbookkeeping/template.yaml",
+      "sha256": "4d9f3a3c29039a37a55b27e64181a52598e9b0b626e4dce7f92113ebfdb33a05"
     },
     {
       "name": "fider",
@@ -1322,6 +1346,14 @@
       "sha256": "9369ca484217b1a48d42df8435a09ec17ed1390a91655d884eba755d1de6fa85"
     },
     {
+      "name": "reactive-resume",
+      "version": "1.0.0",
+      "title": "Reactive Resume",
+      "description": "Resume and cover letter builder with templates, PDF export, public links and an optional AI assistant; PostgreSQL and uploads on a volume backed up daily, first account made on the first start and sign-up closed.",
+      "path": "templates/reactive-resume/template.yaml",
+      "sha256": "46e31bd0bd1ddfbf1b68d8eeba51b23c70bdbc5783d2722e8143883019eb4c27"
+    },
+    {
       "name": "readeck",
       "version": "1.0.0",
       "title": "Readeck",
@@ -1472,6 +1504,14 @@
       "description": "PDF toolbox in the browser (merge, split, convert, OCR, sign); stateless.",
       "path": "templates/stirling-pdf/template.yaml",
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
+    },
+    {
+      "name": "sure",
+      "version": "1.0.0",
+      "title": "Sure",
+      "description": "Personal finance app with accounts, budgets, investments, imports and reports, a web service and a worker with PostgreSQL backed up daily and Redis; admin account made on the first start, others join by invitation only.",
+      "path": "templates/sure/template.yaml",
+      "sha256": "39677ea9fde83d1901954c2c5e80416663bb56071fd498611ab89d25c094ad41"
     },
     {
       "name": "synapse",
@@ -1640,6 +1680,14 @@
       "description": "Minimal, fast pastebin with syntax highlighting, rendered Markdown, expiry, burn after reading and encryption with a password, SQLite on a volume backed up daily.",
       "path": "templates/wastebin/template.yaml",
       "sha256": "bb9470a85d334942b402417b04f155be555b57dbcd424cc5c78310556ac20caf"
+    },
+    {
+      "name": "web-check",
+      "version": "1.0.0",
+      "title": "Web-Check",
+      "description": "All-in-one check of any website with its DNS, TLS, headers, redirects, trackers, open ports, technologies, screenshot and more; nothing stored, open to the project's flotila users only.",
+      "path": "templates/web-check/template.yaml",
+      "sha256": "a57495ea6eab5f2893acf5b58278c6ff009d29321f3672ba4f5cfdc437cbb423"
     },
     {
       "name": "wekan",
