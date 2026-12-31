@@ -379,11 +379,11 @@
     },
     {
       "name": "forgejo",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Forgejo",
       "description": "Community-run Git hosting (a Gitea fork) with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off).",
       "path": "templates/forgejo/template.yaml",
-      "sha256": "d80a4ce781c6aae681ee5ef070c2d9a6d6f7df5b009fb811bae80a5d5a9c71e1"
+      "sha256": "1fd44ed36b7f203ef82ce2280a45789a73e52a44fc0731f47232c076e797ade6"
     },
     {
       "name": "freescout",
