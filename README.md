@@ -79,7 +79,6 @@ offline fallback.
 | [Firefly III](templates/firefly-iii/) `firefly-iii` 1.0.0 | Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length). |
 | [Flarum](templates/flarum/) `flarum` 1.0.0 | Simple, fast discussion forum, with MariaDB backed up daily, uploads and extensions on a volume, and the admin account from params (never the image's default flarum/flarum). Needs flotila 0.36 or newer (entrypoint). |
 | [flatnotes](templates/flatnotes/) `flatnotes` 1.0.0 | Simple note taking in one flat folder of Markdown files with fast search, tags and wikilinks, no database; notes on a volume backed up daily. |
-| [Flowise](templates/flowise/) `flowise` 1.1.0 | Visual builder for LLM apps and agents, with a PostgreSQL database backed up daily; files on a volume. |
 | [Forgejo](templates/forgejo/) `forgejo` 1.0.0 | Community-run Git hosting (a Gitea fork) with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off). |
 | [FreeScout](templates/freescout/) `freescout` 1.0.0 | Help desk and shared inbox (a Help Scout/Zendesk alternative) with mailboxes, tickets and modules, installed on the first start, with a MariaDB database backed up daily; attachments and modules on a volume backed up daily. Needs flotila 0.13 or newer (health check host). |
 | [FreshRSS](templates/freshrss/) `freshrss` 1.0.0 | RSS and Atom feed reader with a web UI and Fever/Google Reader APIs for mobile apps; data on a volume. |
