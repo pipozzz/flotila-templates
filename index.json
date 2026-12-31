@@ -411,11 +411,11 @@
     },
     {
       "name": "ghost",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Ghost",
       "description": "Publishing platform (blog, newsletter) with a MySQL database backed up daily.",
       "path": "templates/ghost/template.yaml",
-      "sha256": "910ba138de10f60933fabc25884b5503016a7bcbcad338f1af20020c57c92602"
+      "sha256": "adb8f8e1bc0fb8ec20ece0dc3647c1b57eedf4ce775532b3817ffda477b92459"
     },
     {
       "name": "ghostfolio",
