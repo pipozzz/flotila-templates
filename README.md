@@ -86,7 +86,7 @@ offline fallback.
 | [FreeScout](templates/freescout/) `freescout` 1.0.0 | Help desk and shared inbox (a Help Scout/Zendesk alternative) with mailboxes, tickets and modules, installed on the first start, with a MariaDB database backed up daily; attachments and modules on a volume backed up daily. Needs flotila 0.13 or newer (health check host). |
 | [FreshRSS](templates/freshrss/) `freshrss` 1.0.0 | RSS and Atom feed reader with a web UI and Fever/Google Reader APIs for mobile apps; data on a volume. |
 | [Gatus](templates/gatus/) `gatus` 1.0.0 | Status page and uptime monitoring of HTTP, TCP, DNS and ICMP endpoints configured in one YAML file, with a PostgreSQL database for results backed up daily. Needs flotila 0.13 or newer (config files). |
-| [Ghost](templates/ghost/) `ghost` 1.0.0 | Publishing platform (blog, newsletter) with a MySQL database backed up daily. |
+| [Ghost](templates/ghost/) `ghost` 1.1.0 | Publishing platform (blog, newsletter) with a MySQL database backed up daily. |
 | [Ghostfolio](templates/ghostfolio/) `ghostfolio` 1.0.0 | Wealth management for stocks, ETFs and crypto that tracks your portfolio's performance, with PostgreSQL backed up daily and Redis as the cache. |
 | [Gitea](templates/gitea/) `gitea` 1.0.0 | Git hosting with issues, pull requests and packages, with a PostgreSQL database backed up daily. Git over HTTPS (SSH off). |
 | [Glance](templates/glance/) `glance` 1.0.0 | Self-hosted start page that puts feeds, calendars, weather, releases and service status in one dashboard, behind its own sign-in; configured in a YAML file kept by flotila. Needs flotila 0.24.1 or newer (config files, secret length). |
