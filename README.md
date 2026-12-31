@@ -260,6 +260,7 @@ index.json                       generated: name, version, path, sha256 per temp
 index.json.sig                   generated: ed25519 signature of index.json
 site/                            the website (index.html, no build step)
 site/categories.json             the category of each template
+site/similar.json                groups of templates that do about the same ("Similar apps")
 site/projects.json               each template's project: repository, website if GitHub's is not it
 site/logos/<name>.webp           the project's logo, made by site/logo.py
 site/stats.json                  generated weekly by site/stats.py: stars, license, latest release
@@ -283,7 +284,8 @@ placeholders (`${name}` is the instance name); see
    expansion). Do not commit the resulting `index.json`.
 3. For the website add the template to `site/categories.json` and
    `site/projects.json`, and a logo if the project has one:
-   `python3 site/logo.py <name> <png or webp>`.
+   `python3 site/logo.py <name> <png or webp>`. When another template does
+   about the same, put them in one group of `site/similar.json`.
 4. Open a pull request. CI runs the same check; after the merge it
    rebuilds `index.json`, signs it with the registry key (the
    `INDEX_SIGNING_KEY` secret) and commits both files.

@@ -40,11 +40,18 @@
     { id: 'redis', label: 'Redis', test: (f) => f.kinds.has('redis') || f.kinds.has('valkey') },
     { id: 'volumes', label: 'Volume only', test: (f) => f.kinds.size === 0 && f.volumes },
     { id: 'stateless', label: 'Stateless', test: (f) => f.kinds.size === 0 && !f.volumes },
+    { id: 'small', label: 'Up to 512 MB', test: (f) => f.memory > 0 && f.memory <= 512 },
   ]
   const KIND_LABEL = {
     postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB', redis: 'Redis', valkey: 'Valkey',
     mongodb: 'MongoDB', clickhouse: 'ClickHouse', s3: 'S3 storage', meilisearch: 'Meilisearch',
     libsql: 'libSQL', nats: 'NATS', rabbitmq: 'RabbitMQ', qdrant: 'Qdrant', redpanda: 'Redpanda',
+  }
+  // What flotila reserves when a template names no memory_mb (MB), from
+  // flotila's internal/app: databases by kind, services, sidecars.
+  const KIND_MEMORY = {
+    postgres: 512, mysql: 768, mariadb: 512, mongodb: 1024, libsql: 256, redis: 256, valkey: 256,
+    clickhouse: 1536, s3: 256, meilisearch: 512, nats: 256, rabbitmq: 512, qdrant: 1024, redpanda: 1024,
   }
   const kindLabel = (k) => KIND_LABEL[k] || k
   // "0 3 * * *" → "daily at 03:00"; other schedules as written.
@@ -60,6 +67,7 @@
     featuresReady: false,
     q: '', c: '', f: '',
     s: '', // '' = most stars first, 'name' = A-Z
+    similar: [], // groups of names that do about the same
     updated: '', // the day the numbers were read
     pushed: false, // the detail was opened by a click here (Back can use history)
   }
@@ -171,9 +179,9 @@
 
   async function loadIndex () {
     const optional = (path) => fetch(path, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-    const [idx, cats, projects, stats] = await Promise.all([
+    const [idx, cats, projects, stats, similar] = await Promise.all([
       fetch('index.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json() }),
-      optional('site/categories.json'), optional('site/projects.json'), optional('site/stats.json'),
+      optional('site/categories.json'), optional('site/projects.json'), optional('site/stats.json'), optional('site/similar.json'),
     ])
     const map = (cats && cats.templates) || {}
     const numbers = (stats && stats.projects) || {}
@@ -194,6 +202,7 @@
       .sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
     list.forEach((t) => { t.hay = fold([t.name, t.title, t.description].join(' ')) })
     state.templates = list
+    state.similar = Array.isArray(similar) ? similar.filter(Array.isArray) : []
     const used = new Set(list.map((t) => t.cat))
     state.cats = [...known].filter(([id]) => used.has(id)).map(([id, label]) => ({ id, label }))
     if (used.has('other')) state.cats.push({ id: 'other', label: 'Other' })
@@ -216,22 +225,44 @@
     return info
   }
 
-  // Databases, services and volumes of a parsed template.
+  const positive = (v) => (Number.isFinite(+v) && +v > 0 ? +v : 0)
+  // The memory one instance reserves: sidecars run beside the app, init and
+  // post_stop tasks before and after it (Service.GroupMemoryMB in flotila).
+  function serviceMemory (s) {
+    const sum = { sidecar: 0, init: 0, post_stop: 0 }
+    for (const c of Array.isArray(s.sidecars) ? s.sidecars : []) if (c) sum[c.lifecycle in sum ? c.lifecycle : 'sidecar'] += positive(c.memory_mb) || 128
+    return sum.sidecar + Math.max(positive(s.memory_mb) || 256, sum.init, sum.post_stop)
+  }
+  // Without a count flotila starts two instances, one when the service has
+  // volumes (App.Defaults in flotila).
+  function instances (s) {
+    if (s.count != null) return positive(s.count)
+    return Array.isArray(s.volumes) && s.volumes.length ? 1 : 2
+  }
+  // 768 → "768 MB", 1536 → "1.5 GB"
+  const memoryText = (mb) => (mb < 1024 ? mb + ' MB' : (mb / 1024).toFixed(1).replace(/\.0$/, '') + ' GB')
+
+  // Databases, services, volumes and memory of a parsed template.
   function facts (doc) {
-    const f = { kinds: new Set(), volumes: false, dbs: [], apps: [], params: [] }
+    const f = { kinds: new Set(), volumes: false, memory: 0, dbs: [], apps: [], params: [] }
     if (!doc) return f
     const dbs = doc.databases && typeof doc.databases === 'object' ? doc.databases : {}
     for (const [name, d] of Object.entries(dbs)) {
       if (!d || typeof d !== 'object') continue
       const kind = String(d.kind || 'postgres')
       f.kinds.add(kind)
-      f.dbs.push({ name, kind, d })
+      const mb = positive(d.memory_mb) || KIND_MEMORY[kind] || 0
+      f.memory += mb * (1 + (positive(d.replicas) || 0))
+      f.dbs.push({ name, kind, d, mb })
     }
     const apps = doc.apps && typeof doc.apps === 'object' ? doc.apps : {}
     for (const [name, a] of Object.entries(apps)) {
       if (!a || typeof a !== 'object') continue
       const services = Array.isArray(a.services) ? a.services.filter((s) => s && typeof s === 'object') : []
-      for (const s of services) if (Array.isArray(s.volumes) && s.volumes.length) f.volumes = true
+      for (const s of services) {
+        if (Array.isArray(s.volumes) && s.volumes.length) f.volumes = true
+        f.memory += serviceMemory(s) * instances(s)
+      }
       f.apps.push({ name, a, services })
     }
     f.params = Array.isArray(doc.params) ? doc.params.filter((p) => p && typeof p === 'object' && p.name) : []
@@ -289,7 +320,8 @@
   }
 
   function openTemplate (name) {
-    history.pushState({ from: galleryURL() }, '', '?t=' + encodeURIComponent(name))
+    // From another template: Back in the page still means the gallery.
+    history.pushState($('#gallery-view').hidden ? null : { from: galleryURL() }, '', '?t=' + encodeURIComponent(name))
     state.pushed = true
     showDetail(name)
   }
@@ -401,6 +433,7 @@
       h('span', { class: 'card-foot' },
         h('span', { class: 'tag tag-cat', text: catLabel }),
         ...badges.map((b) => h('span', { class: 'tag', text: b })),
+        info && info.facts && info.facts.memory ? h('span', { class: 'tag', title: 'Memory it reserves, databases included' }, memoryText(info.facts.memory), h('span', { class: 'visually-hidden', text: ' of memory' })) : null,
         t.stats.archived ? h('span', { class: 'tag tag-warn', text: 'Archived project' }) : null,
       ),
       ),
@@ -494,6 +527,24 @@
     )
   }
 
+  // Templates that do about the same (site/similar.json), known ones first.
+  function similarTo (t) {
+    const names = new Set(state.similar.filter((g) => g.includes(t.name)).flat())
+    return state.templates.filter((x) => x !== t && names.has(x.name))
+      .sort((a, b) => (b.stats.stars || 0) - (a.stats.stars || 0)).slice(0, 6)
+  }
+  function similarBox (t) {
+    const list = similarTo(t)
+    if (!list.length) return null
+    return h('nav', { class: 'similar', 'aria-labelledby': 'similar-h' },
+      h('h2', { id: 'similar-h', text: 'Similar apps' }),
+      h('ul', null, list.map((x) => h('li', null, h('a', {
+        href: '?t=' + encodeURIComponent(x.name),
+        onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); openTemplate(x.name) },
+      }, monogram(x, 'appicon-sm'), h('span', { class: 'similar-title', text: x.title }),
+      x.stats.stars ? h('span', { class: 'stars' }, svg(STAR), h('span', { text: short(x.stats.stars) }), h('span', { class: 'visually-hidden', text: ' stars' })) : null)))))
+  }
+
   // "${domain}" → "‹domain›" for text shown to people.
   const showParams = (s) => String(s == null ? '' : s).replace(/\$\{([a-z_][a-z0-9_]*)\}/gi, '‹$1›')
 
@@ -522,6 +573,7 @@
       const bits = []
       if (Array.isArray(d.extensions) && d.extensions.length) bits.push('extensions ' + d.extensions.join(', '))
       if (d.version) bits.push('version ' + d.version)
+      if (db.mb) bits.push(memoryText(db.mb))
       if (d.backup && d.backup.schedule) bits.push('backed up ' + cronText(d.backup.schedule))
       items.push(h('li', { class: 'res' },
         h('span', { class: 'res-kind res-db', text: kindLabel(db.kind) }),
@@ -535,8 +587,8 @@
         if (s.port) bits.push('port ' + s.port)
         if (Array.isArray(s.domains) && s.domains.length) bits.push('domain ' + s.domains.map(showParams).join(', '))
         else if (!s.port && s.name !== 'worker') bits.push('worker')
-        if (s.count && s.count !== 1) bits.push(s.count + ' instances')
-        if (s.memory_mb) bits.push(s.memory_mb + ' MB')
+        const n = instances(s)
+        bits.push(n === 1 ? memoryText(serviceMemory(s)) : n + ' instances of ' + memoryText(serviceMemory(s)))
         const vols = Array.isArray(s.volumes) ? s.volumes.filter(Boolean).map((v) => (v.name || 'volume') + (v.path ? ' → ' + v.path : '')) : []
         return h('li', null,
           h('code', { text: String(s.name || 'web') }), ' ',
@@ -559,7 +611,9 @@
       ))
     }
     if (!items.length) return h('p', { class: 'muted', text: 'Nothing listed.' })
-    return h('ul', { class: 'resources' }, items)
+    return h('div', null,
+      f.memory ? h('p', { class: 'needs' }, 'Reserves ', h('b', { text: memoryText(f.memory) }), ' of memory in all. Sizes can be changed after the deploy.') : null,
+      h('ul', { class: 'resources' }, items))
   }
 
   function exampleValue (p) {
@@ -709,7 +763,7 @@
               h('a', { href: templatePath(t) }, 'Raw file'))),
           section('changes', 'Changelog', changelog),
         ),
-        h('div', { class: 'd-side-wrap' }, aside, notes),
+        h('div', { class: 'd-side-wrap' }, aside, notes, similarBox(t)),
       ),
     ))
     view.querySelectorAll('.d-sec h2').forEach((n) => n.setAttribute('tabindex', '-1'))
