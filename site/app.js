@@ -2,10 +2,12 @@
 //
 // No build step: everything is read at runtime from this repository on the
 // same origin (index.json, site/categories.json, templates/<name>/…), so a
-// new template shows up as soon as CI regenerates index.json.
+// new template shows up as soon as CI regenerates index.json. Stars,
+// licenses and releases of the projects come from site/stats.json, written
+// weekly by site/stats.py; no visitor's browser asks GitHub for anything.
 //
-// Addresses: ?q=search&c=category&f=feature for the gallery, ?t=<name> (or
-// #<name>) for one template.
+// Addresses: ?q=search&c=category&f=feature&s=name for the gallery, ?t=<name>
+// (or #<name>) for one template.
 (function () {
   'use strict'
 
@@ -57,6 +59,8 @@
     info: new Map(), // name -> {doc, text} | {error}
     featuresReady: false,
     q: '', c: '', f: '',
+    s: '', // '' = most stars first, 'name' = A-Z
+    updated: '', // the day the numbers were read
     pushed: false, // the detail was opened by a click here (Back can use history)
   }
 
@@ -95,13 +99,40 @@
     ? t.path : `templates/${t.name}/template.yaml`)
   const dirOf = (t) => templatePath(t).replace(/template\.yaml$/, '')
 
-  // An app icon: a squircle in the app's hue with its initial.
+  // An app icon: the project's logo on a white squircle, or a squircle in
+  // the app's hue with its initial when there is no logo.
   function monogram (t, cls) {
-    return h('span', {
-      class: 'appicon ' + (cls || ''),
-      'aria-hidden': 'true',
-      style: `--c:${tint(t.name)}`,
-    }, (t.title || t.name).slice(0, 1).toUpperCase())
+    const letter = (t.title || t.name).slice(0, 1).toUpperCase()
+    const icon = h('span', { class: 'appicon ' + (cls || ''), 'aria-hidden': 'true', style: `--c:${tint(t.name)}` })
+    if (t.stats.logo !== true) { icon.textContent = letter; return icon }
+    icon.classList.add('has-logo')
+    icon.appendChild(h('img', {
+      src: `site/logos/${t.name}.webp`, alt: '', width: '160', height: '160', loading: 'lazy', decoding: 'async',
+      onerror: () => { icon.classList.remove('has-logo'); icon.textContent = letter },
+    }))
+    return icon
+  }
+
+  function svg (path, cls) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    for (const [k, v] of Object.entries({ viewBox: '0 0 16 16', width: '14', height: '14', fill: 'currentColor', 'aria-hidden': 'true', class: cls || '' })) s.setAttribute(k, v)
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    p.setAttribute('d', path)
+    s.appendChild(p)
+    return s
+  }
+  const STAR = 'M8 .9l2.2 4.5 4.9.7-3.6 3.5.9 4.9L8 12.2l-4.4 2.3.9-4.9L.9 6.1l4.9-.7z'
+  // 950 → "950", 4740 → "4.7k", 216103 → "216k"
+  function short (n) {
+    if (n < 1000) return String(n)
+    const k = n / 1000
+    return (k < 99.95 ? k.toFixed(1).replace(/\.0$/, '') : String(Math.round(k))) + 'k'
+  }
+  const httpURL = (u) => (typeof u === 'string' && /^https?:\/\//.test(u) ? u : '')
+  // "2026-12-28" → "28 Dec 2026"
+  function day (d) {
+    const t = new Date(d + 'T00:00:00Z')
+    return isNaN(t) ? '' : t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
   }
 
   async function copyText (text, btn) {
@@ -139,11 +170,14 @@
   // ---- data ----
 
   async function loadIndex () {
-    const [idx, cats] = await Promise.all([
+    const optional = (path) => fetch(path, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    const [idx, cats, projects, stats] = await Promise.all([
       fetch('index.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('index.json: HTTP ' + r.status); return r.json() }),
-      fetch('site/categories.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      optional('site/categories.json'), optional('site/projects.json'), optional('site/stats.json'),
     ])
     const map = (cats && cats.templates) || {}
+    const numbers = (stats && stats.projects) || {}
+    state.updated = (stats && stats.updated) || ''
     const known = new Map(((cats && cats.categories) || []).map((c) => [c.id, c.label]))
     const list = (Array.isArray(idx.templates) ? idx.templates : [])
       .filter((t) => t && validName(t.name))
@@ -154,6 +188,8 @@
         version: typeof t.version === 'string' ? t.version : '',
         path: t.path,
         cat: known.has(map[t.name]) ? map[t.name] : 'other',
+        repo: httpURL(((projects || {})[t.name] || {}).repo),
+        stats: numbers[t.name] || {},
       }))
       .sort((a, b) => a.title.localeCompare(b.title, 'en', { sensitivity: 'base' }))
     list.forEach((t) => { t.hay = fold([t.name, t.title, t.description].join(' ')) })
@@ -227,6 +263,7 @@
     state.q = p.get('q') || ''
     state.c = p.get('c') || ''
     state.f = p.get('f') || ''
+    state.s = p.get('s') === 'name' ? 'name' : ''
     return t
   }
 
@@ -235,6 +272,7 @@
     if (state.q) p.set('q', state.q)
     if (state.c) p.set('c', state.c)
     if (state.f) p.set('f', state.f)
+    if (state.s) p.set('s', state.s)
     const s = p.toString()
     return location.pathname + (s ? '?' + s : '')
   }
@@ -287,6 +325,7 @@
     if (!ignoreFeat && feat && state.featuresReady) {
       list = list.filter((t) => { const i = state.info.get(t.name); return i && i.facts && feat.test(i.facts) })
     }
+    if (!state.s) list = list.slice().sort((a, b) => (b.stats.stars || 0) - (a.stats.stars || 0))
     if (words.length) {
       const q = fold(state.q.trim())
       const score = (t) => fold(t.title).startsWith(q) || t.name.startsWith(q) ? 0
@@ -353,13 +392,16 @@
         monogram(t),
         h('span', { class: 'card-head' },
           h('span', { class: 'card-title', text: t.title }),
-          h('span', { class: 'card-meta' }, h('code', { text: t.name }), t.version ? h('span', { class: 'ver', text: 'v' + t.version }) : null),
+          h('span', { class: 'card-meta' },
+            t.stats.stars ? h('span', { class: 'stars' }, svg(STAR), h('span', { 'aria-hidden': 'true', text: short(t.stats.stars) }), h('span', { class: 'visually-hidden', text: `${t.stats.stars} stars` })) : null,
+            h('code', { text: t.name })),
         ),
       ),
       h('span', { class: 'card-desc', text: t.description }),
       h('span', { class: 'card-foot' },
         h('span', { class: 'tag tag-cat', text: catLabel }),
         ...badges.map((b) => h('span', { class: 'tag', text: b })),
+        t.stats.archived ? h('span', { class: 'tag tag-warn', text: 'Archived project' }) : null,
       ),
       ),
     )
@@ -372,6 +414,7 @@
       ? [active.parentElement.id, Array.prototype.indexOf.call(active.parentElement.children, active)] : null
 
     renderChips()
+    document.querySelectorAll('#sort button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sort === state.s)))
     const list = filtered()
     const grid = $('#grid')
     const waiting = state.f && !state.featuresReady
@@ -427,6 +470,28 @@
 
   function section (id, title, ...kids) {
     return h('section', { class: 'd-sec', id, 'aria-labelledby': id + '-h' }, h('h2', { id: id + '-h', text: title }), ...kids)
+  }
+
+  // The project behind the template: its repository, website and numbers.
+  function projectLinks (t) {
+    if (!t.repo) return null
+    const s = t.stats
+    const host = { 'github.com': 'GitHub', 'codeberg.org': 'Codeberg', 'gitlab.com': 'GitLab' }[new URL(t.repo).hostname] || 'Source code'
+    const facts = [
+      s.license ? ['License', s.license] : null,
+      s.release ? ['Latest release', s.release + (day(s.released) ? ` (${day(s.released)})` : '')] : null,
+      day(s.active) ? ['Last activity', day(s.active)] : null,
+    ].filter(Boolean)
+    return h('div', { class: 'project' },
+      h('p', { class: 'project-links' },
+        h('a', { class: 'btn btn-small', href: t.repo, target: '_blank', rel: 'noopener' }, host,
+          s.stars ? h('span', { class: 'stars' }, svg(STAR), h('span', { text: short(s.stars) }), h('span', { class: 'visually-hidden', text: ' stars' })) : null),
+        httpURL(s.site) ? h('a', { class: 'btn btn-small', href: s.site, target: '_blank', rel: 'noopener' }, 'Website ', h('span', { 'aria-hidden': 'true', text: '↗' })) : null,
+      ),
+      facts.length ? h('dl', { class: 'project-facts', title: day(state.updated) ? 'Read on ' + day(state.updated) : null },
+        facts.map(([k, v]) => h('div', null, h('dt', { text: k }), h('dd', { text: v })))) : null,
+      s.archived ? h('p', { class: 'project-warn' }, h('b', { text: 'This project is archived. ' }), 'Its authors no longer develop it, so expect no fixes or security updates.') : null,
+    )
   }
 
   // "${domain}" → "‹domain›" for text shown to people.
@@ -610,10 +675,11 @@
         h('h1', { text: t.title }),
         h('p', { class: 'd-meta' },
           h('code', { text: t.name }),
-          t.version ? h('span', { class: 'ver', text: 'v' + t.version }) : null,
+          t.version ? h('span', { class: 'ver', text: 'template v' + t.version }) : null,
           h('a', { class: 'tag tag-cat', href: '?c=' + encodeURIComponent(t.cat), onclick: (e) => { e.preventDefault(); state.q = ''; state.f = ''; state.c = t.cat; history.pushState(null, '', galleryURL()); showGallery() } }, catLabel),
         ),
         h('p', { class: 'd-desc', text: t.description }),
+        projectLinks(t),
       ),
     )
     const readme = h('div', { class: 'md', 'aria-busy': 'true' }, h('div', { class: 'skeleton-lines', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')))
@@ -811,6 +877,7 @@ apps:
         backToGallery()
       }
     })
+    document.querySelectorAll('#sort button').forEach((b) => b.addEventListener('click', () => setFilter('s', b.dataset.sort)))
     document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.copy, b)))
     document.querySelectorAll('[data-nav="home"]').forEach((a) => a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey) return
