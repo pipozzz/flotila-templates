@@ -8,6 +8,6 @@ environment's **From template**.
 | Param | |
 |---|---|
 | `domain` | required |
-| `version` | default `5-alpine` |
+| `version` | default `6-alpine` |
 
 See [template.yaml](template.yaml) for what it creates.
