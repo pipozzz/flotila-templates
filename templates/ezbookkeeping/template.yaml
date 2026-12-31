@@ -1,0 +1,53 @@
+name: ezbookkeeping
+title: ezBookkeeping
+version: "1.0.0"
+description: Lightweight personal bookkeeping for the phone and the desktop with accounts, categories, scheduled transactions, statistics and import from banks and other apps; SQLite and pictures on a volume backed up daily, first user made on the first start and sign-up closed.
+notes: "Open https://${domain} and sign in as ${user} with the password you chose. To let others sign up, set EBK_USER_ENABLE_REGISTER to true in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. money.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the mayswind/ezbookkeeping image", default: "2.2.0"}
+  - {name: user, title: User, description: "You sign in with it", default: admin}
+  - {name: email, title: Email, description: "Address of your account", required: true}
+  - {name: password, title: Password, description: "At least 6 characters", required: true, secret: true}
+  - {name: currency, title: Default currency, description: "Three-letter code, e.g. EUR", default: EUR}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "mayswind/ezbookkeeping:${version}"
+    labels: {template: ezbookkeeping}
+    env:
+      EBK_SERVER_DOMAIN: "${domain}"
+      EBK_SERVER_ROOT_URL: "https://${domain}/"
+      EBK_SECURITY_SECRET_KEY: "${secret_key}"
+      EBK_DATABASE_DB_PATH: /data/ezbookkeeping.db
+      EBK_STORAGE_LOCAL_FILESYSTEM_PATH: /data/storage/
+      EBK_USER_ENABLE_REGISTER: "false"
+      SETUP_USER: "${user}"
+      SETUP_EMAIL: "${email}"
+      SETUP_PASSWORD: "${password}"
+      SETUP_CURRENCY: "${currency}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Sign-up is closed: the first start adds the user from the params.
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            mkdir -p /data/storage
+            if [ ! -f /data/.user-added ]; then
+              ./ezbookkeeping database update
+              ./ezbookkeeping userdata user-get --username "$SETUP_USER" >/dev/null 2>&1 ||
+                ./ezbookkeeping userdata user-add --username "$SETUP_USER" --email "$SETUP_EMAIL" \
+                  --nickname "$SETUP_USER" --password "$SETUP_PASSWORD" --default-currency "$SETUP_CURRENCY"
+              touch /data/.user-added
+            fi
+            exec ./ezbookkeeping server run
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: its SQLite database is on a volume.
+        count: 1
+        health_path: /healthz.json
+        memory_mb: 256
+        volumes: [{name: data, path: /data, uid: 1000}]

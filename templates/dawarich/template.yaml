@@ -1,0 +1,84 @@
+name: dawarich
+title: Dawarich
+version: "1.0.0"
+description: Your own location history (an alternative to Google Timeline) with maps, trips, visits and statistics from the phone apps, OwnTracks, Overland or a Google export; PostgreSQL with PostGIS and imports on a volume backed up daily, admin account made on the first start.
+notes: "Open https://${domain} and sign in with ${admin_email} and the password you chose. The API key for the phone apps is in the account settings. Sign-up is closed; the admin adds users in the settings. Place names need a geocoding service: set PHOTON_API_HOST or another one in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. places.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the freikin/dawarich image", default: "1.26.6"}
+  - {name: admin_email, title: Admin email, description: "The admin signs in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 12 characters", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions and encrypts stored secrets; generated if empty, keep it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    extensions: [postgis]
+    memory_mb: 512
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "freikin/dawarich:${version}"
+    labels: {template: dawarich}
+    env:
+      RAILS_ENV: production
+      SELF_HOSTED: "true"
+      SECRET_KEY_BASE: "${secret_key_base}"
+      APPLICATION_HOSTS: "${domain}"
+      APPLICATION_PROTOCOL: https
+      TIME_ZONE: "${timezone}"
+      STORE_GEODATA: "true"
+      RAILS_LOG_TO_STDOUT: "true"
+      # Background jobs run inside the web process, as upstream ships it.
+      SIDEKIQ_EMBEDDED: "true"
+      WEB_CONCURRENCY: "0"
+      BACKGROUND_PROCESSING_CONCURRENCY: "2"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        # Not DATABASE_URL: Rails would take the plain postgresql adapter
+        # from it instead of postgis.
+        env: DB_LINK_URL
+        env_parts:
+          host: DATABASE_HOST
+          port: DATABASE_PORT
+          user: DATABASE_USERNAME
+          password: DATABASE_PASSWORD
+          database: DATABASE_NAME
+      - db: "${name}-redis"
+        env: REDIS_URL
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The entrypoint migrates the database and runs this with bundle
+        # exec. Dawarich offers the admin account to the first visitor: the
+        # first start creates it from the params before the server listens.
+        entrypoint: [web-entrypoint.sh]
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            users=$(PGPASSWORD="$DATABASE_PASSWORD" psql -h "$DATABASE_HOST" -p "$DATABASE_PORT" -U "$DATABASE_USERNAME" -d "$DATABASE_NAME" -tAc 'select count(*) from users')
+            if [ "$users" = 0 ]; then
+              bin/rails runner '
+                User.transaction do
+                  User.create!(email: ENV["SETUP_EMAIL"], password: ENV["SETUP_PASSWORD"],
+                    password_confirmation: ENV["SETUP_PASSWORD"], admin: true)
+                  User.mark_setup_complete!
+                end'
+            fi
+            exec bin/rails server -p 3000 -b 0.0.0.0
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: imports and exports are on a volume.
+        count: 1
+        health: {path: /api/v1/health, host: "${domain}"}
+        # The first start loads countries, regions and time zones.
+        start_timeout: 20m
+        shutdown: {timeout: 1m}
+        memory_mb: 2048
+        volumes: [{name: storage, path: /var/app/storage}]

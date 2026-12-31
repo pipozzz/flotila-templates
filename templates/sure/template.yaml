@@ -1,0 +1,75 @@
+name: sure
+title: Sure
+version: "1.0.0"
+description: Personal finance app with accounts, budgets, investments, imports and reports, a web service and a worker with PostgreSQL backed up daily and Redis; admin account made on the first start, others join by invitation only.
+notes: "Open https://${domain} and sign in with ${admin_email} and the password you chose. Invite others in the settings. For AI features set OPENAI_ACCESS_TOKEN in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. finance.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/we-promise/sure image", default: "2026.12.31"}
+  - {name: admin_email, title: Admin email, description: "The admin signs in with it", required: true}
+  - {name: admin_password, title: Admin password, description: 'At least 8 characters with a small and a capital letter, a digit and one of !@#$%^&*(),.?":{}|<>', required: true, secret: true}
+  - {name: secret_key_base, title: Secret key base, description: "Signs sessions and encrypts stored tokens; generated if empty, keep it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/we-promise/sure:${version}"
+    labels: {template: sure}
+    env:
+      SELF_HOSTED: "true"
+      SECRET_KEY_BASE: "${secret_key_base}"
+      APP_DOMAIN: "${domain}"
+      ONBOARDING_STATE: invite_only
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: POSTGRES_USER
+          password: POSTGRES_PASSWORD
+          database: POSTGRES_DB
+      - db: "${name}-redis"
+        env: REDIS_URL
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Sure makes the first visitor the admin: the first start creates
+        # that account from the params before the server listens.
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            ./bin/rails db:prepare
+            users=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc 'select count(*) from users')
+            if [ "$users" = 0 ]; then
+              ./bin/rails runner '
+                User.transaction do
+                  User.create!(email: ENV["SETUP_EMAIL"], password: ENV["SETUP_PASSWORD"],
+                    password_confirmation: ENV["SETUP_PASSWORD"], family: Family.new,
+                    role: User.role_for_new_family_creator)
+                rescue ActiveRecord::RecordInvalid => e
+                  abort "Creating the admin account failed: #{e.message}"
+                end'
+            fi
+            exec ./bin/rails server
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: uploads are on a volume shared with the worker.
+        count: 1
+        health_path: /up
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: storage, path: /rails/storage, uid: 1000}]
+      - name: worker
+        command: ["bundle", "exec", "sidekiq"]
+        count: 1
+        depends_on: [{service: web}]
+        memory_mb: 1024
+        volumes: [{name: storage, path: /rails/storage, from: web}]

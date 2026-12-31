@@ -1,0 +1,75 @@
+name: reactive-resume
+title: Reactive Resume
+version: "1.0.0"
+description: Resume and cover letter builder with templates, PDF export, public links and an optional AI assistant; PostgreSQL and uploads on a volume backed up daily, first account made on the first start and sign-up closed.
+notes: "Open https://${domain} and sign in with ${email} and the password you chose. To let others sign up, set FLAG_DISABLE_SIGNUPS to false in the app's env. Without SMTP_* variables no email is sent."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. resume.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/reactive-resume/reactive-resume image", default: "v6.1.4"}
+  - {name: email, title: Email, description: "You sign in with it", required: true}
+  - {name: password, title: Password, description: "At least 8 characters", required: true, secret: true}
+  - {name: auth_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: encryption_secret, title: Encryption secret, description: "Encrypts saved AI keys; generated if empty, keep it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/reactive-resume/reactive-resume:${version}"
+    labels: {template: reactive-resume}
+    env:
+      APP_URL: "https://${domain}"
+      AUTH_SECRET: "${auth_secret}"
+      ENCRYPTION_SECRET: "${encryption_secret}"
+      FLAG_DISABLE_SIGNUPS: "true"
+      SETUP_EMAIL: "${email}"
+      SETUP_PASSWORD: "${password}"
+    databases:
+      - db: "${name}-db"
+        env: DATABASE_URL
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Sign-up is closed, so the first start opens it on another port,
+        # which nothing outside the container reaches, and creates the
+        # account from the params.
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            if [ ! -f /app/data/.account-created ]; then
+              PORT=3999 FLAG_DISABLE_SIGNUPS=false node apps/server/dist/index.mjs &
+              pid=$!
+              node -e '
+                const base = "http://127.0.0.1:3999", wait = ms => new Promise(r => setTimeout(r, ms));
+                const {APP_URL, SETUP_EMAIL: email, SETUP_PASSWORD: password} = process.env;
+                (async () => {
+                  for (let i = 0; ; i++) {
+                    if (await fetch(base + "/api/health").then(r => r.ok, () => false)) break;
+                    if (i > 90) throw new Error("the server did not start");
+                    await wait(1000);
+                  }
+                  const post = (path, body) => fetch(base + path, {method: "POST", body: JSON.stringify(body),
+                    headers: {"Content-Type": "application/json", Origin: APP_URL}});
+                  const name = email.split("@")[0];
+                  const username = name.toLowerCase().replace(/[^a-z0-9_-]/g, "-").padEnd(3, "0").slice(0, 30);
+                  const r = await post("/api/auth/sign-up/email", {email, password, name, username, displayUsername: username});
+                  if (r.ok) return;
+                  const why = await r.text();
+                  // An earlier start may have made the account already.
+                  if (!(await post("/api/auth/sign-in/email", {email, password})).ok) throw new Error(why);
+                })().catch(e => { console.error("creating the account failed:", e.message); process.exit(1); })' \
+                || { kill $pid; exit 1; }
+              kill $pid; wait $pid || true
+              touch /app/data/.account-created
+            fi
+            exec node apps/server/dist/index.mjs
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: uploads are on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 768
+        volumes: [{name: data, path: /app/data, uid: 1000}]

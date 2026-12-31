@@ -1,0 +1,21 @@
+name: web-check
+title: Web-Check
+version: "1.0.0"
+description: All-in-one check of any website with its DNS, TLS, headers, redirects, trackers, open ports, technologies, screenshot and more; nothing stored, open to the project's flotila users only.
+notes: "Open https://${domain} and sign in with your flotila account: whoever can use it makes requests from your network, so the edge lets in only the project's users. Some checks need API keys in the app's env (GOOGLE_CLOUD_API_KEY, SHODAN_API_KEY)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. check.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lissy93/web-check image", default: "2.4.12"}
+apps:
+  "${name}":
+    image: "lissy93/web-check:${version}"
+    labels: {template: web-check}
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        sign_in: {}
+        # One instance is enough for a tool that keeps no data.
+        count: 1
+        health_path: /
+        memory_mb: 1024
