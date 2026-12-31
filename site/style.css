@@ -393,10 +393,10 @@ a.tag-cat:hover { color: var(--brand-1); text-decoration: underline; }
 .d-sec > h2 { font-size: 20px; letter-spacing: -0.03em; font-weight: 700; margin: 0 0 14px; outline: none; }
 .d-sec + .d-sec { border-top: 1px solid var(--divider); }
 
-.deploy, .notes { background: var(--card); border: 1px solid var(--divider); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
+.deploy, .notes, .similar { background: var(--card); border: 1px solid var(--divider); border-radius: 20px; padding: 22px; box-shadow: var(--shadow); }
 .deploy { position: relative; overflow: hidden; }
 .deploy::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--grad); }
-.deploy h2, .notes h2 { font-size: 17px; margin: 0 0 12px; letter-spacing: -0.02em; font-weight: 700; }
+.deploy h2, .notes h2, .similar h2 { font-size: 17px; margin: 0 0 12px; letter-spacing: -0.02em; font-weight: 700; }
 .deploy-ref { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--code-bg); border: 1px solid var(--divider); border-radius: 12px; padding: 6px 6px 6px 12px; margin-bottom: 16px; }
 .deploy-ref code { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .url-form { display: grid; gap: 6px; margin-bottom: 10px; }
@@ -417,6 +417,15 @@ a.tag-cat:hover { color: var(--brand-1); text-decoration: underline; }
 .deploy .code-box pre code { font-size: 11.5px; }
 .deploy > p { margin: 10px 0 0; }
 .notes { background: var(--brand-soft); border-color: color-mix(in srgb, var(--teal-500) 25%, transparent); box-shadow: none; }
+
+.needs { margin: 0 0 14px; color: var(--text-2); font-size: 14.5px; }
+.needs b { color: var(--text-1); }
+.similar ul { list-style: none; margin: 0 -8px -8px; padding: 0; }
+.similar li a { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; text-decoration: none; color: var(--text-1); font-size: 14px; font-weight: 550; }
+.similar li a:hover { background: var(--bg-soft); }
+.similar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.similar .stars { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.similar .appicon-sm { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; }
 .notes p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .yaml-box pre { max-height: 560px; }
 .pad { padding: 12px; }
