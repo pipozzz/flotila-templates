@@ -1,0 +1,63 @@
+name: kitchenowl
+title: KitchenOwl
+version: "1.0.0"
+description: Shared grocery lists, recipes, meal plans and household expenses with phone apps that sync in real time; account made on the first start and sign-up closed, with a PostgreSQL database and pictures on a volume backed up daily.
+notes: "Open https://${domain}, sign in as ${admin_user} with the password you chose and create a household. The admin adds people in Settings → Server. In the phone apps enter https://${domain} as the server."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. kitchen.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the tombursch/kitchenowl image", default: v0.9.1}
+  - {name: admin_user, title: Admin username, description: "Lowercase, without spaces", default: admin}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "tombursch/kitchenowl:${version}"
+    labels: {template: kitchenowl}
+    env:
+      FRONT_URL: "https://${domain}"
+      JWT_SECRET_KEY: "${jwt_secret}"
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+      DB_DRIVER: postgresql
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # KitchenOwl makes the first visitor the admin: the first start
+        # creates that account from the params before the server listens.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            mkdir -p /data/upload
+            chown -R kitchenowl:kitchenowl /data
+            gosu kitchenowl flask db upgrade
+            gosu kitchenowl python -c '
+            import os
+            from app import app
+            from app.models import User
+            with app.app_context():
+                if User.count() == 0:
+                    name = os.environ["SETUP_USER"]
+                    User.create(name, os.environ["SETUP_PASSWORD"], name, admin=True)
+                    print("created the admin", name)'
+            exec ./entrypoint.sh --ini wsgi.ini:web --gevent 200 --max-fd 1048576
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: pictures are on a volume and live updates in memory.
+        count: 1
+        health_path: /api/health/8M4F88S8ooi4sMbLBfkkV7ctWwgibW6V
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]

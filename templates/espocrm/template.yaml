@@ -1,0 +1,72 @@
+name: espocrm
+title: EspoCRM
+version: "1.0.0"
+description: CRM for sales and support with contacts, leads, deals, cases, calendar, email and a builder for your own fields and entities; admin account made on the first start, with a MariaDB database and files on volumes backed up daily. Needs flotila 0.37 or newer.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. Set up outgoing mail in Administration → Outbound Emails. The daemon service runs scheduled jobs: mail fetching, reminders and workflows."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. crm.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the espocrm/espocrm image", default: "10.1.11"}
+  - {name: admin_user, title: Admin username, default: admin}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: language, title: Language, description: "E.g. en_US, de_DE, cs_CZ, sk_SK", default: en_US}
+databases:
+  "${name}-db":
+    kind: mariadb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "espocrm/espocrm:${version}"
+    labels: {template: espocrm}
+    env:
+      ESPOCRM_SITE_URL: "https://${domain}"
+      ESPOCRM_ADMIN_USERNAME: "${admin_user}"
+      ESPOCRM_ADMIN_PASSWORD: "${admin_password}"
+      ESPOCRM_TIME_ZONE: "${timezone}"
+      ESPOCRM_LANGUAGE: "${language}"
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      # Failed sign-ins are counted per client, not per edge node.
+      ESPOCRM_CONFIG_IP_ADDRESS_SERVER_PARAM: HTTP_X_FORWARDED_FOR
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: ESPOCRM_DATABASE_HOST
+          port: ESPOCRM_DATABASE_PORT
+          user: ESPOCRM_DATABASE_USER
+          password: ESPOCRM_DATABASE_PASSWORD
+          database: ESPOCRM_DATABASE_NAME
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # The image stores the database's address at the install only; it may
+        # change later (another node, a rotated password).
+        command:
+          - bash
+          - -c
+          - |-
+            if [ "$(bin/command config:get isInstalled 2>/dev/null)" = true ]; then
+              bin/command config:set database.host "$ESPOCRM_DATABASE_HOST"
+              bin/command config:set database.port "$ESPOCRM_DATABASE_PORT"
+              bin/command config:set database.password "$ESPOCRM_DATABASE_PASSWORD"
+            fi
+            exec docker-entrypoint.sh apache2-foreground
+        port: 80
+        domains: ["${domain}"]
+        # One instance: config, uploads and customizations are on volumes.
+        count: 1
+        health_path: /
+        start_timeout: 10m
+        memory_mb: 512
+        volumes:
+          - {name: data, path: /var/www/html/data, seed: true}
+          - {name: custom, path: /var/www/html/custom, seed: true}
+          - {name: client-custom, path: /var/www/html/client/custom, seed: true}
+      - name: daemon
+        command: [docker-daemon.sh]
+        count: 1
+        depends_on: [{service: web}]
+        memory_mb: 384
+        volumes:
+          - {name: data, path: /var/www/html/data, from: web}
+          - {name: custom, path: /var/www/html/custom, from: web}
+          - {name: client-custom, path: /var/www/html/client/custom, from: web}

@@ -1,0 +1,122 @@
+name: inventree
+title: InvenTree
+version: "1.0.0"
+description: Inventory and parts management with stock locations, suppliers, purchase and sales orders, bills of materials, builds, barcodes and labels; admin account made on the first start, with PostgreSQL, Redis and files on a volume backed up daily. Needs flotila 0.37 or newer.
+notes: "Open https://${domain} and sign in as ${admin_user} with the password you chose. The first start builds the database, which takes up to ten minutes. Mail needs the INVENTREE_EMAIL_* variables in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. parts.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the inventree/inventree image", default: "1.8.1"}
+  - {name: admin_user, title: Admin username, default: admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "inventree/inventree:${version}"
+    labels: {template: inventree}
+    env:
+      INVENTREE_SITE_URL: "https://${domain}"
+      INVENTREE_SECRET_KEY: "${secret_key}"
+      INVENTREE_ADMIN_USER: "${admin_user}"
+      INVENTREE_ADMIN_EMAIL: "${admin_email}"
+      INVENTREE_ADMIN_PASSWORD: "${admin_password}"
+      INVENTREE_TIMEZONE: "${timezone}"
+      INVENTREE_USE_X_FORWARDED_HOST: "True"
+      INVENTREE_USE_X_FORWARDED_PROTO: "True"
+      INVENTREE_PLUGINS_ENABLED: "True"
+      INVENTREE_GUNICORN_WORKERS: "2"
+      INVENTREE_BACKGROUND_WORKERS: "2"
+      INVENTREE_DB_ENGINE: postgresql
+      SERVER: "${{${name}.server.HOSTPORT}}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: INVENTREE_DB_HOST
+          port: INVENTREE_DB_PORT
+          user: INVENTREE_DB_USER
+          password: INVENTREE_DB_PASSWORD
+          database: INVENTREE_DB_NAME
+      - db: "${name}-redis"
+        env_parts:
+          host: INVENTREE_CACHE_HOST
+          port: INVENTREE_CACHE_PORT
+          password: INVENTREE_CACHE_PASSWORD
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      # The public entry: serves static files and, to signed-in people only,
+      # uploads from the volume, as in InvenTree's own Caddyfile.
+      - name: web
+        entrypoint: [/alloc/data/caddy]
+        command: [run, --config, /etc/caddy/Caddyfile]
+        port: 8080
+        domains: ["${domain}"]
+        count: 1
+        health: {path: /api/system/health/, host: "${domain}"}
+        start_timeout: 20m
+        memory_mb: 128
+        volumes: [{name: data, path: /home/inventree/data, from: server}]
+        sidecars:
+          # The app's image has no web server: this hands over Caddy's binary.
+          - name: caddy
+            image: "caddy:2-alpine"
+            lifecycle: init
+            command: [cp, /usr/bin/caddy, /alloc/data/caddy]
+        files:
+          - path: /etc/caddy/Caddyfile
+            content: |
+              {
+                admin off
+                auto_https off
+                servers {
+                  trusted_proxies static private_ranges
+                }
+              }
+              :8080 {
+                encode gzip
+                request_body {
+                  max_size 100MB
+                }
+                handle_path /static/* {
+                  root * /home/inventree/data/static
+                  file_server
+                }
+                handle_path /media/* {
+                  forward_auth {$SERVER} {
+                    uri /auth/
+                  }
+                  root * /home/inventree/data/media
+                  header Content-Disposition attachment
+                  file_server
+                }
+                handle {
+                  reverse_proxy {$SERVER}
+                }
+              }
+      - name: server
+        command:
+          - bash
+          - -c
+          - |-
+            set -e
+            invoke update --skip-backup
+            exec gunicorn -c ./gunicorn.conf.py InvenTree.wsgi -b 0.0.0.0:8000 --chdir src/backend/InvenTree
+        port: 8000
+        # One instance: uploads, plugins and keys are on a volume.
+        count: 1
+        health: {path: /api/system/health/, host: "${domain}"}
+        start_timeout: 20m
+        memory_mb: 1024
+        volumes: [{name: data, path: /home/inventree/data}]
+      - name: worker
+        command: [invoke, worker]
+        count: 1
+        depends_on: [{service: server}]
+        memory_mb: 768
+        volumes: [{name: data, path: /home/inventree/data, from: server}]

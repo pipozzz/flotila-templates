@@ -13,7 +13,7 @@
   ["vikunja", "planka", "wekan", "kanboard", "leantime", "openproject"],
   ["openproject", "redmine", "leantime"],
   ["calcom", "rallly"],
-  ["mealie", "tandoor"],
+  ["mealie", "tandoor", "kitchenowl"],
   ["libretranslate", "languagetool"],
   ["it-tools", "omni-tools", "cyberchef"],
   ["stirling-pdf", "bentopdf"],
@@ -48,7 +48,7 @@
   ["langfuse", "litellm"],
   ["mattermost", "zulip", "synapse"],
   ["synapse", "tuwunel", "element-web"],
-  ["chatwoot", "freescout"],
+  ["chatwoot", "freescout", "zammad"],
   ["listmonk", "keila", "mautic"],
   ["flarum", "nodebb", "lemmy", "answer"],
   ["mastodon", "gotosocial", "pixelfed", "lemmy"],
@@ -67,7 +67,8 @@
   ["wallos", "actual"],
   ["akaunting", "invoiceshelf", "dolibarr"],
   ["odoo", "dolibarr"],
+  ["espocrm", "twenty"],
   ["kimai", "solidtime", "wakapi"],
-  ["snipe-it", "glpi", "homebox", "netbox"],
+  ["snipe-it", "glpi", "homebox", "inventree", "netbox"],
   ["shlink", "kutt", "yourls"]
 ]
