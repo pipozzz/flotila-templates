@@ -114,6 +114,14 @@
       "sha256": "e11971a8d3a5babd053e2b8f1c6802fa3696d5f15aa3f768e6c4addb226c38f9"
     },
     {
+      "name": "bookorbit",
+      "version": "1.0.0",
+      "title": "BookOrbit",
+      "description": "Library for ebooks, comics and audiobooks with a reader and player in the browser, metadata search, reading progress and sync with Kobo, KOReader and OPDS apps, with a PostgreSQL database and the books on a volume, both backed up daily.",
+      "path": "templates/bookorbit/template.yaml",
+      "sha256": "260d60a8fc02cb20351a9a49cc85c638d5440118ed68afb5d8fa256853ef28de"
+    },
+    {
       "name": "bookstack",
       "version": "1.0.0",
       "title": "BookStack",
@@ -170,6 +178,14 @@
       "sha256": "3c5cd3b1f7f21af08c9498d207e2e12bd46b9fcb3a8161c68a3f734d51f5c351"
     },
     {
+      "name": "cap",
+      "version": "1.0.0",
+      "title": "Cap",
+      "description": "CAPTCHA you host yourself, a light and private replacement for reCAPTCHA, hCaptcha and Turnstile; browsers solve a small proof of work, and a dashboard manages the sites' keys, rules and statistics, with Valkey and the statistics on a volume, both backed up daily.",
+      "path": "templates/cap/template.yaml",
+      "sha256": "797461681b92666234737ae8c8d629aa5b193d763af1df4be9baec99b6c451da"
+    },
+    {
       "name": "changedetection",
       "version": "1.0.0",
       "title": "changedetection.io",
@@ -186,12 +202,28 @@
       "sha256": "1c4d7c3e72420865018363cf469b16ec6b18986a38fc73ec02dad45f462d8d4a"
     },
     {
+      "name": "checkmate",
+      "version": "1.0.0",
+      "title": "Checkmate",
+      "description": "Monitoring of websites, page speed, servers, ports, game servers and Docker containers with incidents, alerts to chat and email, maintenance windows and public status pages, with a MongoDB database backed up daily.",
+      "path": "templates/checkmate/template.yaml",
+      "sha256": "60edc7faa15a894231e1cda01921e85f232c84217bc3fcc5960ae02108e43885"
+    },
+    {
       "name": "cloudbeaver",
       "version": "1.0.0",
       "title": "CloudBeaver",
       "description": "Database manager in the browser by the makers of DBeaver, for PostgreSQL, MySQL, MariaDB, SQLite, ClickHouse and many more, with users, teams and an SQL editor; admin account from params, settings on a volume backed up daily.",
       "path": "templates/cloudbeaver/template.yaml",
       "sha256": "37ab122bf766bf6cb571f818a40f24f229b4424c5dfa80cf67ce9561a625f520"
+    },
+    {
+      "name": "cloudreve",
+      "version": "1.0.0",
+      "title": "Cloudreve",
+      "description": "File sharing and storage for teams with previews, online editing, share links, WebDAV and offline downloads, keeping files on a volume or in S3; admin account made on the first start and sign-up closed, with a PostgreSQL database, both backed up daily.",
+      "path": "templates/cloudreve/template.yaml",
+      "sha256": "b6f09ba352de088143c044878497f88258e4cedcb8ce7f850a60d81bb81cea8c"
     },
     {
       "name": "code-server",
@@ -248,6 +280,14 @@
       "description": "Database manager in the browser for PostgreSQL, MySQL, MariaDB, MongoDB, Redis, SQLite, ClickHouse and more, with a query editor, charts and import and export; behind its own sign-in, connections on a volume backed up daily.",
       "path": "templates/dbgate/template.yaml",
       "sha256": "dbfb1aee89074c768dc5cdcb6f4c9859accc150c5749374733458750b0ef3691"
+    },
+    {
+      "name": "dependency-track",
+      "version": "1.0.0",
+      "title": "Dependency-Track",
+      "description": "OWASP platform that takes in SBOMs of your software and tracks vulnerable, outdated and wrongly licensed components across all projects, with policies and alerts; admin password set before the first start, with a PostgreSQL database backed up daily. Needs 2 GB of memory.",
+      "path": "templates/dependency-track/template.yaml",
+      "sha256": "3b2fa140127d931265bf86362c22a5f1a7284dcf862a06caf77a6acef9ca4b6d"
     },
     {
       "name": "directus",
@@ -1496,6 +1536,14 @@
       "description": "Programmable Markdown notes and personal wiki that also works offline, with links, tasks, queries and Lua scripting; the account and first space made on the first start, notes on a volume backed up daily.",
       "path": "templates/silverbullet/template.yaml",
       "sha256": "6e185b11ad8fd03c9fa6c0ca97d80c7002111ea8a844cf14fe11ae7f1dad5643"
+    },
+    {
+      "name": "siyuan",
+      "version": "1.0.0",
+      "title": "SiYuan",
+      "description": "Personal knowledge base with block-level references, two-way links, databases and flashcards in a Markdown editor, used in the browser and protected by an access code; the workspace is on a volume backed up daily.",
+      "path": "templates/siyuan/template.yaml",
+      "sha256": "8dbd2eee6350b82643717db9d5a3195bc54b0c01677782da02ab206be485551e"
     },
     {
       "name": "snipe-it",
