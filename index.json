@@ -194,6 +194,14 @@
       "sha256": "a28f22ea0b2144f3c73955366a67c66759438755f876a55b6a6045275d06ce7d"
     },
     {
+      "name": "chartdb",
+      "version": "1.0.0",
+      "title": "ChartDB",
+      "description": "Database diagram editor that draws a schema from one query's result, edits it visually and exports it as DDL of another database; the diagrams stay in each visitor's browser and nothing is stored on the server.",
+      "path": "templates/chartdb/template.yaml",
+      "sha256": "a7e1c8dea413f5ea8b92ec52aef35b72a7d32cd1a4de0089084241eeaa0145c1"
+    },
+    {
       "name": "chatwoot",
       "version": "1.0.0",
       "title": "Chatwoot",
@@ -562,6 +570,14 @@
       "sha256": "ca7d5f1ea296d9fe12224c181fc62c2a989ef5a13793a883894a6634470921ca"
     },
     {
+      "name": "growthbook",
+      "version": "1.0.0",
+      "title": "GrowthBook",
+      "description": "Feature flags and A/B tests analyzed over your own data warehouse, with SDKs for many languages; the admin made before the first start, with MongoDB and uploads on a volume, both backed up daily.",
+      "path": "templates/growthbook/template.yaml",
+      "sha256": "f87d443cc9756aa93c3832034b31470536c329f6fbeba501ab750147129ba141"
+    },
+    {
       "name": "guacamole",
       "version": "1.0.0",
       "title": "Apache Guacamole",
@@ -600,6 +616,14 @@
       "description": "Application dashboard with links to your web apps and live stats from some of them; its SQLite database, icons and settings on a volume backed up daily. Needs flotila 0.13 or newer (health check host).",
       "path": "templates/heimdall/template.yaml",
       "sha256": "a47c8623d4ba85cf8fffa0bf2384abd79ba7689fcc1940708e9cd7d95b3f7d2c"
+    },
+    {
+      "name": "heyform",
+      "version": "1.0.0",
+      "title": "HeyForm",
+      "description": "Builder of conversational forms, surveys and quizzes, with logic, themes, results and webhooks; the first account made before the first start and sign-up closed, with MongoDB and uploads on a volume, both backed up daily, and Redis.",
+      "path": "templates/heyform/template.yaml",
+      "sha256": "78a9a4177bb16968b9a17e341062df03114169bdc3ae4fd2fea53f8969ba0784"
     },
     {
       "name": "homarr",
@@ -1088,6 +1112,14 @@
       "description": "Minimalist, fast feed reader with a Fever/Google Reader API for mobile apps, with a PostgreSQL database backed up daily.",
       "path": "templates/miniflux/template.yaml",
       "sha256": "59537aef6ed0b0453d8285f373ef160c881893c751464f6ccc53a67a12816e97"
+    },
+    {
+      "name": "mlflow",
+      "version": "1.0.0",
+      "title": "MLflow",
+      "description": "Tracking of machine learning experiments and LLM traces, with metrics, models and a model registry; sign-in with an admin made on the first start, a PostgreSQL database and artifacts on a volume, both backed up daily.",
+      "path": "templates/mlflow/template.yaml",
+      "sha256": "8096e7eb35aa19c35f4ecbce53f21f445965780296952a20d34327513ed9e6f6"
     },
     {
       "name": "monica",
@@ -1666,6 +1698,14 @@
       "sha256": "0e0eb4d866ca700731204974e3a8503cb2d7758282a87340ff8dc67852e7cb50"
     },
     {
+      "name": "tolgee",
+      "version": "1.0.0",
+      "title": "Tolgee",
+      "description": "Translation management for apps and websites, with an editor, in-context translating, screenshots, imports and exports, and SDKs; the admin made on the first start and sign-up closed, with a PostgreSQL database and uploads on a volume, both backed up daily.",
+      "path": "templates/tolgee/template.yaml",
+      "sha256": "4227f4721ab34682cba94e50494c448905ef334bb79583536c676068b3525e3d"
+    },
+    {
       "name": "tooljet",
       "version": "1.0.0",
       "title": "ToolJet",
@@ -1856,6 +1896,14 @@
       "description": "Minimalist, distraction-free blogging that federates with the fediverse (ActivityPub), with MySQL backed up daily, the admin account from params and registration closed. Needs flotila 0.36 or newer (entrypoint).",
       "path": "templates/writefreely/template.yaml",
       "sha256": "d3c53b3569f12aa5eb26e5116a5c5ff7f399d03870691674de4291b742788b60"
+    },
+    {
+      "name": "yamtrack",
+      "version": "1.0.0",
+      "title": "Yamtrack",
+      "description": "Tracker of the movies, TV shows, anime, manga, games, books and comics you watch, play and read, with a calendar, lists, imports and notifications; the admin made before the first start and sign-up closed, with a PostgreSQL database backed up daily and Redis.",
+      "path": "templates/yamtrack/template.yaml",
+      "sha256": "3be23299397ce6fd64b1f8753cd6a90544d2fa23591bca93771f87fd6847f1b2"
     },
     {
       "name": "yopass",
