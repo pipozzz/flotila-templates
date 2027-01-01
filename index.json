@@ -1699,11 +1699,11 @@
     },
     {
       "name": "uptime-kuma",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "title": "Uptime Kuma",
       "description": "Uptime monitoring and status pages; data on a volume.",
       "path": "templates/uptime-kuma/template.yaml",
-      "sha256": "93ac8c7980db1eb567de98bcdb78b2fe829897c57e539cf6eb908003a00b6576"
+      "sha256": "e555996280eae492ec1ae0c4ad96bbfb38bab39ac4c1cb71ff62b8145e546ab1"
     },
     {
       "name": "vaultwarden",
