@@ -1,0 +1,86 @@
+name: dependency-track
+title: Dependency-Track
+version: "1.0.0"
+description: OWASP platform that takes in SBOMs of your software and tracks vulnerable, outdated and wrongly licensed components across all projects, with policies and alerts; admin password set before the first start, with a PostgreSQL database backed up daily. Needs 2 GB of memory.
+notes: "Open https://${domain} and sign in as admin with the password you chose. Vulnerability data is downloaded in the background and the first time takes hours. Upload SBOMs in the browser, or from CI to https://${domain}/api/v1/bom with the API key of a team (Administration → Access Management → Teams)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sbom.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/dependencytrack apiserver and frontend images", default: "5.2.3"}
+  - {name: admin_password, title: Admin password, description: "Of the user admin", required: true, secret: true}
+  - {name: encryption_key, title: Encryption key, description: "At least 32 characters, encrypts stored secrets; generated if empty. Keep it: the secrets cannot be read without it", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    memory_mb: 512
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}-api":
+    image: "ghcr.io/dependencytrack/apiserver:${version}"
+    labels: {template: dependency-track}
+    env:
+      DT_TELEMETRY_SUBMISSION_DEFAULT_ENABLED: "false"
+      ENCRYPTION_KEY: "${encryption_key}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: DT_DB_HOSTPORT
+          database: DT_DB_NAME
+          user: DT_DATASOURCE_USERNAME
+          password: DT_DATASOURCE_PASSWORD
+    # A new Dependency-Track has the user admin with the password admin: the
+    # server starts here first, where nobody can reach it, and gets the
+    # password from the params. Later it only brings the database up to date.
+    release:
+      - /bin/sh
+      - -c
+      - |-
+        set -e
+        export DT_DATASOURCE_URL="jdbc:postgresql://$DT_DB_HOSTPORT/$DT_DB_NAME"
+        export DT_SECRET_MANAGEMENT_DATABASE_KEK=$(printf %s "$ENCRYPTION_KEY" | head -c 32 | base64)
+        java $JAVA_OPTIONS --add-opens java.base/java.util.concurrent=ALL-UNNAMED --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -cp 'dependency-track-apiserver.jar:lib/*:lib-external/*' org.dependencytrack.Application -context / &
+        pid=$!
+        until wget -q -T 5 -O /dev/null http://127.0.0.1:8080/api/version; do
+          kill -0 "$pid"
+          sleep 3
+        done
+        enc=$(printf %s "$SETUP_PASSWORD" | od -An -v -tx1 | tr -d '\n' | sed 's/ /%/g')
+        if out=$(wget -q -T 60 -O /dev/null --post-data "username=admin&password=admin&newPassword=$enc&confirmPassword=$enc" http://127.0.0.1:8080/api/v1/user/forceChangePassword 2>&1); then
+          echo "set the password of admin"
+        else
+          case "$out" in
+            *" 401"*) echo "the password of admin was set before" ;;
+            *) echo "setting the password of admin failed: $out"; exit 1 ;;
+          esac
+        fi
+        kill "$pid"
+        wait "$pid" || true
+    services:
+      - name: web
+        command:
+          - /bin/sh
+          - -c
+          - |-
+            export DT_DATASOURCE_URL="jdbc:postgresql://$DT_DB_HOSTPORT/$DT_DB_NAME"
+            export DT_SECRET_MANAGEMENT_DATABASE_KEK=$(printf %s "$ENCRYPTION_KEY" | head -c 32 | base64)
+            exec java $JAVA_OPTIONS --add-opens java.base/java.util.concurrent=ALL-UNNAMED --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -cp 'dependency-track-apiserver.jar:lib/*:lib-external/*' org.dependencytrack.Application -context /
+        port: 8080
+        domains: ["${domain}"]
+        path: /api
+        # One instance: uploaded SBOMs wait on the volume.
+        count: 1
+        health_path: /api/version
+        start_timeout: 15m
+        memory_mb: 2048
+        volumes: [{name: data, path: /data, uid: 1000}]
+  "${name}":
+    image: "ghcr.io/dependencytrack/frontend:${version}"
+    labels: {template: dependency-track}
+    env:
+      API_BASE_URL: "https://${domain}"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 64

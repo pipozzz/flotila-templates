@@ -1,0 +1,45 @@
+name: checkmate
+title: Checkmate
+version: "1.0.0"
+description: Monitoring of websites, page speed, servers, ports, game servers and Docker containers with incidents, alerts to chat and email, maintenance windows and public status pages, with a MongoDB database backed up daily.
+notes: "Open https://${domain} and create the first account with the setup token you chose; more people join by invitation. To watch a server's CPU, memory and disk install the Capture agent on it. Alerts by email need SMTP in Settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. uptime.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/bluewave-labs/checkmate image", default: v4.4.0}
+  - {name: setup_token, title: Setup token, description: "Entered once to create the first account, so nobody else can", required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/bluewave-labs/checkmate:${version}"
+    labels: {template: checkmate}
+    env:
+      NODE_ENV: production
+      CLIENT_HOST: "https://${domain}"
+      JWT_SECRET: "${jwt_secret}"
+      SETUP_TOKEN: "${setup_token}"
+      TELEMETRY_ENABLED: "false"
+    databases:
+      - {db: "${name}-db", env: DB_CONNECTION_STRING}
+    services:
+      - name: web
+        # The image's ping asks for a capability containers do not get here; a
+        # plain copy works without it.
+        command:
+          - sh
+          - -c
+          - |-
+            mkdir -p /tmp/bin
+            cp /usr/bin/ping /tmp/bin/ping
+            export PATH=/tmp/bin:$PATH
+            exec node dist/index.js
+        port: 52345
+        domains: ["${domain}"]
+        # One instance: it serves the pages and runs the checks.
+        count: 1
+        health_path: /api/v1/health
+        start_timeout: 10m
+        memory_mb: 768

@@ -1,0 +1,37 @@
+name: cap
+title: Cap
+version: "1.0.0"
+description: CAPTCHA you host yourself, a light and private replacement for reCAPTCHA, hCaptcha and Turnstile; browsers solve a small proof of work, and a dashboard manages the sites' keys, rules and statistics, with Valkey and the statistics on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the admin key you chose, then create a site key. On your page load the widget and set its endpoint to https://${domain}/<site key>/; your server checks the token at https://${domain}/<site key>/siteverify with the secret key. See https://trycap.dev/guide/."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. cap.example.com; visitors' browsers reach it too", required: true}
+  - {name: version, title: Version, description: "Tag of the tiago2/cap image", default: "4.3.1"}
+  - {name: admin_key, title: Admin key, description: "Password of the dashboard and its API, at least 12 characters, better 32", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: valkey
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "tiago2/cap:${version}"
+    labels: {template: cap}
+    env:
+      ADMIN_KEY: "${admin_key}"
+      # Limits count per visitor, not per edge node. Copied into the dashboard
+      # on the first start; behind a CDN pick its header there.
+      RATELIMIT_IP_HEADER: X-Forwarded-For
+      # No daily report of usage numbers and crashes to trycap.dev.
+      CAP_UPDATE_CHECK: "0"
+    databases:
+      - {db: "${name}-db", env: VALKEY_URL}
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: the statistics are a DuckDB file on a volume.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /usr/src/app/data, uid: 1000}]
