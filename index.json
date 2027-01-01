@@ -266,6 +266,14 @@
       "sha256": "00767c9fba22cd19c9ead32e68f211c399b699c36783bbddc1e4e49937fe4123"
     },
     {
+      "name": "databasus",
+      "version": "1.0.0",
+      "title": "Databasus",
+      "description": "Scheduled backups of PostgreSQL, MySQL, MariaDB and MongoDB databases to local disk, S3, Google Drive, SFTP and more, with encryption, retention, restore checks and notifications; the admin made on the first start, with its settings and local backups on a volume.",
+      "path": "templates/databasus/template.yaml",
+      "sha256": "43b06696fd3edf38d830cc19d0da887f7c90937929666f68795948744031338e"
+    },
+    {
       "name": "dawarich",
       "version": "1.0.0",
       "title": "Dawarich",
@@ -738,6 +746,14 @@
       "sha256": "d90d8b7c052c43d8d0fe6c956125f4fff35aaa0d090c0c6e886b51f05272210d"
     },
     {
+      "name": "kaneo",
+      "version": "1.0.0",
+      "title": "Kaneo",
+      "description": "Simple project management with boards, lists, Gantt charts, time tracking and public projects, with an API and an MCP server; the admin made before the first start and sign-up closed, with a PostgreSQL database backed up daily.",
+      "path": "templates/kaneo/template.yaml",
+      "sha256": "3275b8715ae3f4b68bd89cd6bf8b9f58c32768a2995879b55e89d11b032ae46e"
+    },
+    {
       "name": "karakeep",
       "version": "1.0.0",
       "title": "Karakeep",
@@ -1128,6 +1144,14 @@
       "description": "Artifact repository manager (Community Edition) for Maven, npm, PyPI, NuGet, Docker and raw files, with the admin password from params, anonymous access off and the data on a volume backed up daily. Needs flotila 0.36 or newer (entrypoint).",
       "path": "templates/nexus/template.yaml",
       "sha256": "e48a2e45a8a80ecdad37a20d6ecd476a357a610784e2b05aaf536086db7e59cb"
+    },
+    {
+      "name": "nocobase",
+      "version": "1.0.0",
+      "title": "NocoBase",
+      "description": "No-code builder of business apps on your own data, with collections, pages and blocks, workflows, roles and permissions, plugins and AI employees; the admin set before the first start and sign-up closed, with a PostgreSQL database and uploads on a volume, both backed up daily.",
+      "path": "templates/nocobase/template.yaml",
+      "sha256": "bcdc268ba653ae784179784f75191041cd245544d1382b97f604466a5b36b46c"
     },
     {
       "name": "nocodb",
@@ -1586,6 +1610,14 @@
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
     },
     {
+      "name": "superset",
+      "version": "1.0.0",
+      "title": "Apache Superset",
+      "description": "Data exploration and dashboards over SQL databases, with a chart builder, a SQL editor, and roles; the admin made before the first start, with a PostgreSQL database backed up daily.",
+      "path": "templates/superset/template.yaml",
+      "sha256": "a0156d4d1a963f341860d1b823a9e434f4ad67b50973b27be7d1f8b04d311fff"
+    },
+    {
       "name": "sure",
       "version": "1.0.0",
       "title": "Sure",
@@ -1616,6 +1648,14 @@
       "description": "No-code database with a spreadsheet interface on PostgreSQL (an Airtable alternative) with grid, form, kanban and gallery views, with PostgreSQL backed up daily, Redis and its attachments on a volume backed up daily.",
       "path": "templates/teable/template.yaml",
       "sha256": "d56526f9fff6e5cf4c449faea3a58388709327da953bff1e63e44d84ac5f425f"
+    },
+    {
+      "name": "termix",
+      "version": "1.0.0",
+      "title": "Termix",
+      "description": "Server management in the browser with an SSH terminal, tunnels, a remote file manager, Docker and server statistics; the admin made on the first start and sign-up closed, with its encrypted database on a volume backed up daily.",
+      "path": "templates/termix/template.yaml",
+      "sha256": "c3fa737c97d6f2b1c862f8dad3718770dea9f4ddc5c44241d1f5112c13a5f8b6"
     },
     {
       "name": "teslamate",
@@ -1760,6 +1800,14 @@
       "description": "Minimal, fast pastebin with syntax highlighting, rendered Markdown, expiry, burn after reading and encryption with a password, SQLite on a volume backed up daily.",
       "path": "templates/wastebin/template.yaml",
       "sha256": "bb9470a85d334942b402417b04f155be555b57dbcd424cc5c78310556ac20caf"
+    },
+    {
+      "name": "wealthfolio",
+      "version": "1.0.0",
+      "title": "Wealthfolio",
+      "description": "Private tracker of investments and net worth, with accounts, holdings, performance, dividends, goals and CSV import; for one person, behind a password, with its database on a volume backed up daily.",
+      "path": "templates/wealthfolio/template.yaml",
+      "sha256": "cc59f3a00ebecf28afdee2132742d00a96ac234df24aac3534764b71de9eb02b"
     },
     {
       "name": "web-check",
