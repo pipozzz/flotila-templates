@@ -247,7 +247,7 @@ offline fallback.
 | [Typebot](templates/typebot/) `typebot` 1.0.0 | Chatbot builder with a visual flow editor and embeddable bots, as a builder and a viewer app on two domains, with PostgreSQL backed up daily and Valkey. Needs flotila 0.24.1 or newer (secret length). |
 | [Umami](templates/umami/) `umami` 1.0.0 | Privacy-friendly web analytics with a PostgreSQL database backed up daily. |
 | [Unleash](templates/unleash/) `unleash` 1.0.0 | Feature flag management with gradual rollouts, targeting and SDKs for most languages, with a PostgreSQL database backed up daily. |
-| [Uptime Kuma](templates/uptime-kuma/) `uptime-kuma` 1.0.0 | Uptime monitoring and status pages; data on a volume. |
+| [Uptime Kuma](templates/uptime-kuma/) `uptime-kuma` 2.0.0 | Uptime monitoring and status pages; data on a volume. |
 | [Vaultwarden](templates/vaultwarden/) `vaultwarden` 1.0.0 | Password manager compatible with the Bitwarden apps, with a PostgreSQL database backed up daily. |
 | [Verdaccio](templates/verdaccio/) `verdaccio` 1.0.0 | Private npm registry that also caches npmjs.org, for your own packages, with packages and users on a volume. Needs flotila 0.13 or newer (config files). |
 | [Vikunja](templates/vikunja/) `vikunja` 1.0.0 | To-do lists, kanban boards and projects, with a PostgreSQL database backed up daily; attachments on a volume. |
