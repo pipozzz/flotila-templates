@@ -1,0 +1,78 @@
+name: heyform
+title: HeyForm
+version: "1.0.0"
+description: Builder of conversational forms, surveys and quizzes, with logic, themes, results and webhooks; the first account made before the first start and sign-up closed, with MongoDB and uploads on a volume, both backed up daily, and Redis.
+notes: "Open https://${domain} and sign in with the email and password. Sign-up is closed: invite people to your workspace with its invitation link. Email notices need SMTP_FROM, SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD in the app's environment."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. forms.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the heyform/community-edition image", default: "v3.0.8"}
+  - {name: admin_email, title: Email, description: "Signs in the first account", required: true}
+  - {name: admin_password, title: Password, description: "At least 8 characters with a lowercase letter, an uppercase letter and a digit", required: true, secret: true}
+  - {name: session_key, title: Session key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: form_key, title: Form key, description: "Signs the tokens of open forms; generated if empty", secret: true, length: 64}
+  - {name: integration_key, title: Integration key, description: "Encrypts the credentials of integrations; generated if empty. Keep it: they cannot be read without it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "heyform/community-edition:${version}"
+    labels: {template: heyform}
+    env:
+      APP_HOMEPAGE_URL: "https://${domain}"
+      APP_DISABLE_REGISTRATION: "true"
+      # Without email nobody could confirm an address.
+      VERIFY_USER_EMAIL: "false"
+      ENABLE_GOOGLE_FONTS: "false"
+      TRUST_PROXY: "loopback,uniquelocal"
+      SESSION_KEY: "${session_key}"
+      FORM_ENCRYPTION_KEY: "${form_key}"
+      INTEGRATION_ENCRYPTION_KEY: "${integration_key}"
+      # Read by the release command only.
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: MONGO_URI
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    # Makes the first account when there is none: here nobody else can reach
+    # the server while sign-up is open.
+    release:
+      - sh
+      - -c
+      - |-
+        export APP_DISABLE_REGISTRATION=false
+        exec node -e '
+          const { spawn } = require("child_process"), mongoose = require("mongoose"), e = process.env;
+          (async () => {
+            await mongoose.connect(e.MONGO_URI);
+            const users = await mongoose.connection.db.collection("usermodels").estimatedDocumentCount();
+            await mongoose.disconnect();
+            if (users) return console.log("there are accounts already");
+            const main = ["./dist/main.js", "./dist/src/main.js", "./dist/packages/server/main.js"].find((f) => require("fs").existsSync(f));
+            const server = spawn("node", [main], { stdio: "inherit" });
+            server.on("exit", (code) => { console.error("the server ended:", code); process.exit(1); });
+            while (!(await fetch("http://127.0.0.1:9157/health/ready").catch(() => null))?.ok) await new Promise((r) => setTimeout(r, 1000));
+            const r = await fetch("http://127.0.0.1:9157/graphql", { method: "POST", headers: { "content-type": "application/json", "x-device-id": "setup" }, body: JSON.stringify({ query: "mutation($input: SignUpInput!) { signUp(input: $input) }", variables: { input: { name: "Admin", email: e.SETUP_EMAIL, password: e.SETUP_PASSWORD } } }) });
+            const body = await r.json();
+            if (!body.data?.signUp) throw new Error(JSON.stringify(body.errors || body));
+            console.log("made the first account");
+          })().then(() => process.exit(0), (x) => { console.error(x.message); process.exit(1); });
+        '
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        port: 9157
+        domains: ["${domain}"]
+        # One instance: uploads are on a volume.
+        count: 1
+        health_path: /health/ready
+        memory_mb: 768
+        volumes: [{name: uploads, path: /app/packages/server/static/upload}]

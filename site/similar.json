@@ -45,7 +45,7 @@
   ["langflow", "n8n"],
   ["open-webui", "librechat"],
   ["ollama", "open-webui", "litellm"],
-  ["langfuse", "litellm"],
+  ["langfuse", "mlflow", "litellm"],
   ["mattermost", "zulip", "synapse"],
   ["synapse", "tuwunel", "element-web"],
   ["chatwoot", "freescout", "zammad"],
@@ -70,5 +70,8 @@
   ["espocrm", "twenty"],
   ["kimai", "solidtime", "wakapi"],
   ["snipe-it", "glpi", "homebox", "inventree", "netbox"],
-  ["shlink", "kutt", "yourls"]
+  ["shlink", "kutt", "yourls"],
+  ["typebot", "heyform"],
+  ["unleash", "growthbook"],
+  ["drawio", "chartdb"]
 ]

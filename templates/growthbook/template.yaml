@@ -1,0 +1,70 @@
+name: growthbook
+title: GrowthBook
+version: "1.0.0"
+description: Feature flags and A/B tests analyzed over your own data warehouse, with SDKs for many languages; the admin made before the first start, with MongoDB and uploads on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the admin's email and password. SDKs connect to https://${api_domain}, which needs its DNS record too. Invite people under Settings → Members: others can make an account, but it sees nothing without an invitation."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the UI, e.g. growthbook.example.com", required: true}
+  - {name: api_domain, title: API domain, description: "Public domain of the API, which the UI and SDKs call, e.g. growthbook-api.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the growthbook/growthbook image", default: "5.2.2"}
+  - {name: organization, title: Organization, description: "Name of your organization, at least 3 characters", default: "My organization"}
+  - {name: admin_email, title: Admin email, description: "Signs in the administrator", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts the credentials of data sources; generated if empty. Keep it: they cannot be read without it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: mongodb
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "growthbook/growthbook:${version}"
+    labels: {template: growthbook}
+    env:
+      NODE_ENV: production
+      APP_ORIGIN: "https://${domain}"
+      API_HOST: "https://${api_domain}"
+      JWT_SECRET: "${jwt_secret}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      DISABLE_TELEMETRY: "true"
+      # Read by the release command only.
+      SETUP_ORGANIZATION: "${organization}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: MONGODB_URI
+    # The first visitor could take the administrator's account: it is made
+    # here, where nobody else can reach the server. Later runs change nothing.
+    release:
+      - node
+      - -e
+      - |-
+        const { spawn } = require("child_process"), e = process.env;
+        const server = spawn("node", ["dist/server.js"], { cwd: "packages/back-end", stdio: "inherit" });
+        server.on("exit", (code) => { console.error("the server ended:", code); process.exit(1); });
+        (async () => {
+          while (!(await fetch("http://127.0.0.1:3100/healthcheck").catch(() => null))?.ok) await new Promise((r) => setTimeout(r, 1000));
+          const r = await fetch("http://127.0.0.1:3100/auth/firsttime", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: e.SETUP_EMAIL, password: e.SETUP_PASSWORD, name: "Admin", companyname: e.SETUP_ORGANIZATION }) });
+          const text = await r.text();
+          if (r.ok) return console.log("made the administrator");
+          if (!text.includes("already configured")) throw new Error(r.status + " " + text);
+        })().then(() => process.exit(0), (x) => { console.error(x.message); process.exit(1); });
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: api
+        command: [node, scripts/run-apps.js, start, ecosystem.config.js, --only, back-end]
+        port: 3100
+        domains: ["${api_domain}"]
+        # One instance: uploads are on a volume.
+        count: 1
+        health_path: /healthcheck
+        start_timeout: 5m
+        memory_mb: 1024
+        volumes: [{name: uploads, path: /usr/local/src/app/packages/back-end/uploads, uid: 1000}]
+      - name: web
+        command: [node, scripts/run-apps.js, start, ecosystem.config.js, --only, front-end]
+        port: 3000
+        domains: ["${domain}"]
+        health_path: /
+        memory_mb: 512

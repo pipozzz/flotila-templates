@@ -1,0 +1,54 @@
+name: tolgee
+title: Tolgee
+version: "1.0.0"
+description: Translation management for apps and websites, with an editor, in-context translating, screenshots, imports and exports, and SDKs; the admin made on the first start and sign-up closed, with a PostgreSQL database and uploads on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the admin's username and password. Sign-up is closed: invite people to a project or an organization. Invitations by email and machine translation need their settings from https://docs.tolgee.io/platform/self_hosting/configuration in the app's environment."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. translate.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the tolgee/tolgee image", default: "v3.270.10"}
+  - {name: admin_user, title: Admin username, description: "Signs in the administrator", default: admin}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "tolgee/tolgee:${version}"
+    labels: {template: tolgee}
+    env:
+      TOLGEE_AUTHENTICATION_ENABLED: "true"
+      TOLGEE_AUTHENTICATION_REGISTRATIONS_ALLOWED: "false"
+      TOLGEE_AUTHENTICATION_INITIAL_USERNAME: "${admin_user}"
+      TOLGEE_AUTHENTICATION_INITIAL_PASSWORD: "${admin_password}"
+      TOLGEE_AUTHENTICATION_JWT_SECRET: "${jwt_secret}"
+      TOLGEE_FRONT_END_URL: "https://${domain}"
+      TOLGEE_BACK_END_URL: "https://${domain}"
+      TOLGEE_FILE_STORAGE_URL: "https://${domain}"
+      TOLGEE_POSTGRES_AUTOSTART_ENABLED: "false"
+      TOLGEE_TELEMETRY_ENABLED: "false"
+      JAVA_OPTS: "-XX:MaxRAMPercentage=60"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          hostport: DB_HOSTPORT
+          database: DB_NAME
+          user: SPRING_DATASOURCE_USERNAME
+          password: SPRING_DATASOURCE_PASSWORD
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            export SPRING_DATASOURCE_URL="jdbc:postgresql://$DB_HOSTPORT/$DB_NAME"
+            exec /app/cmd.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: uploads are on a volume.
+        count: 1
+        health_path: /actuator/health
+        start_timeout: 10m
+        memory_mb: 1536
+        volumes: [{name: data, path: /data}]

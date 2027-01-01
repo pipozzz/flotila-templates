@@ -1,0 +1,64 @@
+name: yamtrack
+title: Yamtrack
+version: "1.0.0"
+description: Tracker of the movies, TV shows, anime, manga, games, books and comics you watch, play and read, with a calendar, lists, imports and notifications; the admin made before the first start and sign-up closed, with a PostgreSQL database backed up daily and Redis.
+notes: "Open https://${domain} and sign in with the admin's username and password. Sign-up is closed: set REGISTRATION to True in the app's environment while others make their accounts."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. track.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/fuzzygrim/yamtrack image", default: "0.27.0"}
+  - {name: admin_user, title: Admin username, description: "Signs in the administrator", default: admin}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: secret, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/fuzzygrim/yamtrack:${version}"
+    labels: {template: yamtrack}
+    env:
+      SECRET: "${secret}"
+      URLS: "https://${domain}"
+      REGISTRATION: "False"
+      TZ: "${timezone}"
+      # Read by the release command only.
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          database: DB_NAME
+          user: DB_USER
+          password: DB_PASSWORD
+      - db: "${name}-redis"
+        env: REDIS_URL
+    # Migrates the database, and makes the administrator when there is no user.
+    release:
+      - sh
+      - -c
+      - |-
+        set -e
+        python manage.py migrate --noinput
+        python manage.py shell -c '
+        import os
+        from users.models import User
+        if not User.objects.exists():
+            User.objects.create_superuser(os.environ["SETUP_USER"], password=os.environ["SETUP_PASSWORD"])
+            print("made the administrator")
+        '
+    services:
+      - name: web
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: it runs the scheduler of its background jobs.
+        count: 1
+        # Not /health/: it fails whenever the background worker is slow to answer.
+        health_path: /accounts/login/
+        start_timeout: 10m
+        memory_mb: 768
