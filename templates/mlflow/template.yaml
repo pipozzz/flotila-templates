@@ -1,0 +1,53 @@
+name: mlflow
+title: MLflow
+version: "1.0.0"
+description: Tracking of machine learning experiments and LLM traces, with metrics, models and a model registry; sign-in with an admin made on the first start, a PostgreSQL database and artifacts on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the admin's username and password. Clients use MLFLOW_TRACKING_URI=https://${domain} with MLFLOW_TRACKING_USERNAME and MLFLOW_TRACKING_PASSWORD. The admin adds users at https://${domain}/signup; they can read everything, and change what they made or were given."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. mlflow.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/mlflow/mlflow image; take one that ends with -full, the others have no database driver", default: "v3.19.0-full"}
+  - {name: admin_user, title: Admin username, description: "Signs in the administrator", default: admin}
+  - {name: admin_password, title: Admin password, description: "At least 12 characters", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs forms; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/mlflow/mlflow:${version}"
+    labels: {template: mlflow}
+    env:
+      # Read on the first start only.
+      MLFLOW_AUTH_ADMIN_USERNAME: "${admin_user}"
+      MLFLOW_AUTH_ADMIN_PASSWORD: "${admin_password}"
+      MLFLOW_FLASK_SERVER_SECRET_KEY: "${secret_key}"
+      MLFLOW_AUTH_CONFIG_PATH: /tmp/auth.ini
+      MLFLOW_SERVER_ALLOWED_HOSTS: "${domain}"
+      MLFLOW_SERVER_CORS_ALLOWED_ORIGINS: "https://${domain}"
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      # Its job workers (scheduled scorers, prompt optimization) need some 2 GB more.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    databases:
+      - db: "${name}-db"
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        command:
+          - bash
+          - -c
+          - |-
+            set -e
+            umask 077
+            uri="$(echo "$DATABASE_URL" | sed 's#^[a-z]*:#postgresql:#')"
+            printf '[mlflow]\ndefault_permission = READ\ndatabase_uri = %s\nauthorization_function = mlflow.server.auth:authenticate_request_basic_auth\n' "$uri" > "$MLFLOW_AUTH_CONFIG_PATH"
+            mlflow db upgrade "$uri"
+            exec mlflow server --host 0.0.0.0 --port 5000 --workers 2 --app-name basic-auth --backend-store-uri "$uri" --artifacts-destination /data/artifacts
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: artifacts are on a volume.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 1280
+        volumes: [{name: data, path: /data}]
