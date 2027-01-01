@@ -1,0 +1,30 @@
+name: siyuan
+title: SiYuan
+version: "1.0.0"
+description: Personal knowledge base with block-level references, two-way links, databases and flashcards in a Markdown editor, used in the browser and protected by an access code; the workspace is on a volume backed up daily.
+notes: "Open https://${domain} and enter the access code you chose. SiYuan is for one person: everyone with the code sees and edits the same workspace. The desktop and phone apps sync through S3 or WebDAV (Settings → Cloud)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the b3log/siyuan image", default: v3.9.1}
+  - {name: access_code, title: Access code, description: "The only protection of your notes: choose a long one", required: true, secret: true}
+  - {name: language, title: Language, description: "E.g. en, de, es, fr, sk", default: en}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin; dates of daily notes", default: UTC}
+apps:
+  "${name}":
+    image: "b3log/siyuan:${version}"
+    labels: {template: siyuan}
+    env:
+      SIYUAN_ACCESS_AUTH_CODE: "${access_code}"
+      SIYUAN_LANG: "${language}"
+      TZ: "${timezone}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 6806
+        domains: ["${domain}"]
+        # One instance: the workspace is files and SQLite on a volume.
+        count: 1
+        health_path: /api/system/version
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: workspace, path: /siyuan/workspace}]

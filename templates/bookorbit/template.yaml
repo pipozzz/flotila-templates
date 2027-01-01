@@ -1,0 +1,53 @@
+name: bookorbit
+title: BookOrbit
+version: "1.0.0"
+description: Library for ebooks, comics and audiobooks with a reader and player in the browser, metadata search, reading progress and sync with Kobo, KOReader and OPDS apps, with a PostgreSQL database and the books on a volume, both backed up daily.
+notes: "Open https://${domain} and create the admin with the setup token you chose. Then add a library with the folder /books, which is on the volume, and upload books in the browser. Sign-up stays closed until you open it."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. books.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/bookorbit/bookorbit image", default: "3.14.0"}
+  - {name: setup_token, title: Setup token, description: "Entered once to create the admin, so nobody else can", required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts saved mail, AI and download passwords; generated if empty", secret: true, length: 64}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: postgres
+    extensions: [vector]
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/bookorbit/bookorbit:${version}"
+    labels: {template: bookorbit}
+    env:
+      APP_URL: "https://${domain}"
+      CLIENT_URL: "https://${domain}"
+      JWT_SECRET: "${jwt_secret}"
+      SETUP_BOOTSTRAP_TOKEN: "${setup_token}"
+      ENCRYPTION_KEY: "${encryption_key}"
+      LIBRARY_BROWSE_ROOT: /books
+      TZ: "${timezone}"
+    databases:
+      - db: "${name}-db"
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # BookOrbit takes its encryption keys only as 64 hex characters.
+        command:
+          - sh
+          - -c
+          - |-
+            key=$(printf %s "$ENCRYPTION_KEY" | sha256sum | cut -c1-64)
+            export EMAIL_ENCRYPTION_KEY=$key MIGRATION_ENCRYPTION_KEY=$key
+            export BOOK_REQUEST_ENCRYPTION_KEY=$key AI_ENCRYPTION_KEY=$key
+            exec sh /app/entrypoint.sh
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: books and covers are on volumes.
+        count: 1
+        health_path: /api/v1/health
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes:
+          - {name: data, path: /data}
+          - {name: books, path: /books, uid: 1000}
