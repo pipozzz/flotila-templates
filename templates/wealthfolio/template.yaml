@@ -1,0 +1,54 @@
+name: wealthfolio
+title: Wealthfolio
+version: "1.0.0"
+description: Private tracker of investments and net worth, with accounts, holdings, performance, dividends, goals and CSV import; for one person, behind a password, with its database on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the password you chose. To change it, set WEALTHFOLIO_PASSWORD in the app's env. Market prices come from public providers such as Yahoo Finance."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. wealth.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the wealthfolio/wealthfolio image", default: "3.14.1"}
+  - {name: password, title: Password, description: "Opens the app", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Encrypts stored secrets; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "wealthfolio/wealthfolio:${version}"
+    labels: {template: wealthfolio}
+    env:
+      WEALTHFOLIO_PASSWORD: "${password}"
+      WEALTHFOLIO_KEY: "${secret_key}"
+      WF_CORS_ALLOW_ORIGINS: "https://${domain}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        command:
+          - sh
+          - -c
+          - |-
+            export WF_AUTH_PASSWORD_HASH=$(cat /alloc/data/password-hash)
+            export WF_SECRET_KEY=$(cat /alloc/data/secret-key)
+            unset WEALTHFOLIO_PASSWORD WEALTHFOLIO_KEY
+            exec wealthfolio-server
+        port: 8088
+        domains: ["${domain}"]
+        # One instance: SQLite on a volume.
+        count: 1
+        health_path: /api/v1/healthz
+        memory_mb: 256
+        volumes: [{name: data, path: /data, uid: 1000}]
+        sidecars:
+          # Wealthfolio takes the password only as an Argon2id hash and the key
+          # only as 32 bytes in base64, and its image cannot make either.
+          - name: secrets
+            image: "node:26-alpine"
+            lifecycle: init
+            inherit_env: true
+            entrypoint: [node, -e]
+            command:
+              - |-
+                const c = require("crypto"), fs = require("fs"), b = (x) => x.toString("base64").replace(/=+$/, "");
+                const nonce = c.randomBytes(16);
+                const hash = c.argon2Sync("argon2id", {
+                  message: process.env.WEALTHFOLIO_PASSWORD, nonce, parallelism: 1, tagLength: 32, memory: 19456, passes: 2,
+                });
+                fs.writeFileSync("/alloc/data/password-hash", `$argon2id$v=19$m=19456,t=2,p=1$${b(nonce)}$${b(hash)}`);
+                fs.writeFileSync("/alloc/data/secret-key", c.createHash("sha256").update(process.env.WEALTHFOLIO_KEY).digest("base64"));
+            memory_mb: 128

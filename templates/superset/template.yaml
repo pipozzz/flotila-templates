@@ -1,0 +1,59 @@
+name: superset
+title: Apache Superset
+version: "1.0.0"
+description: Data exploration and dashboards over SQL databases, with a chart builder, a SQL editor, and roles; the admin made before the first start, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in with the admin's username and password, then connect a database under Settings → Database Connections. Drivers of PostgreSQL, MySQL, BigQuery and Trino are in the image; others need an image of your own. Scheduled reports and alerts are not set up: they need a worker and Redis."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. superset.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the apache/superset image; take one that ends with -dev, the others have no database drivers", default: "6.1.0-dev"}
+  - {name: admin_user, title: Admin username, description: "Signs in the administrator", default: admin}
+  - {name: admin_email, title: Admin email, description: "Address of the administrator", required: true}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions and encrypts the passwords of connected databases; generated if empty. Keep it: they cannot be read without it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "apache/superset:${version}"
+    labels: {template: superset}
+    env:
+      SUPERSET_SECRET_KEY: "${secret_key}"
+      # Read by the release command only.
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+    # Migrates the database, and makes the administrator when there is no user.
+    release:
+      - bash
+      - -c
+      - |-
+        set -e
+        # The release has no config file of its own.
+        export SUPERSET__SQLALCHEMY_DATABASE_URI="$(echo "$DATABASE_URL" | sed 's#^[a-z]*:#postgresql+psycopg2:#')"
+        superset db upgrade
+        superset init
+        if ! superset fab list-users | grep -q "username:"; then
+          superset fab create-admin --username "$SETUP_USER" --firstname Admin --lastname Superset --email "$SETUP_EMAIL" --password "$SETUP_PASSWORD"
+        fi
+    services:
+      - name: web
+        port: 8088
+        domains: ["${domain}"]
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 1024
+        files:
+          - path: /app/pythonpath/superset_config.py
+            content: |
+              import os
+
+              SECRET_KEY = os.environ["SUPERSET_SECRET_KEY"]
+              SQLALCHEMY_DATABASE_URI = "postgresql+psycopg2://" + os.environ["DATABASE_URL"].split("://", 1)[1]
+              # Behind the edge, which ends TLS.
+              ENABLE_PROXY_FIX = True
+              SESSION_COOKIE_SECURE = True

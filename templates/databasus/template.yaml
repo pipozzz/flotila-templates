@@ -1,0 +1,52 @@
+name: databasus
+title: Databasus
+version: "1.0.0"
+description: Scheduled backups of PostgreSQL, MySQL, MariaDB and MongoDB databases to local disk, S3, Google Drive, SFTP and more, with encryption, retention, restore checks and notifications; the admin made on the first start, with its settings and local backups on a volume.
+notes: "Open https://${domain} and sign in with the admin's email and password, then add a storage and a database. Backups kept on local storage are on this app's volume: send them to S3 or another storage to survive the loss of the server."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. backups.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the databasus/databasus image", default: "v3.87.0"}
+  - {name: admin_email, title: Admin email, description: "Signs in the administrator", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+apps:
+  "${name}":
+    image: "databasus/databasus:${version}"
+    labels: {template: databasus}
+    env:
+      DATABASUS_URL: "https://${domain}"
+      IS_DISABLE_ANONYMOUS_TELEMETRY: "true"
+      # Read on the first start only.
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    services:
+      - name: web
+        # The first visitor could take the administrator's account. It is made
+        # here, and the service counts as healthy, and gets visitors, only
+        # after that.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            (
+              until databasus healthcheck >/dev/null 2>&1; do sleep 1; done
+              # Once only: an administrator who changed the address later must
+              # not come back with the first password.
+              if [ ! -e /databasus-data/.flotila-admin ]; then
+                gosu databasus databasus --create-user --role=admin --email="$SETUP_EMAIL" --password="$SETUP_PASSWORD" || exit 1
+                touch /databasus-data/.flotila-admin
+              fi
+              touch /tmp/setup-done
+            ) &
+            exec /app/start.sh
+        port: 4005
+        domains: ["${domain}"]
+        # One instance: its PostgreSQL runs inside, on the volume.
+        count: 1
+        health:
+          type: command
+          command: [sh, -c, "test -e /tmp/setup-done && databasus healthcheck"]
+          interval: 15s
+          timeout: 10s
+        start_timeout: 10m
+        memory_mb: 1024
+        shutdown: {timeout: 60s}
+        volumes: [{name: data, path: /databasus-data}]

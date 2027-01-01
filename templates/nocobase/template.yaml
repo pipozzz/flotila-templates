@@ -1,0 +1,83 @@
+name: nocobase
+title: NocoBase
+version: "1.0.0"
+description: No-code builder of business apps on your own data, with collections, pages and blocks, workflows, roles and permissions, plugins and AI employees; the admin set before the first start and sign-up closed, with a PostgreSQL database and uploads on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the admin's email and password. The UI editor is the highlighter icon at the top right. Sign-up stays closed until you allow it in the settings, in the authenticator of passwords."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. apps.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the nocobase/nocobase image", default: "2.2.53"}
+  - {name: admin_email, title: Admin email, description: "Signs in the administrator", required: true}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: app_key, title: App key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: encryption_key, title: Encryption key, description: "Encrypts fields of that type; generated if empty. Keep it: they cannot be read without it", secret: true, length: 32}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "nocobase/nocobase:${version}"
+    labels: {template: nocobase}
+    env:
+      APP_KEY: "${app_key}"
+      ENCRYPTION_FIELD_KEY: "${encryption_key}"
+      DB_DIALECT: postgres
+      TZ: "${timezone}"
+      # Read on the first start only.
+      INIT_APP_LANG: en-US
+      INIT_ROOT_EMAIL: "${admin_email}"
+      INIT_ROOT_PASSWORD: "${admin_password}"
+      INIT_ROOT_USERNAME: admin
+      INIT_ROOT_NICKNAME: Admin
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          database: DB_DATABASE
+          user: DB_USER
+          password: DB_PASSWORD
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # A new NocoBase lets anyone sign up. That is closed here, and the
+        # service counts as healthy, and gets visitors, only after it.
+        command:
+          - sh
+          - -c
+          - |-
+            node -e '
+              const fs = require("fs"), e = process.env, done = "/app/nocobase/storage/.signup-closed";
+              const call = async (path, body, token) => {
+                const r = await fetch("http://127.0.0.1/api/" + path, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", "x-authenticator": "basic", ...(token && { authorization: "Bearer " + token }) }, body: body && JSON.stringify(body) });
+                if (!r.ok) throw new Error(path + ": " + r.status + " " + (await r.text()));
+                return r;
+              };
+              (async () => {
+                while (!(await call("__health_check").catch(() => null))) await new Promise((r) => setTimeout(r, 2000));
+                if (!fs.existsSync(done)) {
+                  const { data } = await (await call("auth:signIn", { account: e.INIT_ROOT_EMAIL, password: e.INIT_ROOT_PASSWORD })).json();
+                  const basic = (await (await call("authenticators:get?filter=" + encodeURIComponent(JSON.stringify({ name: "basic" })), null, data.token)).json()).data;
+                  const options = { ...basic.options, public: { ...basic.options?.public, allowSignUp: false } };
+                  await call("authenticators:update?filterByTk=" + basic.id, { enabled: true, options }, data.token);
+                  fs.writeFileSync(done, "");
+                  console.log("closed sign-up");
+                }
+                fs.writeFileSync("/tmp/setup-done", "");
+              })().catch((x) => console.error("closing sign-up failed:", x.message));
+            ' &
+            exec /app/docker-entrypoint.sh
+        port: 80
+        domains: ["${domain}"]
+        # One instance: uploads and plugins are on a volume.
+        count: 1
+        health:
+          type: command
+          command: [sh, -c, "test -e /tmp/setup-done && node -e 'fetch(\"http://127.0.0.1/api/__health_check\").then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))'"]
+          interval: 15s
+          timeout: 10s
+        # The first start installs all plugins.
+        start_timeout: 15m
+        memory_mb: 1536
+        volumes: [{name: storage, path: /app/nocobase/storage}]
