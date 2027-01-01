@@ -1,0 +1,61 @@
+name: termix
+title: Termix
+version: "1.0.0"
+description: Server management in the browser with an SSH terminal, tunnels, a remote file manager, Docker and server statistics; the admin made on the first start and sign-up closed, with its encrypted database on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the username and password you chose, then add hosts under Hosts. Sign-up stays closed until you open it in the admin settings. Termix holds the keys to your servers: turn on two-factor sign-in in your profile."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. ssh.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/termix-ssh/termix image", default: "26.12.2"}
+  - {name: admin_user, title: Admin username, description: "Signs in the administrator", default: admin}
+  - {name: admin_password, title: Admin password, description: "Encrypts the admin's hosts too; a forgotten one cannot be recovered", required: true, secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/termix-ssh/termix:${version}"
+    labels: {template: termix}
+    env:
+      # Read on the first start only.
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The first account becomes the administrator. It is made here, and the
+        # service counts as healthy, and gets visitors, only after that.
+        command:
+          - sh
+          - -c
+          - |-
+            node -e '
+              const e = process.env, url = "http://127.0.0.1:8080/users";
+              const call = async (method, path, body, cookie) => {
+                const r = await fetch(url + path, { method, headers: { "content-type": "application/json", ...(cookie && { cookie }) }, body: body && JSON.stringify(body) });
+                if (!r.ok) throw new Error(path + ": " + r.status + " " + (await r.text()));
+                return r;
+              };
+              (async () => {
+                let state;
+                while (!state) state = await call("GET", "/setup-required").then((r) => r.json()).catch(() => new Promise((r) => setTimeout(r, 1000)));
+                if (state.setup_required) {
+                  await call("POST", "/create", { username: e.SETUP_USER, password: e.SETUP_PASSWORD });
+                  const r = await call("POST", "/login", { username: e.SETUP_USER, password: e.SETUP_PASSWORD });
+                  const cookie = r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+                  await call("PATCH", "/registration-allowed", { allowed: false }, cookie);
+                  console.log("made the administrator and closed sign-up");
+                }
+                require("fs").writeFileSync("/tmp/setup-done", "");
+              })().catch((x) => console.error("making the administrator failed:", x.message));
+            ' &
+            unset SETUP_USER SETUP_PASSWORD
+            exec /entrypoint.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: its database is on a volume.
+        count: 1
+        health:
+          type: command
+          command: [sh, -c, "test -e /tmp/setup-done && termix-health"]
+          interval: 15s
+          timeout: 10s
+        start_timeout: 10m
+        memory_mb: 768
+        volumes: [{name: data, path: /app/data}]

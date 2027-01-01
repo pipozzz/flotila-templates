@@ -1,0 +1,68 @@
+name: kaneo
+title: Kaneo
+version: "1.0.0"
+description: Simple project management with boards, lists, Gantt charts, time tracking and public projects, with an API and an MCP server; the admin made before the first start and sign-up closed, with a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in with the admin's email and password. Nobody can sign up: invite people to a workspace, or open sign-up by removing DISABLE_REGISTRATION from the app's env. Files in tasks need S3 storage that browsers can reach, set with the S3_* variables; mail needs SMTP_*."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tasks.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/usekaneo/kaneo image", default: "2.53.0"}
+  - {name: admin_email, title: Admin email, description: "Signs in the first administrator", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: auth_secret, title: Auth secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/usekaneo/kaneo:${version}"
+    labels: {template: kaneo}
+    env:
+      KANEO_CLIENT_URL: "https://${domain}"
+      KANEO_API_URL: "https://${domain}/api"
+      AUTH_SECRET: "${auth_secret}"
+      NOTIFICATION_SECRET_ENCRYPTION_KEY: "${auth_secret}"
+      DISABLE_REGISTRATION: "true"
+      DISABLE_GUEST_ACCESS: "true"
+      # Read by the release command only.
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+    # The first account becomes the administrator: it is made here, where
+    # nobody else can reach the server. Later runs only migrate the database.
+    release:
+      - sh
+      - -c
+      - |-
+        set -e
+        node /app/apps/api/dist/index.js &
+        pid=$!
+        until wget -Y off -q --spider http://127.0.0.1:1337/api/health; do
+          kill -0 "$pid"
+          sleep 1
+        done
+        node -e '
+          const e = process.env;
+          fetch("http://127.0.0.1:1337/api/auth/sign-up/email", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin: e.KANEO_CLIENT_URL },
+            body: JSON.stringify({ name: "Admin", email: e.SETUP_EMAIL, password: e.SETUP_PASSWORD }),
+          }).then(async (r) => {
+            const t = await r.text();
+            if (r.ok) return console.log("made the administrator");
+            if (/REGISTRATION_NOT_ALLOWED|USER_ALREADY_EXISTS/.test(t)) return console.log("accounts exist already");
+            throw new Error(r.status + " " + t);
+          }).catch((x) => { console.error("making the administrator failed:", x.message); process.exitCode = 1; });
+        '
+        kill "$pid"
+        wait "$pid" || true
+    services:
+      - name: web
+        port: 5173
+        domains: ["${domain}"]
+        # One instance: live updates go through its memory.
+        count: 1
+        health_path: /api/health
+        start_timeout: 10m
+        memory_mb: 512
