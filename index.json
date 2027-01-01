@@ -1563,11 +1563,11 @@
     },
     {
       "name": "trek",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "title": "TREK",
-      "description": "Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, SQLite and uploads on volumes backed up daily.",
+      "description": "Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, PostgreSQL and uploads on a volume backed up daily. Needs flotila 0.92 or newer.",
       "path": "templates/trek/template.yaml",
-      "sha256": "b1eaeb9445d69d27b3146fc1d9c3dcc8c1801c49bdae2d7ab90ec06f63a3ee89"
+      "sha256": "1536d90919ae040d36b04b2e141342d2c445a11078a7404c2a82884a6b431ddf"
     },
     {
       "name": "trilium",
