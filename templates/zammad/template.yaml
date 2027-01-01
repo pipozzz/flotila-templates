@@ -1,0 +1,116 @@
+name: zammad
+title: Zammad
+version: "1.0.0"
+description: Help desk that gathers email, web forms, chat and phone into tickets, with roles, macros, triggers, a knowledge base and reports; admin account made on the first deploy, with PostgreSQL (attachments included) backed up daily. Needs flotila 0.35 or newer.
+notes: "Open https://${domain} and sign in with ${admin_email} and the password you chose. The first deploy takes several minutes. Connect mailboxes in Settings → Channels → Email. Search runs on PostgreSQL; for large archives add Elasticsearch and set ELASTICSEARCH_ENABLED and ELASTICSEARCH_HOST."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. help.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the zammad/zammad-docker-compose image", default: "7.3.1"}
+  - {name: organization, title: Organization, default: Support}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "At least 10 characters with lower and upper case and a digit", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: postgres
+    memory_mb: 512
+    params: {max_connections: "200"}
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "zammad/zammad-docker-compose:${version}"
+    labels: {template: zammad}
+    env:
+      ZAMMAD_FQDN: "${domain}"
+      ZAMMAD_HTTP_TYPE: https
+      NGINX_SERVER_SCHEME: https
+      RAILS_TRUSTED_PROXIES: "127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      ELASTICSEARCH_ENABLED: "false"
+      POSTGRESQL_DB_CREATE: "false"
+      POSTGRESQL_OPTIONS: "?pool=50"
+      MEMCACHE_SERVERS: "${{${name}-memcached.HOSTPORT}}"
+      TZ: "${timezone}"
+      AUTOWIZARD_RELATIVE_PATH: tmp/auto_wizard.json
+      SETUP_ORGANIZATION: "${organization}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: POSTGRESQL_HOST
+          port: POSTGRESQL_PORT
+          user: POSTGRESQL_USER
+          password: POSTGRESQL_PASS
+          database: POSTGRESQL_DB
+      - db: "${name}-redis"
+        env: REDIS_URL
+    # Creates or updates the schema, then the admin: Zammad's setup page
+    # would let the first visitor do it.
+    release:
+      - bash
+      - -c
+      - |-
+        set -e
+        bin/docker-entrypoint zammad-init
+        bundle exec rails r '
+          unless User.admin_user_exists?(except_user_id: [1])
+            File.write(ENV["AUTOWIZARD_RELATIVE_PATH"], {
+              Organizations: [{name: ENV["SETUP_ORGANIZATION"]}],
+              Users: [{login: ENV["SETUP_EMAIL"], email: ENV["SETUP_EMAIL"], firstname: "Admin", lastname: "User",
+                       organization: ENV["SETUP_ORGANIZATION"], password: ENV["SETUP_PASSWORD"]}],
+              Settings: [{name: "organization", value: ENV["SETUP_ORGANIZATION"]}]
+            }.to_json)
+            AutoWizard.setup
+            abort "creating the admin failed" unless User.admin_user_exists?(except_user_id: [1])
+            Setting.set("system_init_done", true)
+          end'
+    services:
+      # First, as the release command gets the first service's memory.
+      - name: rails
+        command: [zammad-railsserver]
+        port: 3000
+        count: 1
+        health_path: /
+        start_timeout: 15m
+        memory_mb: 1024
+      # The public entry: static files, and requests and live updates to the
+      # services below.
+      - name: web
+        command: [zammad-nginx]
+        env:
+          ZAMMAD_RAILSSERVER_HOST: "${{${name}.rails.HOST}}"
+          ZAMMAD_RAILSSERVER_PORT: "${{${name}.rails.PORT}}"
+          ZAMMAD_WEBSOCKET_HOST: "${{${name}.websocket.HOST}}"
+          ZAMMAD_WEBSOCKET_PORT: "${{${name}.websocket.PORT}}"
+        port: 8080
+        domains: ["${domain}"]
+        count: 1
+        health_path: /
+        start_timeout: 15m
+        memory_mb: 128
+      - name: websocket
+        command: [zammad-websocket]
+        port: 6042
+        # One instance: the browsers' connections live in it.
+        count: 1
+        health: {type: tcp}
+        start_timeout: 15m
+        memory_mb: 512
+      - name: scheduler
+        command: [zammad-scheduler]
+        count: 1
+        start_timeout: 15m
+        memory_mb: 1536
+  "${name}-memcached":
+    image: "memcached:1.6-alpine"
+    labels: {template: zammad}
+    services:
+      - name: web
+        command: [memcached, -m, "192"]
+        port: 11211
+        # One instance: all Zammad services must see the same cache.
+        count: 1
+        health: {type: tcp}
+        memory_mb: 256

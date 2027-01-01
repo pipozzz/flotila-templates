@@ -1,0 +1,84 @@
+name: romm
+title: RomM
+version: "1.0.0"
+description: Library for your retro games that adds covers and details, plays many of them in the browser and keeps saves in sync; admin account made on the first start, with PostgreSQL, Redis and the library on a volume backed up daily.
+notes: "Open https://${domain}, sign in as ${admin_user} with the password you chose, upload games and start a scan. Details and covers come from Hasheous without an account; add keys for IGDB, ScreenScraper or SteamGridDB in the app's env for more. The daily backup holds the whole library."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. games.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the rommapp/romm image", default: "5.5.2"}
+  - {name: admin_user, title: Admin username, description: "Letters, digits, - and _", default: admin}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "rommapp/romm:${version}"
+    labels: {template: romm}
+    env:
+      ROMM_BASE_URL: "https://${domain}"
+      ROMM_AUTH_SECRET_KEY: "${secret_key}"
+      ROMM_SESSION_SECURE_COOKIE: "true"
+      HASHEOUS_API_ENABLED: "true"
+      TZ: "${timezone}"
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+      ROMM_DB_DRIVER: postgresql
+    databases:
+      - db: "${name}-db"
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWD
+          database: DB_NAME
+      - db: "${name}-redis"
+        env_parts:
+          host: REDIS_HOST
+          port: REDIS_PORT
+          password: REDIS_PASSWORD
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # RomM lets anyone create the first admin: the first start creates it
+        # from the params before the server listens.
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            mkdir -p /romm/library /romm/resources /romm/assets /romm/config
+            chown romm:romm /romm /romm/*
+            cd /backend
+            alembic upgrade head
+            python3 -c '
+            import os, sys
+            from handler.auth.base_handler import auth_handler
+            from handler.database import db_user_handler
+            from models.user import Role, User
+            from utils.validation import ValidationError, validate_email, validate_password, validate_username
+            if not db_user_handler.get_admin_users():
+                name, email, password = (os.environ["SETUP_" + k] for k in ("USER", "EMAIL", "PASSWORD"))
+                try:
+                    validate_username(name); validate_password(password); validate_email(email)
+                except ValidationError as e:
+                    sys.exit("creating the admin failed: " + e.message)
+                db_user_handler.add_user(User(username=name.lower(), email=email.lower(), role=Role.ADMIN,
+                    hashed_password=auth_handler.get_password_hash(password)))
+                print("created the admin", name)'
+            cd /romm
+            exec /docker-entrypoint.sh /init
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the library is on a volume.
+        count: 1
+        health_path: /api/heartbeat
+        start_timeout: 10m
+        memory_mb: 1536
+        volumes: [{name: data, path: /romm}]
