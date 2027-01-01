@@ -1,7 +1,7 @@
 name: trek
 title: TREK
-version: "1.0.0"
-description: Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, SQLite and uploads on volumes backed up daily.
+version: "2.0.0"
+description: Travel planner for groups with day plans, maps, bookings, budgets, packing lists and journals, edited together in real time; admin account made on the first start and sign-up closed, PostgreSQL and uploads on a volume backed up daily. Needs flotila 0.92 or newer.
 notes: "Open https://${domain}, sign in with ${admin_email} and the password you chose; TREK then asks for a new one. Invite people under Admin, or open sign-up in Admin → Settings. Place search, maps and routing ask TREK's public services (liketrek.com) and OpenStreetMap."
 params:
   - {name: domain, title: Domain, description: "Public domain, e.g. trips.example.com", required: true}
@@ -10,6 +10,11 @@ params:
   - {name: admin_password, title: Admin password, description: "For the first sign-in; TREK asks for a new one then", required: true, secret: true}
   - {name: timezone, title: Time zone, description: "For reminders and scheduled tasks, e.g. Europe/Berlin", default: UTC}
   - {name: encryption_key, title: Encryption key, description: "Encrypts stored API keys and tokens; generated if empty, keep it", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    memory_mb: 512
+    backup: {schedule: "0 3 * * *"}
 apps:
   "${name}":
     image: "mauriceboe/trek:${version}"
@@ -21,17 +26,30 @@ apps:
       APP_URL: "https://${domain}"
       ALLOWED_ORIGINS: "https://${domain}"
       TZ: "${timezone}"
+    databases:
+      # A database of its own: TREK wants to own it without being a superuser
+      # (it refuses to restore its backups or to run plugins with a database
+      # otherwise), and the shared user of a Postgres add-on is one.
+      - {db: "${name}-db", database: trek, env: TREK_DB_URL}
     backup: {kind: volumes, schedule: "0 3 * * *"}
     services:
       - name: web
         # TREK lets anyone register by default. The first start makes the
         # database reachable from inside the container only, closes sign-up
         # (invites still work, the admin can open it), then starts normally.
+        # An install from before 2.0.0 keeps SQLite until a Postgres database is
+        # linked as TREK_DB_URL; the next start then moves its data there and
+        # leaves travel.db as it was.
         command:
           - sh
           - -c
           - |-
             set -e
+            if [ -n "$TREK_DB_URL" ] && [ -f /app/data/travel.db ] && [ ! -f /app/data/.moved-to-postgres ]; then
+              cd /app/server
+              setpriv --reuid=node --regid=node --init-groups -- node --require tsconfig-paths/register dist/move-to-postgres.js
+              touch /app/data/.moved-to-postgres
+            fi
             if [ ! -f /app/data/.signup-closed ]; then
               HOST=127.0.0.1 trek-entrypoint &
               pid=$!
@@ -42,15 +60,19 @@ apps:
               kill $pid; wait $pid || true
               cd /app/server
               node -e '
-                const db = require("better-sqlite3")("/app/data/travel.db", {fileMustExist: true});
-                db.prepare("INSERT OR IGNORE INTO app_settings (key, value) VALUES (?, ?)").run("password_registration", "false");
-                db.close();'
+                const {Client} = require("pg");
+                (async () => {
+                  const db = new Client({connectionString: process.env.TREK_DB_URL});
+                  await db.connect();
+                  await db.query("INSERT INTO app_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING", ["password_registration", "false"]);
+                  await db.end();
+                })().catch(e => { console.error(e); process.exit(1); });'
               touch /app/data/.signup-closed
             fi
             exec trek-entrypoint
         port: 3000
         domains: ["${domain}"]
-        # One instance: its SQLite database is on a volume.
+        # One instance: TREK runs as one process, its files are on volumes.
         count: 1
         health_path: /api/health
         memory_mb: 1024
