@@ -1,0 +1,81 @@
+name: easyappointments
+title: Easy!Appointments
+version: "1.0.0"
+description: Appointment booking for a business, with services, providers, working plans, a public booking page and Google and CalDAV calendar sync; installed with your admin account before the first start, with MySQL backed up daily.
+notes: "Customers book at https://${domain}; you sign in at https://${domain}/index.php/login. Replace the sample service, provider (Jane Doe) and customer first. Email needs MAIL_PROTOCOL=smtp, MAIL_SMTP_HOST, MAIL_SMTP_AUTH=1, MAIL_SMTP_USER, MAIL_SMTP_PASS and MAIL_FROM_ADDRESS in the app's environment."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. booking.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the alextselegidis/easyappointments image", default: "1.6.1"}
+  - {name: company, title: Company, description: "Shown on the booking page", default: "My company"}
+  - {name: admin_user, title: User name, description: "3 to 50 letters, digits, dots, dashes or underscores", default: admin}
+  - {name: admin_email, title: Email, description: "Of the admin and the company", required: true}
+  - {name: admin_password, title: Password, description: "At least 8 characters", required: true, secret: true}
+databases:
+  "${name}-db":
+    kind: mysql
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "alextselegidis/easyappointments:${version}"
+    labels: {template: easyappointments}
+    env:
+      BASE_URL: "https://${domain}"
+      # Read by the release command only.
+      SETUP_COMPANY: "${company}"
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: EA_DB_URL
+        env_parts:
+          host: DB_HOST
+          port: EA_DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_NAME
+    # The image can be told neither the database's port nor its config kept
+    # apart: both scripts first set the port as PHP's default.
+    release:
+      - |-
+        set -e
+        echo "mysqli.default_port=$EA_DB_PORT" > /usr/local/etc/php/conf.d/db-port.ini
+        docker-entrypoint.sh &
+        server=$!
+        until curl -s -o /dev/null http://127.0.0.1/; do kill -0 $server; sleep 1; done
+        # The installation page is open to the first visitor: it is used here,
+        # where nobody else can reach it. Installed already, it redirects.
+        page=http://127.0.0.1/index.php/installation
+        code=$(curl -s -D /tmp/headers -o /tmp/page -w "%{http_code}" $page)
+        if [ "$code" = 200 ]; then
+          csrf=$(sed -n "s/^[Ss]et-[Cc]ookie: csrf_cookie=\([^;]*\).*/\1/p" /tmp/headers | tail -1)
+          curl -s -o /tmp/answer -H "Cookie: csrf_cookie=$csrf" --data-urlencode "csrf_token=$csrf" \
+            --data-urlencode "admin[first_name]=Admin" --data-urlencode "admin[last_name]=Admin" \
+            --data-urlencode "admin[email]=$SETUP_EMAIL" --data-urlencode "admin[username]=$SETUP_USER" \
+            --data-urlencode "admin[password]=$SETUP_PASSWORD" --data-urlencode "admin[language]=english" \
+            --data-urlencode "company[company_name]=$SETUP_COMPANY" --data-urlencode "company[company_email]=$SETUP_EMAIL" \
+            --data-urlencode "company[company_link]=$BASE_URL" $page/perform
+          grep -q '"success":true' /tmp/answer || { cat /tmp/answer >&2; exit 1; }
+          echo "installed"
+        elif [ "$code" = 302 ] || [ "$code" = 303 ] || [ "$code" = 307 ]; then
+          php index.php console migrate
+          echo "the database is up to date"
+        else
+          cat /tmp/page >&2; exit 1
+        fi
+    services:
+      - name: web
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            echo "mysqli.default_port=$EA_DB_PORT" > /usr/local/etc/php/conf.d/db-port.ini
+            # Behind the edge the address is the edge node's: with several of
+            # them a session bound to it would end at every switch.
+            echo "\$config['sess_match_ip'] = false;" >> application/config/config.php
+            exec docker-entrypoint.sh
+        port: 80
+        domains: ["${domain}"]
+        # One instance: sessions are files in it.
+        count: 1
+        health_path: /index.php/login
+        memory_mb: 384

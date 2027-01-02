@@ -1,0 +1,39 @@
+name: librespeed
+title: LibreSpeed
+version: "1.0.0"
+description: A speed test of the connection between a browser and your server, without Flash, Java or an account; results can be kept and shared as a picture.
+notes: "Open https://${domain} and start the test. Anyone who has the address can run it. Kept results are at https://${domain}/results/stats.php, opened with the stats password; IP addresses in them are redacted. The test measures the way through the edge nodes."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. speed.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/librespeed/speedtest image, without -alpine", default: "6.3.3"}
+  - {name: title, title: Title, description: "Heading of the page", default: LibreSpeed}
+  - {name: email, title: Contact email, description: "Shown in the privacy policy for requests to delete results", required: true}
+  - {name: stats_password, title: Stats password, description: "Opens the page with the results, letters and digits only; generated if empty", secret: true, length: 24}
+apps:
+  "${name}":
+    image: "ghcr.io/librespeed/speedtest:${version}-alpine"
+    labels: {template: librespeed}
+    env:
+      MODE: standalone
+      TITLE: "${title}"
+      TELEMETRY: "true"
+      ENABLE_ID_OBFUSCATION: "true"
+      REDACT_IP_ADDRESSES: "true"
+      GDPR_EMAIL: "${email}"
+      PASSWORD: "${stats_password}"
+    services:
+      - name: web
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            # Links to kept results carry an obfuscated number: the same key
+            # after every start, or the links would stop working.
+            export OBFUSCATION_SALT="0x$(printf %s "$PASSWORD" | md5sum | cut -c1-8)"
+            exec bash /entrypoint.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the results are an SQLite file on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 128
+        volumes: [{name: results, path: /database}]

@@ -1,0 +1,80 @@
+name: koillection
+title: Koillection
+version: "1.0.0"
+description: Collection manager for anything you collect (books, records, games, stamps), with wishlists, loans, albums, statistics and scrapers; the admin made before the first start, with PostgreSQL and the images on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the user name and password. Nobody can sign up: add people under Administration > Users. A user has 512 MB for images unless you raise it there."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. collection.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the koillection/koillection image", default: "1.9.1"}
+  - {name: admin_user, title: User name, description: "2 to 32 letters, digits or underscores", default: admin}
+  - {name: admin_email, title: Email, description: "Of the admin account", required: true}
+  - {name: admin_password, title: Password, description: "At least 8 characters with a letter and a digit", required: true, secret: true}
+  - {name: app_secret, title: App secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: jwt_passphrase, title: API key passphrase, description: "Protects the key that signs API tokens; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "koillection/koillection:${version}"
+    labels: {template: koillection}
+    env:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: "${app_secret}"
+      JWT_PASSPHRASE: "${jwt_passphrase}"
+      CORS_ALLOW_ORIGIN: "^https://${domain}$"
+      DB_DRIVER: pdo_pgsql
+      # The major version of the add-on.
+      DB_VERSION: "17"
+      # Read by the release command only.
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: KOILLECTION_DB_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USER
+          password: DB_PASSWORD
+          database: DB_NAME
+    # Koillection gives the admin account to whoever opens an empty one first:
+    # the release migrates the database and makes it.
+    release:
+      - |-
+        set -e
+        cd /app/public
+        php bin/console doctrine:migration:migrate --no-interaction --allow-no-migration
+        cat > /tmp/admin.php <<'PHP'
+        <?php
+        require "/app/public/vendor/autoload.php";
+        $kernel = new App\Kernel("prod", false);
+        $kernel->boot();
+        $c = $kernel->getContainer();
+        $em = $c->get("doctrine")->getManager();
+        if ($em->getRepository(App\Entity\User::class)->count([]) > 0) { echo "there are accounts already\n"; exit(0); }
+        $user = (new App\Entity\User())->setUsername(getenv("SETUP_USER"))->setEmail(getenv("SETUP_EMAIL"))
+            ->setPlainPassword(getenv("SETUP_PASSWORD"))->setTimezone(date_default_timezone_get())->setEnabled(true)->addRole("ROLE_ADMIN");
+        if (!preg_match('/^[a-z\d_]{2,32}$/i', $user->getUsername())) { fwrite(STDERR, "admin_user: 2 to 32 letters, digits or underscores\n"); exit(1); }
+        $em->persist($user);
+        $em->flush();
+        echo "made the admin account\n";
+        PHP
+        php /tmp/admin.php
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint ignores its arguments, so the release needs a shell.
+        entrypoint: [sh, -c]
+        command: ["exec sh /app/public/docker/entrypoint.sh"]
+        port: 80
+        domains: ["${domain}"]
+        # One instance: the images are on a volume.
+        count: 1
+        health_path: /
+        memory_mb: 768
+        volumes: [{name: uploads, path: /uploads}]
