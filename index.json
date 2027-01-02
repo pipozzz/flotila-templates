@@ -106,6 +106,14 @@
       "sha256": "b449de048cf93e2b4fb09703a958730e5de9bee17141bae4a417489484aff959"
     },
     {
+      "name": "bar-assistant",
+      "version": "1.0.0",
+      "title": "Bar Assistant",
+      "description": "Cocktail recipes and your home bar with the Salt Rim web app, what you can make from the bottles on the shelf, shopping lists, ratings, menus and import from recipe pages; the first account made before the start, a Meilisearch for the search and files on a volume backed up daily. Needs flotila 0.33 or newer (service addresses, config files).",
+      "path": "templates/bar-assistant/template.yaml",
+      "sha256": "3dd2aa9f3649d8d07e05a53f6568b54600bf7348dab29477d5eb18308914ae9e"
+    },
+    {
       "name": "beaver-habits",
       "version": "1.0.0",
       "title": "Beaver Habits",
@@ -272,6 +280,14 @@
       "description": "Online converter for more than a thousand formats of images, video, audio, documents and e-books that runs on your server; the account made on the first start and sign-up closed.",
       "path": "templates/convertx/template.yaml",
       "sha256": "57609f0300d2e531aa8720d335054a15a2d08cb40959bf7f328e47282fc97b51"
+    },
+    {
+      "name": "copyparty",
+      "version": "1.0.0",
+      "title": "copyparty",
+      "description": "File server in the browser with fast resumable uploads, previews, a music player, search, links for sharing and WebDAV; closed to everyone but the account from the params, files on a volume backed up daily.",
+      "path": "templates/copyparty/template.yaml",
+      "sha256": "ad4b6c0ea77a79df2b7910f31badcdbbb80d738469cbec2287e7299eee9d7dc8"
     },
     {
       "name": "couchdb",
@@ -488,6 +504,14 @@
       "description": "Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/firefly-iii/template.yaml",
       "sha256": "a7155c416ff4a355b85e88da84747ba7c8dcd5a9697f00083167260913623312"
+    },
+    {
+      "name": "fittrackee",
+      "version": "1.0.0",
+      "title": "FitTrackee",
+      "description": "Workout tracker for running, cycling, hiking and more, with maps, charts, records, gear and statistics from GPX, FIT, TCX and KML files or typed in; the owner made before the first start, a worker for archives and exports, a PostgreSQL database with PostGIS and files on a volume, both backed up daily.",
+      "path": "templates/fittrackee/template.yaml",
+      "sha256": "186e0b9e1c40bf83af4086d7f4caac8123431a987c211c027c7d7d7128fd413a"
     },
     {
       "name": "flagsmith",
@@ -1096,6 +1120,14 @@
       "description": "OpenAI-compatible proxy in front of 100+ LLM providers with virtual keys, budgets, rate limits, spend tracking and an admin UI, with PostgreSQL backed up daily.",
       "path": "templates/litellm/template.yaml",
       "sha256": "b782e0629daec8546a10e1cee6828b60f2b89d58bd4345af55edf7e0c16ea817"
+    },
+    {
+      "name": "lldap",
+      "version": "1.0.0",
+      "title": "LLDAP",
+      "description": "Small LDAP server with a web page for users and groups, one sign-in for the apps that speak LDAP; the administrator made on the first start, the directory on a volume backed up daily. Needs flotila 0.36 or newer (extra ports).",
+      "path": "templates/lldap/template.yaml",
+      "sha256": "0e1253fd99372c300ada1051578f56bab6daee6f4512028126aedce4cb412a0e"
     },
     {
       "name": "logto",
@@ -1866,6 +1898,14 @@
       "sha256": "0e0eb4d866ca700731204974e3a8503cb2d7758282a87340ff8dc67852e7cb50"
     },
     {
+      "name": "the-lounge",
+      "version": "1.0.0",
+      "title": "The Lounge",
+      "description": "IRC client in the browser that stays connected while you are away, with the history, push notifications and the same chats on the computer and the phone; the first account made before the start, history on a volume backed up daily.",
+      "path": "templates/the-lounge/template.yaml",
+      "sha256": "da3da239b7022465228243d437e88bf65f3f24e52a39f766c0a8f41a089ef725"
+    },
+    {
       "name": "timetagger",
       "version": "1.0.0",
       "title": "TimeTagger",
@@ -2056,6 +2096,14 @@
       "description": "Kanban board for teams (a Trello alternative) with swimlanes, checklists, due dates and attachments, with a MongoDB database backed up daily and its files on a volume backed up daily.",
       "path": "templates/wekan/template.yaml",
       "sha256": "72efe5c9451d1b3f8f13993340f3555cb697a4e5c17710478ed2a1c2b8ff9eb9"
+    },
+    {
+      "name": "wger",
+      "version": "1.0.0",
+      "title": "wger",
+      "description": "Workout, nutrition and weight manager with a library of exercises with pictures, routines, a training log, meal plans, measurements and phone apps; the administrator made with your password before the first start, a worker, a PostgreSQL database and files on a volume, both backed up daily. Needs flotila 0.37 or newer (shared volumes).",
+      "path": "templates/wger/template.yaml",
+      "sha256": "b2cbb6abf704d72b5fc5be5a72d137162332c6122a9c464900de121aab06024c"
     },
     {
       "name": "wikijs",
