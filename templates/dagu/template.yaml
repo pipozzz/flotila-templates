@@ -1,0 +1,39 @@
+name: dagu
+title: Dagu
+version: "1.0.0"
+description: Workflow scheduler, a visual replacement for cron, with steps written in YAML, retries, run history and logs in the browser; the administrator made on the first start, workflows and history on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the user name and password. Workflows run inside this container, which has sh, bash, curl and Python; a step may also connect to a server over SSH or call an HTTP address. Anyone who may edit workflows may run commands here: add people with the role they need under Users."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. jobs.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the dagucloud/dagu image", default: "2.32.3"}
+  - {name: admin_user, title: User name, description: "Of the administrator", default: admin}
+  - {name: admin_password, title: Password, description: "Of the administrator", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "Of the schedules, e.g. Europe/Berlin", default: UTC}
+  - {name: token_secret, title: Token secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "ghcr.io/dagucloud/dagu:${version}"
+    labels: {template: dagu}
+    env:
+      HOME: /var/lib/dagu
+      DAGU_HOME: /var/lib/dagu
+      DAGU_HOST: 0.0.0.0
+      DAGU_PORT: "8080"
+      DAGU_TZ: "${timezone}"
+      DAGU_AUTH_MODE: builtin
+      DAGU_AUTH_TOKEN_SECRET: "${token_secret}"
+      # Without an account, whoever comes first would make the administrator.
+      DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME: "${admin_user}"
+      DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        command: [dagu, start-all]
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the scheduler and its files are on a volume.
+        count: 1
+        health_path: /api/v1/health
+        memory_mb: 512
+        container: {user: "1000:1000", init: true}
+        volumes: [{name: data, path: /var/lib/dagu, uid: 1000}]

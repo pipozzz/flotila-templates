@@ -1,0 +1,88 @@
+name: librebooking
+title: LibreBooking
+version: "1.0.0"
+description: Booking of rooms, equipment and other resources, with a schedule, quotas, approvals, waiting lists and reminders; the database and the administrator made before the first start, attachments on a volume backed up daily, a MariaDB database.
+notes: "Open https://${domain} and sign in with the email and password. Add resources under Application Management > Resources. Nobody can sign up: add people under Users, or set LB_REGISTRATION_ALLOW_SELF_REGISTRATION to true in the app's environment. Email and other settings are on the Application Configuration page; an LB_ variable in the environment wins over them."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. booking.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the librebooking/librebooking image", default: "8.0.0"}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+databases:
+  "${name}-db":
+    kind: mariadb
+    version: "11.8"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "librebooking/librebooking:${version}"
+    labels: {template: librebooking}
+    env:
+      LB_SCRIPT_URL: "https://${domain}/Web"
+      LB_DEFAULT_TIMEZONE: "${timezone}"
+      LB_ADMIN_EMAIL: "${admin_email}"
+      LB_REGISTRATION_ALLOW_SELF_REGISTRATION: "false"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts: {host: LB_DATABASE_HOSTSPEC, port: DB_PORT, user: LB_DATABASE_USER, password: LB_DATABASE_PASSWORD, database: LB_DATABASE_NAME}
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            cd /var/www/html
+            mkdir -p Web/uploads/images Web/uploads/reservation Web/uploads/tos
+            # LibreBooking has no setting for the database's port.
+            mkdir -p /tmp/php; echo "mysqli.default_port=$DB_PORT" > /tmp/php/port.ini
+            export PHP_INI_SCAN_DIR=:/tmp/php
+            # The image's entrypoint writes the settings, but prints the passwords.
+            sed 's/^set -ex$/set -e/' /usr/local/bin/entrypoint.sh > /tmp/entrypoint.sh
+            bash /tmp/entrypoint.sh true
+            # What /Web/install does by hand; that page stays closed without an install password.
+            cat > /tmp/setup.php <<'PHP'
+            <?php
+            const ROOT_DIR = '/var/www/html/';
+            require_once ROOT_DIR . 'Pages/Pages.php';
+            require_once ROOT_DIR . 'lib/Application/Authentication/namespace.php';
+            foreach (['MySqlScript', 'InstallationResult', 'Installer'] as $class) {
+                require_once ROOT_DIR . "Presenters/Install/$class.php";
+            }
+            // LibreBooking's own handler ends with success.
+            set_exception_handler(null);
+            $config = Configuration::Instance();
+            $installer = new Installer($config->GetKey(ConfigKeys::DATABASE_USER), $config->GetKey(ConfigKeys::DATABASE_PASSWORD));
+            $fresh = $installer->GetVersion() === false;
+            foreach ($fresh ? $installer->InstallFresh(false, false, false) : $installer->Upgrade() as $result) {
+                if (!$result->WasSuccessful()) {
+                    fwrite(STDERR, "the database could not be set up: " . print_r($result, true));
+                    exit(1);
+                }
+            }
+            $db = mysqli_connect($config->GetKey(ConfigKeys::DATABASE_HOSTSPEC), $config->GetKey(ConfigKeys::DATABASE_USER), $config->GetKey(ConfigKeys::DATABASE_PASSWORD), $config->GetKey(ConfigKeys::DATABASE_NAME));
+            if (!mysqli_fetch_row(mysqli_query($db, 'select count(*) from users'))[0]) {
+                $email = getenv('LB_ADMIN_EMAIL');
+                (new Registration())->Register($email, $email, 'Admin', 'Admin', getenv('SETUP_PASSWORD'), getenv('LB_DEFAULT_TIMEZONE'), 'en_us', null);
+                echo "made the administrator\n";
+            }
+            PHP
+            php /tmp/setup.php
+            unset SETUP_PASSWORD
+            # Reminders, waiting lists and missed check-ins; the image's own list is under the volume.
+            for job in autorelease sendmissedcheckin sendreminders sendwaitlist; do echo "* * * * * php -f /var/www/html/Jobs/$job.php"; done > /tmp/jobs
+            for job in sendseriesend sessioncleanup; do echo "0 0 * * * php -f /var/www/html/Jobs/$job.php"; done >> /tmp/jobs
+            supercronic -quiet /tmp/jobs &
+            exec apache2-foreground
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: attachments and settings are on volumes.
+        count: 1
+        health_path: /Web/index.php
+        start_timeout: 10m
+        memory_mb: 512
+        volumes:
+          - {name: config, path: /config, uid: 33}
+          - {name: uploads, path: /var/www/html/Web/uploads, uid: 33}

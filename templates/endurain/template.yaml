@@ -1,0 +1,82 @@
+name: endurain
+title: Endurain
+version: "1.0.0"
+description: Your own Strava, with activities from GPX, TCX and FIT files, maps, charts, gear, goals, weight and sleep, and followers; the administrator made before the first start, files on a volume backed up daily, a PostgreSQL database.
+notes: "Open https://${domain} and sign in with the user name and password. Upload an activity with the plus button, or connect Strava or Garmin Connect in the settings. Nobody can sign up: add people in the server settings. The map comes from OpenStreetMap."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. sport.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the endurain-project/endurain image", default: "v0.22.5"}
+  - {name: admin_name, title: Name, description: "Of the administrator", default: Administrator}
+  - {name: admin_user, title: User name, description: "Of the administrator", default: admin}
+  - {name: admin_email, title: Email, description: "Of the administrator", required: true}
+  - {name: admin_password, title: Password, description: "Of the administrator, at least 15 characters and not a common one", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: fernet_secret, title: Encryption secret, description: "Encrypts the tokens of connected services; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "ghcr.io/endurain-project/endurain:${version}"
+    labels: {template: endurain}
+    env:
+      ENDURAIN_HOST: "https://${domain}"
+      BEHIND_PROXY: "true"
+      TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      TZ: "${timezone}"
+      SECRET_KEY: "${secret_key}"
+      FERNET_SECRET: "${fernet_secret}"
+      SETUP_NAME: "${admin_name}"
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env_parts: {host: DB_HOST, port: DB_PORT, user: DB_USER, password: DB_PASSWORD, database: DB_DATABASE}
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /app/backend
+            # Endurain wants 32 bytes in base64.
+            export FERNET_KEY=$(python -c 'import base64, hashlib, os; print(base64.urlsafe_b64encode(hashlib.sha256(os.environ["FERNET_SECRET"].encode()).digest()).decode())')
+            unset FERNET_SECRET
+            # Otherwise the first account needs a token from the server's log.
+            python - <<'PY'
+            import asyncio, os
+            import cli
+            import jasil.audit as audit
+            import jasil.lifecycle as lifecycle
+            import core.database as database
+            import migrations.startup as startup
+            import modules.users.users.integration_service as users
+            import modules.users.users.schema as schema
+            cli.core_config.check_environment()
+            cli.core_logger.setup_main_logger()
+            cli._start_platform()
+            asyncio.run(startup.migrate_schema_and_data())
+            with database.SessionLocal() as db:
+                if not users.any_user_exists(db):
+                    with audit.audit_context(actor_type=audit.ActorType.SYSTEM, source=audit.Source.CLI):
+                        e = os.environ
+                        users.stage_first_admin(schema.FirstAdminCreate(name=e["SETUP_NAME"], username=e["SETUP_USER"], email=e["SETUP_EMAIL"], password=e["SETUP_PASSWORD"]), db)
+                        db.commit()
+                    print("made the administrator", flush=True)
+            lifecycle.shutdown()
+            PY
+            unset SETUP_PASSWORD
+            exec /docker-entrypoint.d/start.sh
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the files are on a volume and live updates in memory.
+        count: 1
+        health_path: /api/v1/about
+        start_timeout: 10m
+        memory_mb: 768
+        volumes: [{name: data, path: /app/backend/data, uid: 1000}]

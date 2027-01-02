@@ -1,0 +1,61 @@
+name: flagsmith
+title: Flagsmith
+version: "1.0.0"
+description: Feature flags, remote config and segments for apps and sites, with SDKs for most languages; the administrator and the organisation made before the first start, a PostgreSQL database backed up daily.
+notes: "Open https://${domain} and sign in with the email and password, then make a project. SDKs need the address https://${domain}/api/v1/ beside the key of an environment. People join by an invitation from the organisation's page; email needs EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and SENDER_EMAIL in the app's environment, a link works without it."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. flags.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the flagsmith/flagsmith image", default: "2.304.0"}
+  - {name: organisation, title: Organisation, description: "Name of the first organisation", default: My organisation}
+  - {name: admin_email, title: Admin email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Admin password, description: "Of the administrator", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "flagsmith/flagsmith:${version}"
+    labels: {template: flagsmith}
+    env:
+      ENVIRONMENT: production
+      DJANGO_SECRET_KEY: "${secret_key}"
+      # The health check asks by address; the edge only passes the domain.
+      DJANGO_ALLOWED_HOSTS: "*"
+      DJANGO_CSRF_TRUSTED_ORIGINS: "https://${domain}"
+      FLAGSMITH_DOMAIN: "${domain}"
+      FLAGSMITH_FRONTEND_URL: "https://${domain}"
+      ALLOW_REGISTRATION_WITHOUT_INVITE: "false"
+      USE_POSTGRES_FOR_ANALYTICS: "true"
+      ENABLE_TELEMETRY: "false"
+      SETUP_ORGANISATION: "${organisation}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases: [{db: "${name}-db", env: DATABASE_URL}]
+    # Without an account, the page offers to make the first one.
+    release:
+      - |-
+        set -e
+        cd /app
+        flagsmith migrate
+        python manage.py shell -c '
+        import os
+        from organisations.models import Organisation, OrganisationRole
+        from users.models import FFAdminUser
+        if not FFAdminUser.objects.exists():
+            user = FFAdminUser.objects.create_superuser(email=os.environ["SETUP_EMAIL"].lower(), password=os.environ["SETUP_PASSWORD"], is_active=True)
+            user.add_organisation(Organisation.objects.create(name=os.environ["SETUP_ORGANISATION"]), OrganisationRole.ADMIN)
+            print("made the administrator")
+        '
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command: ["unset SETUP_PASSWORD; exec flagsmith serve"]
+        port: 8000
+        domains: ["${domain}"]
+        count: 1
+        health_path: /health/liveness/
+        start_timeout: 10m
+        memory_mb: 768
