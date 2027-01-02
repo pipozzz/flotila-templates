@@ -1,0 +1,63 @@
+name: papra
+title: Papra
+version: "1.0.0"
+description: "A minimal archive for documents: upload, tag, search the text and share with your family or team. Registration is closed."
+notes: "Open https://${domain} and sign in with the email and password. To let other people in, set AUTH_IS_REGISTRATION_ENABLED to true in the app's environment while they register; organizations share documents between accounts. Mails (password resets) are only logged until EMAILS_DRIVER and its settings are set."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. docs.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/papra-hq/papra image, without -rootless", default: "26.8.0"}
+  - {name: admin_email, title: Admin email, required: true}
+  - {name: admin_password, title: Admin password, description: "At least 8 characters", required: true, secret: true}
+  - {name: auth_secret, title: Auth secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "ghcr.io/papra-hq/papra:${version}-rootless"
+    labels: {template: papra}
+    env:
+      APP_BASE_URL: "https://${domain}"
+      AUTH_SECRET: "${auth_secret}"
+      AUTH_IS_REGISTRATION_ENABLED: "false"
+      # Used by the first start only.
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [bash, -c]
+        command:
+          - |-
+            set -e
+            # The first account is the admin: the first start makes it on a
+            # port of the container's loopback, before anyone can reach Papra.
+            if [ ! -e app-data/.admin-made ]; then
+              pnpm run migrate:up:prod
+              AUTH_IS_REGISTRATION_ENABLED=true SERVER_HOSTNAME=127.0.0.1 PORT=1299 node dist/index.js &
+              server=$!
+              cat > /tmp/admin.mjs <<'EOF'
+            const url = 'http://127.0.0.1:1299/api';
+            for (let i = 0; ; i++) {
+              try { if ((await fetch(url + '/health')).ok) break; } catch {}
+              if (i > 60) throw new Error('Papra did not start');
+              await new Promise((r) => setTimeout(r, 1000));
+            }
+            const res = await fetch(url + '/auth/sign-up/email', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', origin: process.env.APP_BASE_URL },
+              body: JSON.stringify({ name: 'Admin', email: process.env.SETUP_EMAIL, password: process.env.SETUP_PASSWORD }),
+            });
+            const text = await res.text();
+            if (!res.ok && !text.includes('ALREADY_EXISTS')) throw new Error(res.status + ' ' + text);
+            EOF
+              node /tmp/admin.mjs
+              kill $server
+              wait $server || true
+              touch app-data/.admin-made
+            fi
+            exec pnpm start:with-migrations
+        port: 1221
+        domains: ["${domain}"]
+        # One instance: SQLite and the documents are on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 512
+        volumes: [{name: data, path: /app/app-data, uid: 999}]

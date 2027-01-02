@@ -1,0 +1,46 @@
+name: enclosed
+title: Enclosed
+version: "1.0.0"
+description: Send private notes and files that are encrypted in the browser, with a password, an expiry time and delete after reading; only you can write them, whoever has the link can read. Needs flotila 0.33 or newer (sidecars).
+notes: "Open https://${domain}, sign in with the email and password and write a note; the link opens it without an account. Notes that expired are deleted every hour. For more people set MORE_USERS in the app's environment: email:bcrypt-hash pairs separated by commas (docs.enclosed.cc has a generator)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the corentinth/enclosed image, without -rootless", default: "1.16.1"}
+  - {name: email, title: Email, description: "Signs in to write notes", required: true}
+  - {name: password, title: Password, description: "At most 72 characters", required: true, secret: true}
+  - {name: jwt_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "corentinth/enclosed:${version}-rootless"
+    labels: {template: enclosed}
+    env:
+      NODE_ENV: production
+      PUBLIC_IS_AUTHENTICATION_REQUIRED: "true"
+      AUTHENTICATION_JWT_SECRET: "${jwt_secret}"
+      STORAGE_DRIVER_FS_LITE_PATH: /app/.data
+      SETUP_EMAIL: "${email}"
+      SETUP_PASSWORD: "${password}"
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            export AUTHENTICATION_USERS="$SETUP_EMAIL:$(cat /alloc/data/hash)"
+            [ -z "$MORE_USERS" ] || AUTHENTICATION_USERS="$AUTHENTICATION_USERS,$MORE_USERS"
+            exec node index.cjs
+        port: 8787
+        domains: ["${domain}"]
+        # One instance: the notes are on a volume.
+        count: 1
+        health_path: /api/ping
+        memory_mb: 192
+        volumes: [{name: data, path: /app/.data, uid: 100}]
+        sidecars:
+          # Enclosed takes only a bcrypt hash and its image cannot make one.
+          - name: hash
+            image: "httpd:2.4-alpine"
+            lifecycle: init
+            inherit_env: true
+            entrypoint: [sh, -c]
+            command: ["printf %s \"$SETUP_PASSWORD\" | htpasswd -niBC 10 x | cut -d: -f2 | tr -d '\\n' > /alloc/data/hash && test -s /alloc/data/hash"]
+            memory_mb: 64
