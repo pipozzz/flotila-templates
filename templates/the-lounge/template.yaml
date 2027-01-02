@@ -1,0 +1,39 @@
+name: the-lounge
+title: The Lounge
+version: "1.0.0"
+description: IRC client in the browser that stays connected while you are away, with the history, push notifications and the same chats on the computer and the phone; the first account made before the start, history on a volume backed up daily.
+notes: "Open https://${domain}, sign in with the user name and password and add an IRC network. Nobody can sign up: add people with `flotila exec <app> -- thelounge add NAME`. The settings are in config.js on the volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. irc.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the thelounge/thelounge image", default: "4.5.2"}
+  - {name: admin_user, title: User name, description: "Of the first account", default: admin}
+  - {name: admin_password, title: Password, description: "Of the first account", required: true, secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/thelounge/thelounge:${version}"
+    labels: {template: the-lounge}
+    env:
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            mkdir -p "$THELOUNGE_HOME/users"
+            if [ -z "$(ls "$THELOUNGE_HOME/users")" ]; then
+              thelounge add "$SETUP_USER" --password "$SETUP_PASSWORD" --save-logs
+              # It answers 0 even when it refuses the name.
+              [ -n "$(ls "$THELOUNGE_HOME/users")" ]
+            fi
+            unset SETUP_PASSWORD
+            exec thelounge -c public=false -c reverseProxy=true start
+        port: 9000
+        domains: ["${domain}"]
+        # One instance: it holds the IRC connections.
+        count: 1
+        health_path: /
+        memory_mb: 256
+        volumes: [{name: data, path: /var/opt/thelounge, uid: 1000}]

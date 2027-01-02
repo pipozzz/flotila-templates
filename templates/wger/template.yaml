@@ -1,0 +1,163 @@
+name: wger
+title: wger
+version: "1.0.0"
+description: Workout, nutrition and weight manager with a library of exercises with pictures, routines, a training log, meal plans, measurements and phone apps; the administrator made with your password before the first start, a worker, a PostgreSQL database and files on a volume, both backed up daily. Needs flotila 0.37 or newer (shared volumes).
+notes: "Open https://${domain} and sign in as admin with the password. The phone apps sign in to the same address; their offline mode needs PowerSync, which is not a part of this. Nobody can sign up: add people under Gym. Ingredients are fetched from wger.de as you search or scan them; `python3 manage.py sync-ingredients` in the service server fetches all of them in several hours."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. gym.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the wger/server image", default: "2.7"}
+  - {name: admin_email, title: Email, description: "Of the administrator admin", required: true}
+  - {name: admin_password, title: Password, description: "Of the administrator admin", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Berlin", default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 50}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "wger/server:${version}"
+    labels: {template: wger}
+    env:
+      SITE_URL: "https://${domain}"
+      CSRF_TRUSTED_ORIGINS: "https://${domain}"
+      X_FORWARDED_PROTO_HEADER_SET: "True"
+      NUMBER_OF_PROXIES: "2"
+      SECRET_KEY: "${secret_key}"
+      TIME_ZONE: "${timezone}"
+      TZ: "${timezone}"
+      ALLOW_REGISTRATION: "False"
+      ALLOW_GUEST_USERS: "False"
+      DJANGO_DEBUG: "False"
+      DJANGO_MEDIA_ROOT: /home/wger/data/media
+      DJANGO_STATIC_ROOT: /home/wger/data/static
+      DJANGO_CACHE_BACKEND: django_redis.cache.RedisCache
+      DJANGO_CACHE_TIMEOUT: "1296000"
+      DJANGO_CACHE_CLIENT_CLASS: django_redis.client.DefaultClient
+      AXES_IPWARE_META_PRECEDENCE_ORDER: HTTP_X_REAL_IP,REMOTE_ADDR
+      USE_CELERY: "True"
+      SYNC_EXERCISES_CELERY: "True"
+      SYNC_EXERCISE_IMAGES_CELERY: "True"
+      WGER_USE_GUNICORN: "True"
+      GUNICORN_CMD_ARGS: "--workers 2 --threads 2 --worker-class gthread --timeout 240"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+      SERVER: "${{${name}.server.HOSTPORT}}"
+    databases:
+      - db: "${name}-db"
+        env: PS_DATABASE_URI
+      - db: "${name}-redis"
+        env: DJANGO_CACHE_LOCATION
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      # The public entry: serves the static files and the pictures, as wger's
+      # own nginx does.
+      - name: web
+        entrypoint: [/alloc/data/caddy]
+        command: [run, --config, /etc/caddy/Caddyfile]
+        port: 8080
+        domains: ["${domain}"]
+        count: 1
+        depends_on: [{service: server}]
+        health_path: /api/v2/version/
+        start_timeout: 20m
+        memory_mb: 128
+        volumes: [{name: data, path: /home/wger/data, from: server}]
+        sidecars:
+          # The app's image has no web server: this hands over Caddy's binary.
+          - name: caddy
+            image: "caddy:2-alpine"
+            lifecycle: init
+            command: [cp, /usr/bin/caddy, /alloc/data/caddy]
+        files:
+          - path: /etc/caddy/Caddyfile
+            content: |
+              {
+                admin off
+                auto_https off
+                servers {
+                  trusted_proxies static private_ranges
+                }
+              }
+              :8080 {
+                encode gzip
+                request_body {
+                  max_size 100MB
+                }
+                handle_path /static/* {
+                  root * /home/wger/data/static
+                  header Cache-Control no-cache
+                  file_server
+                }
+                handle_path /media/* {
+                  root * /home/wger/data/media
+                  header X-Content-Type-Options nosniff
+                  file_server
+                }
+                handle {
+                  reverse_proxy {$SERVER} {
+                    header_up X-Real-IP {client_ip}
+                  }
+                }
+              }
+      - name: server
+        command:
+          - bash
+          - -c
+          - |-
+            set -e
+            mkdir -p ~/data/media ~/data/static ~/data/private
+            chmod 700 ~/data/private
+            # The keys that sign the phone apps' tokens, this installation's own.
+            keys=~/data/private/jwt.env
+            if [ ! -s $keys ]; then
+              python3 manage.py generate-jwt-keys --no-color | grep '^JWT_' > $keys.new
+              mv $keys.new $keys
+            fi
+            set -a; . $keys; set +a
+            # wger makes admin with a password everybody knows: put yours into
+            # what it loads on the first start.
+            python3 - <<'PY'
+            import json, os
+            import django
+            django.setup()
+            from django.contrib.auth.hashers import make_password
+            path = "wger/core/fixtures/users.json"
+            rows = json.load(open(path))
+            user = next(r["fields"] for r in rows if r["model"] == "auth.user")
+            user["password"] = make_password(os.environ["SETUP_PASSWORD"])
+            user["email"] = os.environ["SETUP_EMAIL"]
+            json.dump(rows, open(path, "w"))
+            PY
+            unset SETUP_PASSWORD
+            export CELERY_BROKER=$DJANGO_CACHE_LOCATION CELERY_BACKEND=$DJANGO_CACHE_LOCATION
+            exec /home/wger/entrypoint.sh
+        port: 8000
+        # One instance: pictures and keys are on a volume.
+        count: 1
+        health_path: /api/v2/version/
+        start_timeout: 20m
+        memory_mb: 1024
+        volumes: [{name: data, path: /home/wger/data, uid: 1000}]
+      - name: worker
+        command:
+          - bash
+          - -c
+          - |-
+            set -e
+            export CELERY_BROKER=$DJANGO_CACHE_LOCATION CELERY_BACKEND=$DJANGO_CACHE_LOCATION
+            unset SETUP_PASSWORD
+            # New exercises and their pictures now, later every week.
+            if [ ! -e ~/data/private/images-asked ]; then
+              celery --app wger call wger.exercises.tasks.sync_exercises_task
+              celery --app wger call wger.exercises.tasks.sync_images_task --countdown 600
+              touch ~/data/private/images-asked
+            fi
+            exec celery --app wger worker --beat --schedule /tmp/beat --pool threads --concurrency 2 --loglevel INFO
+        count: 1
+        depends_on: [{service: server}]
+        memory_mb: 512
+        volumes: [{name: data, path: /home/wger/data, from: server}]

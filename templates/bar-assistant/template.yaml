@@ -1,0 +1,121 @@
+name: bar-assistant
+title: Bar Assistant
+version: "1.0.0"
+description: Cocktail recipes and your home bar with the Salt Rim web app, what you can make from the bottles on the shelf, shopping lists, ratings, menus and import from recipe pages; the first account made before the start, a Meilisearch for the search and files on a volume backed up daily. Needs flotila 0.33 or newer (service addresses, config files).
+notes: "Open https://${domain}, sign in with the email and password and make a bar; it can start with about 600 recipes and 250 ingredients. Sign-up is closed: to let people in, set ALLOW_REGISTRATION to true in the env of ${name}-server and ${name}, then invite them with the bar's code. The API is at https://${domain}/bar."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. bar.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the barassistant/server image", default: "6.17.1"}
+  - {name: ui_version, title: Salt Rim version, description: "Tag of the barassistant/salt-rim image", default: "5.15.1"}
+  - {name: admin_name, title: Name, description: "Of the first account", default: Admin}
+  - {name: admin_email, title: Email, description: "Of the first account", required: true}
+  - {name: admin_password, title: Password, description: "Of the first account, at least 5 characters", required: true, secret: true}
+  - {name: app_key, title: App key, description: "Encrypts data, keep it; generated if empty", secret: true, length: 32}
+databases:
+  "${name}-search":
+    kind: meilisearch
+apps:
+  "${name}-server":
+    image: "barassistant/server:${version}"
+    labels: {template: bar-assistant}
+    env:
+      APP_URL: "https://${domain}/bar"
+      APP_KEY: "${app_key}"
+      ALLOW_REGISTRATION: "false"
+      CACHE_DRIVER: file
+      SESSION_DRIVER: file
+      SHOW_WELCOME_MESSAGE: "false"
+      SETUP_NAME: "${admin_name}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-search"
+        env: MEILISEARCH_HOST
+        env_parts: {password: MEILISEARCH_KEY}
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8080
+        # One instance: SQLite and pictures are on a volume.
+        count: 1
+        health_path: /
+        start_timeout: 10m
+        memory_mb: 512
+        volumes: [{name: data, path: /var/www/cocktails/storage/bar-assistant, uid: 33}]
+        files:
+          # The image runs it before anything is served.
+          - path: /etc/entrypoint.d/50-first-account.sh
+            content: |
+              set -e
+              cd "$APP_BASE_DIR"
+              touch storage/bar-assistant/database.ba3.sqlite
+              php artisan migrate --force
+              php <<'PHP'
+              <?php
+              require 'vendor/autoload.php';
+              $app = require 'bootstrap/app.php';
+              $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              if (Kami\Cocktail\Models\User::count() === 0) {
+                  $app->make(BarAssistant\Application\User\UserService::class)->register(
+                      new BarAssistant\Application\User\DTO\RegisterUserRequest(
+                          name: getenv('SETUP_NAME'),
+                          email: getenv('SETUP_EMAIL'),
+                          passwordHash: Illuminate\Support\Facades\Hash::make(getenv('SETUP_PASSWORD')),
+                          confirmAccount: true,
+                      ));
+                  echo "made the first account\n";
+              }
+              PHP
+  # The web app, and the one public entry: the API under /bar and the search
+  # under /search.
+  "${name}":
+    image: "barassistant/salt-rim:${ui_version}"
+    labels: {template: bar-assistant}
+    env:
+      API_URL: "https://${domain}/bar"
+      MEILISEARCH_URL: "https://${domain}/search"
+      ALLOW_REGISTRATION: "false"
+    databases:
+      - db: "${name}-search"
+    services:
+      - name: web
+        port: 8080
+        domains: ["${domain}"]
+        count: 1
+        depends_on: [{app: "${name}-server", service: web}]
+        health_path: /index.html
+        memory_mb: 64
+        files:
+          - path: /etc/nginx/conf.d/default.conf
+            content: |
+              access_log off;
+              error_log stderr error;
+              client_max_body_size 100M;
+              server {
+                listen 8080;
+                root /var/www/html/;
+                proxy_http_version 1.1;
+                proxy_set_header Host $host;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto https;
+                location /bar/ {
+                  proxy_read_timeout 180s;
+                  proxy_pass http://${{${name}-server.HOSTPORT}}/;
+                }
+                # Only searching, with the token of a bar; not Meilisearch's
+                # administration.
+                location ~ ^/search/(health|multi-search|indexes/[\w:-]+/(search|facet-search))$ {
+                  rewrite ^/search(/.*)$ $1 break;
+                  proxy_pass http://${{${name}-search.HOST}}:${{${name}-search.PORT}};
+                }
+                location /search/ { return 404; }
+                location = /config.js { add_header Cache-Control no-store; }
+                location /assets/ {
+                  add_header Cache-Control "public, max-age=31536000, immutable";
+                  try_files $uri =404;
+                }
+                location / {
+                  add_header Cache-Control no-cache;
+                  try_files $uri $uri/ /index.html;
+                }
+              }

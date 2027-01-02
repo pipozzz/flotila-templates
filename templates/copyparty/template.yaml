@@ -1,0 +1,57 @@
+name: copyparty
+title: copyparty
+version: "1.0.0"
+description: File server in the browser with fast resumable uploads, previews, a music player, search, links for sharing and WebDAV; closed to everyone but the account from the params, files on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the user name and password. Files are in /w on the volume. Select files and press the share button to make a link for others. More accounts, folders and rights go to the config file of the service web (Config files: /etc/copyparty.conf)."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. files.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the copyparty/ac image", default: "1.20.29"}
+  - {name: title, title: Name, description: "Shown in the page", default: copyparty}
+  - {name: admin_user, title: User name, default: admin}
+  - {name: admin_password, title: Password, description: "Without spaces, # and commas", required: true, secret: true}
+apps:
+  "${name}":
+    image: "copyparty/ac:${version}"
+    labels: {template: copyparty}
+    env:
+      PYTHONUNBUFFERED: "1"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        command: [-c, /etc/copyparty.conf]
+        container: {user: "1000:1000", init: true}
+        port: 3923
+        domains: ["${domain}"]
+        # One instance: files and their index are on volumes.
+        count: 1
+        health_path: "/?reset=/._"
+        shutdown: {timeout: 20s}
+        memory_mb: 512
+        volumes:
+          - {name: files, path: /w, uid: 1000}
+          - {name: config, path: /cfg, uid: 1000}
+        files:
+          - path: /etc/copyparty.conf
+            secret: true
+            content: |
+              [global]
+                name: ${title}
+                site: https://${domain}/
+                # Sign-in asks for a user name too, not for a password alone.
+                usernames
+                # The client's address comes from flotila's edge.
+                xff-src: lan
+                rproxy: 1
+                # Index for search and for skipping files uploaded twice.
+                e2dsa
+                e2ts
+                shr: /shr
+                no-robots
+
+              [accounts]
+                ${admin_user}: ${admin_password}
+
+              [/]
+                /w
+                accs:
+                  rwmda.: ${admin_user}
