@@ -1,0 +1,57 @@
+name: jotty
+title: Jotty
+version: "1.0.0"
+description: Notes and checklists kept as plain Markdown files, with categories, sharing, a rich editor, kanban boards and optional encryption; the admin made by the first start.
+notes: "Open https://${domain} and sign in with the user name and password. Nobody can sign up: add people under Settings > Admin Dashboard > Users. Everything is kept in Markdown files on the volume."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. notes.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the ghcr.io/fccview/jotty image", default: "1.33.0"}
+  - {name: admin_user, title: User name, description: "Letters, digits, hyphens or underscores", default: admin}
+  - {name: admin_password, title: Password, required: true, secret: true}
+apps:
+  "${name}":
+    image: "ghcr.io/fccview/jotty:${version}"
+    labels: {template: jotty}
+    env:
+      NODE_ENV: production
+      HTTPS: "true"
+      APP_URL: "https://${domain}"
+      # Used by the first start only.
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            # The first visitor would become the admin: the first start writes
+            # the account the way Jotty's own setup page does.
+            cat > /tmp/admin.js <<'EOF'
+            const fs = require('fs'), crypto = require('crypto');
+            const file = '/app/data/users/users.json';
+            let users = [];
+            try { users = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+            if (users.length) process.exit(0);
+            const username = process.env.SETUP_USER;
+            if (!/^[A-Za-z0-9_-]+$/.test(username)) throw new Error('admin_user: letters, digits, hyphens or underscores');
+            const salt = crypto.randomBytes(16);
+            const key = crypto.scryptSync(process.env.SETUP_PASSWORD, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
+            const passwordHash = ['scrypt', 16384, 8, 1, salt.toString('base64'), key.toString('base64')].join('$');
+            fs.mkdirSync('/app/data/users', { recursive: true });
+            fs.writeFileSync(file, JSON.stringify([{ uuid: crypto.randomUUID(), username, passwordHash, isAdmin: true, isSuperAdmin: true,
+              preferredDateFormat: 'system', preferredTimeFormat: 'system' }], null, 2), { mode: 0o600 });
+            console.log('made the admin account');
+            EOF
+            su-exec 1000:1000 node /tmp/admin.js
+            exec docker-entrypoint.sh node server.js
+        port: 3000
+        domains: ["${domain}"]
+        # One instance: the notes are files on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 512
+        volumes:
+          - {name: data, path: /app/data, uid: 1000}
+          - {name: config, path: /app/config, uid: 1000}

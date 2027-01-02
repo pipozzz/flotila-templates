@@ -1,0 +1,64 @@
+name: baby-buddy
+title: Baby Buddy
+version: "1.0.0"
+description: Keeps track of a baby's feedings, sleep, diaper changes, tummy time, weight and temperature, with timers, charts and an API; the admin made before the first start, with PostgreSQL and the photos on a volume.
+notes: "Open https://${domain} and sign in with the user name and password, then add a child. Nobody can sign up: add the other caregivers under the user menu > Users. A photo opens without signing in for whoever knows its (random) address."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. baby.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lscr.io/linuxserver/babybuddy image", default: "2.11.0"}
+  - {name: admin_user, title: User name, description: "Of the admin account", default: admin}
+  - {name: admin_password, title: Password, description: "Anything but \"admin\"", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Bratislava; each user can have their own", default: UTC}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "lscr.io/linuxserver/babybuddy:${version}"
+    labels: {template: baby-buddy}
+    env:
+      TZ: "${timezone}"
+      SECRET_KEY: "${secret_key}"
+      CSRF_TRUSTED_ORIGINS: "https://${domain}"
+      SECURE_PROXY_SSL_HEADER: "True"
+      DJANGO_SETTINGS_MODULE: babybuddy.settings.base
+      # Read by the release command only.
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases: [{db: "${name}-db", env: DATABASE_URL}]
+    # An empty database gets the account admin/admin: the release migrates it
+    # and gives that account its own name and password before anything runs.
+    release:
+      - |-
+        set -e
+        cd /app/www/public
+        python3 manage.py migrate --noinput
+        cat > /tmp/admin.py <<'PY'
+        import os
+        from django.contrib.auth import get_user_model
+        name, password = os.environ["SETUP_USER"], os.environ["SETUP_PASSWORD"]
+        assert password != "admin", "admin_password: anything but admin"
+        user = get_user_model().objects.filter(username="admin").first()
+        if user and user.check_password("admin"):
+            user.username = name
+            user.set_password(password)
+            user.full_clean()
+            user.save()
+            print("made the admin account")
+        PY
+        python3 manage.py shell < /tmp/admin.py
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command: ["exec /init"]
+        port: 8000
+        domains: ["${domain}"]
+        # One instance: the photos are on a volume.
+        count: 1
+        health_path: /login/
+        memory_mb: 384
+        volumes: [{name: config, path: /config}]
