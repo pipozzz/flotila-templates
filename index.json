@@ -266,6 +266,14 @@
       "sha256": "57609f0300d2e531aa8720d335054a15a2d08cb40959bf7f328e47282fc97b51"
     },
     {
+      "name": "couchdb",
+      "version": "1.0.0",
+      "title": "CouchDB",
+      "description": "Document database with an HTTP API and replication, set up so that Obsidian can keep its vaults in sync through it with the Self-hosted LiveSync plugin; every request needs the password, the data is backed up daily.",
+      "path": "templates/couchdb/template.yaml",
+      "sha256": "beddbe839b396234f72be39a8ab3d80abcfd5ad82244272df44dc0c17a252d2f"
+    },
+    {
       "name": "cyberchef",
       "version": "1.0.0",
       "title": "CyberChef",
@@ -594,6 +602,14 @@
       "sha256": "5b1abd28352bc74573cbfb106bc24645479084ecb6e9508dac435172aadbcaf5"
     },
     {
+      "name": "gramps-web",
+      "version": "1.0.0",
+      "title": "Gramps Web",
+      "description": "Family tree for the whole family, compatible with Gramps, with people, places, sources, photos, charts, a map and reports; the owner made before the first start, the tree and the photos on a volume backed up daily.",
+      "path": "templates/gramps-web/template.yaml",
+      "sha256": "d46406276d665ee5cb31afb1ad2141006753ba8a9ce9412f05c47bb088f2d10d"
+    },
+    {
       "name": "grist",
       "version": "1.0.0",
       "title": "Grist",
@@ -656,6 +672,14 @@
       "description": "Builder of conversational forms, surveys and quizzes, with logic, themes, results and webhooks; the first account made before the first start and sign-up closed, with MongoDB and uploads on a volume, both backed up daily, and Redis.",
       "path": "templates/heyform/template.yaml",
       "sha256": "78a9a4177bb16968b9a17e341062df03114169bdc3ae4fd2fea53f8969ba0784"
+    },
+    {
+      "name": "hi-events",
+      "version": "1.0.0",
+      "title": "Hi.Events",
+      "description": "Event ticketing for conferences, concerts and meetups, with event pages, free and paid tickets, questions for guests, a check-in app with QR codes and a ticket widget for other sites; the admin made before the first start, with PostgreSQL and Redis.",
+      "path": "templates/hi-events/template.yaml",
+      "sha256": "59e8736f9da06ee5516c0a307ca13ec2a0cfbbbc1f9fb66fccaabf90fc8a0046"
     },
     {
       "name": "homarr",
@@ -882,6 +906,14 @@
       "sha256": "9dfa4f23d847c755be6648a4c77d183e6484199610b91d69adb16d164368eeff"
     },
     {
+      "name": "koel",
+      "version": "1.0.0",
+      "title": "Koel",
+      "description": "Streams your own music in the browser and in mobile apps, with playlists, podcasts, radio stations, lyrics and an equalizer, also for Subsonic players; the admin made before the first start, with PostgreSQL and the music on a volume, both backed up daily.",
+      "path": "templates/koel/template.yaml",
+      "sha256": "74811a872badf5764d841344620b46a5b72a3d7f3d777db5388330561cc4cf3d"
+    },
+    {
       "name": "koillection",
       "version": "1.0.0",
       "title": "Koillection",
@@ -1056,6 +1088,14 @@
       "description": "Email testing tool that catches every message your other apps send over SMTP and shows it in a web UI behind a password at the edge; messages kept in an rqlite store on a volume. Needs flotila 0.33 or newer (service addresses).",
       "path": "templates/mailpit/template.yaml",
       "sha256": "e8f789d19038a6c553f818ba0c58841e1d1f138f0c021ca5b2f0e0d5f69b4aa3"
+    },
+    {
+      "name": "manyfold",
+      "version": "1.0.0",
+      "title": "Manyfold",
+      "description": "Library of 3D print models with previews in the browser, tags, creators and collections, search for duplicates and other problems; the admin and the library made before the first start, with PostgreSQL, Redis and the models on a volume backed up daily.",
+      "path": "templates/manyfold/template.yaml",
+      "sha256": "c01912968f1d38b7708ce5796f6ce022778e9ddf9a0d76777c36fed172b4cead"
     },
     {
       "name": "mastodon",
@@ -1856,6 +1896,14 @@
       "description": "Chatbot builder with a visual flow editor and embeddable bots, as a builder and a viewer app on two domains, with PostgreSQL backed up daily and Valkey. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/typebot/template.yaml",
       "sha256": "ef3501bdd001667556df8a1ccd112dfcda5a849957cf7d5125a75d35995a0570"
+    },
+    {
+      "name": "typesense",
+      "version": "1.0.0",
+      "title": "Typesense",
+      "description": "Fast search engine with typo tolerance, filters, facets and vector search over an HTTP API, for the search box of a site or an app; the index on a volume backed up daily.",
+      "path": "templates/typesense/template.yaml",
+      "sha256": "f33006790a8d86e6ef5d23678501b5c0a899dd620ce9aec9a25dbaaad1fc168a"
     },
     {
       "name": "umami",
