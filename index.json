@@ -98,6 +98,14 @@
       "sha256": "e41a7969549e57894d1c855ac2d54e932db253d2b855d3ce8e14052e9fa8b050"
     },
     {
+      "name": "baby-buddy",
+      "version": "1.0.0",
+      "title": "Baby Buddy",
+      "description": "Keeps track of a baby's feedings, sleep, diaper changes, tummy time, weight and temperature, with timers, charts and an API; the admin made before the first start, with PostgreSQL and the photos on a volume.",
+      "path": "templates/baby-buddy/template.yaml",
+      "sha256": "b449de048cf93e2b4fb09703a958730e5de9bee17141bae4a417489484aff959"
+    },
+    {
       "name": "bentopdf",
       "version": "1.0.0",
       "title": "BentoPDF",
@@ -352,6 +360,14 @@
       "description": "ERP and CRM for small businesses (contacts, quotes, invoices, orders, stock, projects, HR, accounting), with a MariaDB database backed up daily; documents and custom modules on volumes. Needs flotila 0.11 or newer (start order).",
       "path": "templates/dolibarr/template.yaml",
       "sha256": "997828e706b5d17b353434d9c56afdf743029dce9f2773cd00aaef8c96634553"
+    },
+    {
+      "name": "donetick",
+      "version": "1.0.0",
+      "title": "Donetick",
+      "description": "Chores and tasks of a household, with schedules that adapt, assignees who take turns, points, labels and reminders; the first account made by the first start and sign-up closed.",
+      "path": "templates/donetick/template.yaml",
+      "sha256": "35c0369760b8272609481a7c2e4ad8d7c953ef4029300a5f2e54623f69327edb"
     },
     {
       "name": "drawio",
@@ -768,6 +784,14 @@
       "description": "Sync server for the Joplin note-taking apps, with sharing and publishing of notes, with a PostgreSQL database backed up daily (notes and attachments are stored in it). Needs flotila 0.13 or newer (health check host).",
       "path": "templates/joplin/template.yaml",
       "sha256": "195fb890e258941d5c251865ba39e7b888712923c47ffc1b71ff6c9333360dd9"
+    },
+    {
+      "name": "jotty",
+      "version": "1.0.0",
+      "title": "Jotty",
+      "description": "Notes and checklists kept as plain Markdown files, with categories, sharing, a rich editor, kanban boards and optional encryption; the admin made by the first start.",
+      "path": "templates/jotty/template.yaml",
+      "sha256": "cf2963c2c3417478cb2b53a5e3e8b8b27abb958f143e37f4ad2cfd08834d5e62"
     },
     {
       "name": "jupyter",
@@ -1378,6 +1402,14 @@
       "sha256": "17c5ce996b7f4cb910afa872bd6d0aecc5b5f78ece95f9d76fb68e043ae396c3"
     },
     {
+      "name": "part-db",
+      "version": "1.0.0",
+      "title": "Part-DB",
+      "description": "Inventory of electronic parts, with categories, footprints, storage places, suppliers and prices, datasheets, barcodes and bills of materials of projects; the admin made before the first start, with PostgreSQL.",
+      "path": "templates/part-db/template.yaml",
+      "sha256": "409f66b06163725478d2d3090267431d108ccbbd3c7448d5192fb2b7dcec28f4"
+    },
+    {
       "name": "passbolt",
       "version": "1.0.0",
       "title": "Passbolt CE",
@@ -1746,6 +1778,14 @@
       "sha256": "0e0eb4d866ca700731204974e3a8503cb2d7758282a87340ff8dc67852e7cb50"
     },
     {
+      "name": "timetagger",
+      "version": "1.0.0",
+      "title": "TimeTagger",
+      "description": "Time tracking on an interactive timeline, with tags instead of projects, targets, reports and export to CSV or PDF; one user from the form, more by the environment.",
+      "path": "templates/timetagger/template.yaml",
+      "sha256": "bf543e49cd72bdf553d0b308d1c9e4878401f434a639497880349a909528eca3"
+    },
+    {
       "name": "tolgee",
       "version": "1.0.0",
       "title": "Tolgee",
@@ -1784,6 +1824,14 @@
       "description": "Hierarchical note-taking for large personal knowledge bases, with scripting, sync and encryption (TriliumNext); data on a volume.",
       "path": "templates/trilium/template.yaml",
       "sha256": "e402d49cdc23bb19ecb163790bbfd874665d971085fa6186023b74b35c81b0c9"
+    },
+    {
+      "name": "tududi",
+      "version": "1.0.0",
+      "title": "Tududi",
+      "description": "Organizes work and life in areas, projects, tasks and notes, with recurring tasks, subtasks, a calendar and an inbox for quick thoughts; the admin made before the first start, with PostgreSQL.",
+      "path": "templates/tududi/template.yaml",
+      "sha256": "fa8b30e485b99c33b3b9c6df9182bdb49f708d399193b9eccda5f1d8d733de4f"
     },
     {
       "name": "tuwunel",
