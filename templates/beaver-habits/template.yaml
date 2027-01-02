@@ -1,0 +1,58 @@
+name: beaver-habits
+title: Beaver Habits
+version: "1.0.0"
+description: Habit tracker without goals, with streaks, notes and a calendar for each habit, on the phone and the computer; the account made before the first start, everything on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the email and password. On a phone, add the page to the home screen. Nobody can sign up: to add a person, raise MAX_USER_COUNT in the app's environment to the number of accounts, let them open https://${domain}/register, and check that the page is closed again."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. habits.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the daya0576/beaverhabits image", default: "0.11.2"}
+  - {name: admin_email, title: Email, description: "You sign in with it", required: true}
+  - {name: admin_password, title: Password, description: "Of the account", required: true, secret: true}
+  - {name: storage_secret, title: Storage secret, description: "Signs the browser's session; generated if empty", secret: true, length: 64}
+  - {name: jwt_secret, title: JWT secret, description: "Signs the API's tokens; generated if empty", secret: true, length: 64}
+  - {name: reset_secret, title: Reset secret, description: "Signs links for a new password; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "daya0576/beaverhabits:${version}"
+    labels: {template: beaver-habits}
+    env:
+      APP_URL: "https://${domain}"
+      HABITS_STORAGE: DATABASE
+      NICEGUI_STORAGE_SECRET: "${storage_secret}"
+      NICEGUI_SESSION_HTTPS_ONLY: "true"
+      JWT_SECRET: "${jwt_secret}"
+      RESET_PASSWORD_TOKEN_SECRET: "${reset_secret}"
+      ADMIN_EMAIL: "${admin_email}"
+      REQUIRE_ADMIN_FOR_REGISTRATION: "true"
+      MAX_USER_COUNT: "1"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cd /app
+            # Without an account, whoever comes first could sign up.
+            python - <<'PY'
+            import asyncio, os
+            from beaverhabits.app.auth import user_create
+            from beaverhabits.app.crud import get_user_count
+            from beaverhabits.app.db import create_db_and_tables
+            async def main():
+                await create_db_and_tables()
+                if not await get_user_count():
+                    await user_create(os.environ["ADMIN_EMAIL"], os.environ["SETUP_PASSWORD"], True)
+                    print("made the account", flush=True)
+            asyncio.run(main())
+            PY
+            unset SETUP_PASSWORD
+            exec sh start.sh prd
+        port: 8080
+        domains: ["${domain}"]
+        # One instance: the database is a file on a volume.
+        count: 1
+        health_path: /health
+        memory_mb: 384
+        volumes: [{name: data, path: /app/.user, uid: 65534}]

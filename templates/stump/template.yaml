@@ -1,0 +1,59 @@
+name: stump
+title: Stump
+version: "1.0.0"
+description: Server for comics, manga and books with a reader in the browser and OPDS for reading apps; the owner made before anything is served, the library and the progress on volumes backed up daily.
+notes: "Open https://${domain} and sign in with the user name and password. Make a library with the path /data, then upload books into it on its Files page, or copy them with flotila cp, and scan the library. Reading apps use the address https://${domain}/opds/v1.2/catalog. Nobody can sign up: add readers under Settings > Users."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. comics.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the aaronleopold/stump image", default: "0.1.16"}
+  - {name: admin_user, title: User name, description: "Of the owner", default: admin}
+  - {name: admin_password, title: Password, description: "Of the owner", required: true, secret: true}
+apps:
+  "${name}":
+    image: "aaronleopold/stump:${version}"
+    labels: {template: stump}
+    env:
+      STUMP_ENABLE_UPLOAD: "true"
+      # 1 GB a book.
+      STUMP_MAX_FILE_UPLOAD_SIZE: "1073741824"
+      STUMP_TRUST_PROXY_HEADERS: "true"
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [/busybox/sh, -c]
+        command:
+          - |-
+            set -e
+            export PATH="$PATH:/busybox"
+            # The first account owns the server: make it on a port nobody reaches.
+            STUMP_PORT=10802 /app/stump & pid=$!
+            i=0
+            until claim=$(wget -qO- http://127.0.0.1:10802/api/v2/claim 2>/dev/null); do
+              kill -0 $pid; i=$((i+1)); [ $i -lt 120 ]; sleep 1
+            done
+            case "$claim" in
+              *'"isClaimed":false'*)
+                esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+                wget -qO /dev/null --header 'Content-Type: application/json' \
+                  --post-data "{\"username\":\"$(esc "$SETUP_USER")\",\"password\":\"$(esc "$SETUP_PASSWORD")\"}" \
+                  http://127.0.0.1:10802/api/v2/auth/register
+                echo "made the owner" ;;
+              *'"isClaimed":true'*) ;;
+              *) echo "unexpected answer: $claim" >&2; exit 1 ;;
+            esac
+            kill $pid; wait $pid || true
+            unset SETUP_PASSWORD
+            export STUMP_PORT=10801
+            exec /app/stump
+        port: 10801
+        domains: ["${domain}"]
+        # One instance: the database is a file on a volume.
+        count: 1
+        health_path: /api/v2/health
+        memory_mb: 512
+        container: {user: "1000:1000"}
+        volumes:
+          - {name: config, path: /config, uid: 1000}
+          - {name: books, path: /data, uid: 1000}
