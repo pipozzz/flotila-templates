@@ -370,12 +370,28 @@
       "sha256": "8e17250d989d12eb5f3b563c536a12eac7d506fec2ed430144985531c64cee3c"
     },
     {
+      "name": "easyappointments",
+      "version": "1.0.0",
+      "title": "Easy!Appointments",
+      "description": "Appointment booking for a business, with services, providers, working plans, a public booking page and Google and CalDAV calendar sync; installed with your admin account before the first start, with MySQL backed up daily.",
+      "path": "templates/easyappointments/template.yaml",
+      "sha256": "390b16713a46a0beabaa02f2570b2637710a258789f4f3362fb25d0b0c98d8b5"
+    },
+    {
       "name": "element-web",
       "version": "1.0.0",
       "title": "Element Web",
       "description": "Matrix chat client in the browser, a static site pointed at your homeserver (e.g. one from the synapse template); no database or volume. Needs flotila 0.13 or newer (config files).",
       "path": "templates/element-web/template.yaml",
       "sha256": "16acf448259ef55e29a404bb4ef428a6526b012762541e3bac147e004b7e515d"
+    },
+    {
+      "name": "enclosed",
+      "version": "1.0.0",
+      "title": "Enclosed",
+      "description": "Send private notes and files that are encrypted in the browser, with a password, an expiry time and delete after reading; only you can write them, whoever has the link can read. Needs flotila 0.33 or newer (sidecars).",
+      "path": "templates/enclosed/template.yaml",
+      "sha256": "35250c1fe67b3d284a1c6084bbb7c2f47ec24e49d21091387000125b8e2d2d81"
     },
     {
       "name": "espocrm",
@@ -842,6 +858,14 @@
       "sha256": "9dfa4f23d847c755be6648a4c77d183e6484199610b91d69adb16d164368eeff"
     },
     {
+      "name": "koillection",
+      "version": "1.0.0",
+      "title": "Koillection",
+      "description": "Collection manager for anything you collect (books, records, games, stamps), with wishlists, loans, albums, statistics and scrapers; the admin made before the first start, with PostgreSQL and the images on a volume, both backed up daily.",
+      "path": "templates/koillection/template.yaml",
+      "sha256": "0f4e4b288eb2540f20b88b648289460c422167dc15e05cd040109dedf22b8b16"
+    },
+    {
       "name": "komga",
       "version": "1.0.0",
       "title": "Komga",
@@ -920,6 +944,14 @@
       "description": "Self-hosted AI chat for OpenAI, Anthropic, Google and other models with agents and file uploads, with MongoDB backed up daily and Meilisearch for searching conversations; uploads and images on volumes. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/librechat/template.yaml",
       "sha256": "4109d7eb92f02b6509ffe5d895d2e10c8e6e0dc61b329f486f80afe47861bb19"
+    },
+    {
+      "name": "librespeed",
+      "version": "1.0.0",
+      "title": "LibreSpeed",
+      "description": "A speed test of the connection between a browser and your server, without Flash, Java or an account; results can be kept and shared as a picture.",
+      "path": "templates/librespeed/template.yaml",
+      "sha256": "9a1c27562d5796e59b7be3e5eda1ff235f7bf5c2c58672cb3be6c41a38c8a597"
     },
     {
       "name": "libretranslate",
@@ -1032,6 +1064,14 @@
       "description": "Marketing automation for email campaigns, segments, landing pages, forms and lead scoring (a HubSpot alternative), with a MySQL database backed up daily and its configuration and media on volumes. Needs flotila 0.13 or newer (config files).",
       "path": "templates/mautic/template.yaml",
       "sha256": "3168d7e25407cb13063a115994152ec9f6e2d2dd03cc18d1945aa8f4f260e9e6"
+    },
+    {
+      "name": "mazanoke",
+      "version": "1.0.0",
+      "title": "MAZANOKE",
+      "description": "Image compressor and converter (JPG, PNG, WebP, HEIC, AVIF, TIFF, GIF, SVG, ICO) that works entirely in the browser; pictures never leave your computer, nothing to store.",
+      "path": "templates/mazanoke/template.yaml",
+      "sha256": "48a85ebef7fab37e9f4c2283e641ee97159436a30b3bdc2addbc6141cf0d6c2c"
     },
     {
       "name": "mealie",
@@ -1328,6 +1368,14 @@
       "description": "Document management with OCR and full-text search, with PostgreSQL backed up daily and Redis; documents on volumes.",
       "path": "templates/paperless-ngx/template.yaml",
       "sha256": "f24b1043e1ad12fcbeacd53f02ee3ecf0faa93c40337e74b507e422d4b185d4a"
+    },
+    {
+      "name": "papra",
+      "version": "1.0.0",
+      "title": "Papra",
+      "description": "A minimal archive for documents: upload, tag, search the text and share with your family or team. Registration is closed.",
+      "path": "templates/papra/template.yaml",
+      "sha256": "17c5ce996b7f4cb910afa872bd6d0aecc5b5f78ece95f9d76fb68e043ae396c3"
     },
     {
       "name": "passbolt",
