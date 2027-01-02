@@ -1,0 +1,61 @@
+name: part-db
+title: Part-DB
+version: "1.0.0"
+description: Inventory of electronic parts, with categories, footprints, storage places, suppliers and prices, datasheets, barcodes and bills of materials of projects; the admin made before the first start, with PostgreSQL.
+notes: "Open https://${domain} and sign in with the user name admin and the password; Part-DB then asks for a new one. Visitors without an account can see the parts: to hide them, take the permissions of the user anonymous away (Tools > System > Users). The currency cannot be changed later."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. parts.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the jbtronics/part-db1 image", default: "v2.22.5"}
+  - {name: admin_password, title: Password, description: "Of the user admin", required: true, secret: true}
+  - {name: currency, title: Currency, description: "Code of the currency prices are kept in", default: EUR}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Bratislava", default: UTC}
+  - {name: app_secret, title: App secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "jbtronics/part-db1:${version}"
+    labels: {template: part-db}
+    env:
+      APP_ENV: docker
+      APP_SECRET: "${app_secret}"
+      DEFAULT_URI: "https://${domain}/"
+      BASE_CURRENCY: "${currency}"
+      DEFAULT_TIMEZONE: "${timezone}"
+      TRUSTED_PROXIES: "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      # Read by the release command only.
+      INITIAL_ADMIN_PW: "${admin_password}"
+    databases: [{db: "${name}-db", env: PARTDB_DB_URL}]
+    # The migrations of an empty database make the admin and print the
+    # password: their output is shown only without it, and only on a failure.
+    release:
+      - |-
+        cd /var/www/html
+        # Part-DB wants the version of the add-on in the address.
+        export DATABASE_URL="$PARTDB_DB_URL?serverVersion=17.0&charset=utf8"
+        if sudo -E -u www-data php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration > /tmp/out 2>&1; then
+          echo "the database is up to date"
+        else
+          grep -vE "initial password|Deprecated" /tmp/out >&2
+          exit 1
+        fi
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            export DATABASE_URL="$PARTDB_DB_URL?serverVersion=17.0&charset=utf8"
+            exec partdb-entrypoint.sh /usr/local/bin/apache2-foreground
+        port: 80
+        domains: ["${domain}"]
+        # One instance: the attachments are on volumes.
+        count: 1
+        health_path: /en/login
+        memory_mb: 512
+        volumes:
+          - {name: uploads, path: /var/www/html/uploads}
+          - {name: media, path: /var/www/html/public/media}

@@ -1,0 +1,61 @@
+name: donetick
+title: Donetick
+version: "1.0.0"
+description: Chores and tasks of a household, with schedules that adapt, assignees who take turns, points, labels and reminders; the first account made by the first start and sign-up closed.
+notes: "Open https://${domain} and sign in with the user name and password. Nobody can sign up: to add the family set DT_IS_USER_CREATION_DISABLED to false in the app's environment while they register, then they join your circle with its code (Settings > Circle). The mobile apps take the same address."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. chores.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the donetick/donetick image", default: "v1.1.92"}
+  - {name: admin_user, title: User name, description: "4 to 20 lowercase letters, digits, dots or hyphens", default: admin}
+  - {name: admin_email, title: Email, description: "Of the first account", required: true}
+  - {name: admin_password, title: Password, description: "8 to 64 characters, no quotes or backslashes", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Bratislava", default: UTC}
+  - {name: jwt_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+apps:
+  "${name}":
+    image: "donetick/donetick:${version}"
+    labels: {template: donetick}
+    env:
+      DT_ENV: selfhosted
+      DT_SQLITE_PATH: /donetick-data/donetick.db
+      DT_JWT_SECRET: "${jwt_secret}"
+      DT_SERVER_PUBLIC_HOST: "https://${domain}"
+      DT_IS_USER_CREATION_DISABLED: "true"
+      # Without mail the links that reset a password would be logged.
+      DT_EMAIL_LOG_RAW_URL: "false"
+      TZ: "${timezone}"
+      # Used by the first start only.
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            # Sign-up is closed. The first start opens it on a port nobody
+            # outside can reach and makes the first account.
+            if [ ! -e /donetick-data/.account-made ]; then
+              api=http://127.0.0.1:2029/api/v1
+              DT_SERVER_PORT=2029 DT_IS_USER_CREATION_DISABLED=false /donetick &
+              server=$!
+              until wget -q -O /dev/null $api/health; do kill -0 $server; sleep 1; done
+              json="\"username\":\"$SETUP_USER\",\"password\":\"$SETUP_PASSWORD\""
+              post() { wget -q -O /dev/null --header "Content-Type: application/json" --post-data "$2" "$api/$1"; }
+              # Made already by a start that was interrupted: it signs in.
+              post auth/ "{$json,\"email\":\"$SETUP_EMAIL\",\"displayName\":\"$SETUP_USER\",\"timezone\":\"$TZ\"}" ||
+                post auth/login "{$json}" || { echo "the first account was refused: check its name, email and password" >&2; exit 1; }
+              kill $server
+              wait $server || true
+              touch /donetick-data/.account-made
+            fi
+            exec /donetick
+        port: 2021
+        domains: ["${domain}"]
+        # One instance: SQLite and the uploads are on a volume.
+        count: 1
+        health_path: /api/v1/health
+        memory_mb: 192
+        volumes: [{name: data, path: /donetick-data}]

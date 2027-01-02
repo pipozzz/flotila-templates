@@ -1,0 +1,58 @@
+name: tududi
+title: Tududi
+version: "1.0.0"
+description: Organizes work and life in areas, projects, tasks and notes, with recurring tasks, subtasks, a calendar and an inbox for quick thoughts; the admin made before the first start, with PostgreSQL.
+notes: "Open https://${domain} and sign in with the email and password. Sign-up is closed: invite people or open it in the admin settings."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tasks.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the chrisvel/tududi image", default: "2.2.1"}
+  - {name: admin_email, title: Email, description: "Of the admin account", required: true}
+  - {name: admin_password, title: Password, description: "At least 8 characters", required: true, secret: true}
+  - {name: session_secret, title: Session secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "chrisvel/tududi:${version}"
+    labels: {template: tududi}
+    env:
+      NODE_ENV: production
+      BASE_URL: "https://${domain}"
+      FRONTEND_URL: "https://${domain}"
+      BACKEND_URL: "https://${domain}"
+      TUDUDI_ALLOWED_ORIGINS: "https://${domain}"
+      TUDUDI_SESSION_SECRET: "${session_secret}"
+      TUDUDI_TRUST_PROXY: "1"
+      # Read by the release command only.
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases: [{db: "${name}-db", env: DATABASE_URL}]
+    # The admin is made in an empty database only. Tududi's own variables for
+    # it would bring the account back after you change its email.
+    release:
+      - |-
+        set -e
+        cd /app/backend
+        node scripts/with-db-lock.js node scripts/db-prepare.js
+        node scripts/with-db-lock.js npx sequelize-cli db:migrate --config config/database.js
+        users=$(node -e 'require("./models").User.count().then((n) => { console.log("users=" + n); process.exit(0); }, (e) => { console.error(e); process.exit(1); })' | sed -n 's/^users=//p')
+        [ -n "$users" ]
+        [ "$users" != 0 ] || node scripts/user-create.js "$SETUP_EMAIL" "$SETUP_PASSWORD" true
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint ignores its arguments, so the release needs a shell.
+        entrypoint: [sh, -c]
+        command: ["exec /app/scripts/docker-entrypoint.sh"]
+        port: 3002
+        domains: ["${domain}"]
+        # One instance: the uploads are on a volume.
+        count: 1
+        health_path: /api/health
+        memory_mb: 512
+        volumes:
+          - {name: uploads, path: /app/uploads}
+          - {name: backups, path: /app/backups}
