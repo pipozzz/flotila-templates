@@ -1,0 +1,44 @@
+name: lldap
+title: LLDAP
+version: "1.0.0"
+description: Small LDAP server with a web page for users and groups, one sign-in for the apps that speak LDAP; the administrator made on the first start, the directory on a volume backed up daily. Needs flotila 0.36 or newer (extra ports).
+notes: "Open https://${domain} and sign in with the user name and password. Other apps of the project reach LDAP inside the cluster with the reference ${name}.web--ldap.HOSTPORT (Insert reference in their env), base DN ${base_dn}, users in ou=people, groups in ou=groups; make them an account of their own in the group lldap_strict_readonly. LDAP is not open to the internet."
+params:
+  - {name: domain, title: Domain, description: "Public domain of the web page, e.g. users.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the lldap/lldap image", default: "v0.6.4"}
+  - {name: base_dn, title: Base DN, description: "Where the directory starts, often your domain", default: "dc=example,dc=com"}
+  - {name: admin_user, title: User name, description: "Of the administrator", default: admin}
+  - {name: admin_email, title: Email, description: "Of the administrator", required: true}
+  - {name: admin_password, title: Password, description: "Of the administrator, at least 8 characters; used on the first start", required: true, secret: true}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 48}
+  - {name: key_seed, title: Key seed, description: "Protects the stored passwords, keep it; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "lldap/lldap:${version}"
+    labels: {template: lldap}
+    env:
+      LLDAP_HTTP_URL: "https://${domain}"
+      LLDAP_LDAP_BASE_DN: "${base_dn}"
+      LLDAP_LDAP_USER_DN: "${admin_user}"
+      LLDAP_LDAP_USER_EMAIL: "${admin_email}"
+      LLDAP_LDAP_USER_PASS: "${admin_password}"
+      LLDAP_JWT_SECRET: "${jwt_secret}"
+      LLDAP_KEY_SEED: "${key_seed}"
+      LLDAP_DATABASE_URL: "sqlite:///data/users.db?mode=rwc"
+      LLDAP_HTTP_HOST: "0.0.0.0"
+      LLDAP_LDAP_HOST: "0.0.0.0"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # Without the image's script, which needs root to change owners.
+        entrypoint: [/app/lldap]
+        command: [run]
+        container: {user: "1000:1000", init: true}
+        port: 17170
+        extra_ports: [{name: ldap, port: 3890}]
+        domains: ["${domain}"]
+        # One instance: the directory is a SQLite file on a volume.
+        count: 1
+        health_path: /health
+        memory_mb: 128
+        volumes: [{name: data, path: /data, uid: 1000}]

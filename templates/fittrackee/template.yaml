@@ -1,0 +1,93 @@
+name: fittrackee
+title: FitTrackee
+version: "1.0.0"
+description: Workout tracker for running, cycling, hiking and more, with maps, charts, records, gear and statistics from GPX, FIT, TCX and KML files or typed in; the owner made before the first start, a worker for archives and exports, a PostgreSQL database with PostGIS and files on a volume, both backed up daily.
+notes: "Open https://${domain} and sign in with the email and password. Sign-up is closed: to let people in, raise the number of active users under Administration > Application. Maps come from OpenStreetMap. Mail needs EMAIL_URL and SENDER_EMAIL in the app's env."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. workouts.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the fittrackee/fittrackee image", default: "v1.4.1"}
+  - {name: admin_user, title: User name, description: "Of the owner, 3 to 30 letters, digits or _", default: admin}
+  - {name: admin_email, title: Email, description: "Of the owner", required: true}
+  - {name: admin_password, title: Password, description: "Of the owner, at least 8 characters", required: true, secret: true}
+  - {name: timezone, title: Time zone, description: "Of the owner, an area and a city, e.g. Europe/Berlin", default: Europe/Paris}
+  - {name: secret_key, title: Secret key, description: "Signs tokens; generated if empty", secret: true, length: 48}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 48}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    extensions: [postgis]
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "fittrackee/fittrackee:${version}"
+    labels: {template: fittrackee}
+    env:
+      FLASK_APP: fittrackee
+      FLASK_SKIP_DOTENV: "1"
+      APP_SECRET_KEY: "${secret_key}"
+      JWT_SECRET_KEY: "${jwt_secret}"
+      UI_URL: "https://${domain}"
+      UPLOAD_FOLDER: /usr/src/app/uploads
+      STATICMAP_CACHE_DIR: /tmp/staticmap
+      GUNICORN_LOG: "-"
+      APP_WORKERS: "2"
+      APP_TIMEOUT: "120"
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+      SETUP_TIMEZONE: "${timezone}"
+    databases:
+      - db: "${name}-db"
+      - db: "${name}-redis"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        command:
+          - sh
+          - -c
+          - |-
+            set -e
+            # SQLAlchemy does not know the scheme postgres://.
+            export DATABASE_URL=$(echo "$DATABASE_URL" | sed 's/^postgres:/postgresql:/')
+            ftcli db upgrade
+            # The owner, and no room for anybody else until the owner makes it.
+            python - <<'PY'
+            import os, subprocess, sys
+            from fittrackee import db
+            from fittrackee.application.models import AppConfig
+            from fittrackee.cli.app import app
+            from fittrackee.users.models import User
+            e = os.environ
+            with app.app_context():
+                if User.query.count() == 0:
+                    db.session.remove()
+                    subprocess.run(["ftcli", "users", "create", e["SETUP_USER"], "--email", e["SETUP_EMAIL"], "--password", e["SETUP_PASSWORD"], "--tz", e["SETUP_TIMEZONE"], "--role", "owner"], check=True)
+                    if User.query.count() == 0:
+                        sys.exit("the owner was not created, see above")
+                    AppConfig.query.one().max_users = 1
+                    db.session.commit()
+            PY
+            unset SETUP_PASSWORD
+            exec sh docker-entrypoint.sh
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: uploads are on a volume.
+        count: 1
+        health_path: /api/check-db
+        start_timeout: 10m
+        memory_mb: 768
+        volumes: [{name: uploads, path: /usr/src/app/uploads, uid: 1000}]
+      - name: worker
+        command:
+          - sh
+          - -c
+          - |-
+            export DATABASE_URL=$(echo "$DATABASE_URL" | sed 's/^postgres:/postgresql:/')
+            exec dramatiq fittrackee.tasks:broker --processes=1 --threads=2
+        count: 1
+        depends_on: [{service: web}]
+        memory_mb: 512
+        volumes: [{name: uploads, path: /usr/src/app/uploads, from: web}]
