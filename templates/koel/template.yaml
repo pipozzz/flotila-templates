@@ -1,0 +1,89 @@
+name: koel
+title: Koel
+version: "1.0.0"
+description: Streams your own music in the browser and in mobile apps, with playlists, podcasts, radio stations, lyrics and an equalizer, also for Subsonic players; the admin made before the first start, with PostgreSQL and the music on a volume, both backed up daily.
+notes: "Open https://${domain}, sign in with the email and password and upload music under Upload. Files copied into /music (flotila cp) appear after the nightly scan, or at once when you save the media path in Settings. Invite people under Users."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. music.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the phanan/koel image", default: "10.0.0"}
+  - {name: admin_name, title: Name, description: "Of the admin", default: Admin}
+  - {name: admin_email, title: Email, description: "Of the admin account", required: true}
+  - {name: admin_password, title: Password, description: "At least 10 characters with letters and digits", required: true, secret: true}
+  - {name: app_key, title: App key, description: "Encrypts data in the database; generated if empty", secret: true, length: 32}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+apps:
+  "${name}":
+    image: "phanan/koel:${version}"
+    labels: {template: koel}
+    env:
+      APP_NAME: Koel
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: "${app_key}"
+      APP_URL: "https://${domain}"
+      FORCE_HTTPS: "true"
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      MEDIA_PATH: /music
+      MAIL_MAILER: log
+      # Read by the release command only.
+      SETUP_NAME: "${admin_name}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: KOEL_DB_URL
+        env_parts:
+          host: DB_HOST
+          port: DB_PORT
+          user: DB_USERNAME
+          password: DB_PASSWORD
+          database: DB_DATABASE
+    # Koel's installer would make an admin with a password everybody knows.
+    release:
+      - |-
+        set -e
+        cd /var/www/html
+        php artisan migrate --force
+        cat > /tmp/admin.php <<'PHP'
+        <?php
+        require "/var/www/html/vendor/autoload.php";
+        $app = require "/var/www/html/bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        use App\Models\{Setting, User};
+        if (User::query()->count() > 0) { echo "there are accounts already\n"; exit(0); }
+        if (strlen(getenv("SETUP_PASSWORD")) < 10) { fwrite(STDERR, "admin_password: at least 10 characters\n"); exit(1); }
+        Illuminate\Support\Facades\DB::transaction(function () use ($app) {
+            $app->make(App\Repositories\UserRepository::class)->getOrCreateFirstAdmin()
+                ->update(["name" => getenv("SETUP_NAME"), "email" => getenv("SETUP_EMAIL"), "password" => getenv("SETUP_PASSWORD")]);
+            Illuminate\Support\Facades\Artisan::call("db:seed", ["--force" => true]);
+            Setting::set("media_path", "/music");
+        });
+        echo "made the admin account\n";
+        PHP
+        php /tmp/admin.php
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint sets the server up: the release needs a shell.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            # The scheduler: scans, podcasts and cleaning up.
+            (while sleep 60; do su -s /bin/sh -c 'php /var/www/html/artisan schedule:run' www-data >/dev/null 2>&1; done) &
+            exec koel-entrypoint apache2-foreground
+        port: 80
+        domains: ["${domain}"]
+        # One instance: the music is on a volume.
+        count: 1
+        health_path: /sw.js
+        start_timeout: 10m
+        memory_mb: 768
+        volumes:
+          - {name: music, path: /music, uid: 33}
+          - {name: images, path: /var/www/html/storage/app/public/images, uid: 33}
+          - {name: search, path: /var/www/html/storage/search-indexes, uid: 33}

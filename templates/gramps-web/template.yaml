@@ -1,0 +1,64 @@
+name: gramps-web
+title: Gramps Web
+version: "1.0.0"
+description: Family tree for the whole family, compatible with Gramps, with people, places, sources, photos, charts, a map and reports; the owner made before the first start, the tree and the photos on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the user name and password. To bring a tree from Gramps or another program, use Settings > Administration > Import (Gramps XML or GEDCOM). Nobody can sign up: add relatives under Settings > Users. Email needs GRAMPSWEB_EMAIL_HOST, GRAMPSWEB_EMAIL_PORT, GRAMPSWEB_EMAIL_HOST_USER, GRAMPSWEB_EMAIL_HOST_PASSWORD and GRAMPSWEB_DEFAULT_FROM_EMAIL in the app's environment."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. family.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the gramps-project/grampsweb image", default: "26.12.2"}
+  - {name: tree, title: Family tree, description: "Name of the tree", default: "Family tree"}
+  - {name: admin_user, title: User name, description: "Of the owner", default: owner}
+  - {name: admin_password, title: Password, description: "Of the owner", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/gramps-project/grampsweb:${version}"
+    labels: {template: gramps-web}
+    env:
+      GRAMPSWEB_TREE: "${tree}"
+      GRAMPSWEB_BASE_URL: "https://${domain}"
+      GRAMPSWEB_SECRET_KEY: "${secret_key}"
+      GRAMPSWEB_REGISTRATION_DISABLED: "true"
+      GRAMPSWEB_PROXY_FIX_X_FOR: "1"
+      GRAMPSWEB_USER_DB_URI: sqlite:////data/users/users.sqlite
+      GRAMPSWEB_SEARCH_INDEX_DB_URI: sqlite:////data/index/search_index.db
+      GRAMPSWEB_MEDIA_BASE_DIR: /data/media
+      GRAMPS_DATABASE_PATH: /data/grampsdb
+      GUNICORN_NUM_WORKERS: "2"
+      SETUP_USER: "${admin_user}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases: [{db: "${name}-redis", env: GRAMPS_REDIS_URL}]
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        # The web server and the worker of imports and reports: they hand
+        # files to each other, so they run together.
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            export GRAMPSWEB_CELERY_CONFIG__broker_url="$GRAMPS_REDIS_URL" GRAMPSWEB_CELERY_CONFIG__result_backend="$GRAMPS_REDIS_URL"
+            export GRAMPSWEB_RATELIMIT_STORAGE_URI="$GRAMPS_REDIS_URL"
+            mkdir -p /data/users /data/index /data/media /data/grampsdb
+            # The entrypoint migrates the accounts; without one, whoever comes first would become the owner.
+            /docker-entrypoint.sh true
+            users=$(python3 -c 'import sqlite3; print(sqlite3.connect("/data/users/users.sqlite").execute("select count(*) from users").fetchone()[0])')
+            [ "$users" != 0 ] || python3 -m gramps_webapi --config /app/config/config.cfg user add "$SETUP_USER" "$SETUP_PASSWORD" --role 4
+            unset SETUP_PASSWORD
+            celery -A gramps_webapi.celery worker --loglevel=INFO --concurrency=1 & worker=$!
+            gunicorn -w "$GUNICORN_NUM_WORKERS" -b 0.0.0.0:5000 gramps_webapi.wsgi:app --timeout 120 --limit-request-line 8190 --preload & web=$!
+            trap 'kill $worker $web; wait; exit 0' TERM INT
+            while kill -0 $worker 2>/dev/null && kill -0 $web 2>/dev/null; do sleep 5 & wait $!; done
+            echo "a process ended" >&2
+            exit 1
+        port: 5000
+        domains: ["${domain}"]
+        # One instance: the tree is on a volume.
+        count: 1
+        health_path: /ready
+        start_timeout: 10m
+        memory_mb: 1536
+        volumes: [{name: data, path: /data}]

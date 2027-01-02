@@ -1,0 +1,30 @@
+name: typesense
+title: Typesense
+version: "1.0.0"
+description: Fast search engine with typo tolerance, filters, facets and vector search over an HTTP API, for the search box of a site or an app; the index on a volume backed up daily.
+notes: "Typesense has no pages of its own: call https://${domain} with the header X-TYPESENSE-API-KEY. The API key may do everything: keep it on your servers and make a search-only key for browsers (POST /keys). The whole index is kept in memory: raise the memory when it grows."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. search.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the typesense/typesense image", default: "30.2"}
+  - {name: api_key, title: API key, description: "The admin key; generated if empty", secret: true, length: 48}
+apps:
+  "${name}":
+    image: "typesense/typesense:${version}"
+    labels: {template: typesense}
+    env:
+      TYPESENSE_API_KEY: "${api_key}"
+      TYPESENSE_DATA_DIR: /data
+      TYPESENSE_ENABLE_CORS: "true"
+      # A single server: its own address changes with each deploy and would
+      # no longer match the one it remembers.
+      TYPESENSE_PEERING_ADDRESS: 127.0.0.1
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        port: 8108
+        domains: ["${domain}"]
+        # One instance: the index is on a volume.
+        count: 1
+        health_path: /health
+        memory_mb: 512
+        volumes: [{name: data, path: /data}]
