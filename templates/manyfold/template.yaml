@@ -1,0 +1,80 @@
+name: manyfold
+title: Manyfold
+version: "1.0.0"
+description: Library of 3D print models with previews in the browser, tags, creators and collections, search for duplicates and other problems; the admin and the library made before the first start, with PostgreSQL, Redis and the models on a volume backed up daily.
+notes: "Open https://${domain} and sign in with the email and password, then upload models (STL, 3MF, OBJ, whole ZIP archives). Nobody can sign up: add people under Settings > Users. Email needs SMTP_SERVER, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD and SMTP_FROM_ADDRESS in the app's environment."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. models.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the manyfold3d/manyfold image", default: "0.157.0"}
+  - {name: admin_user, title: User name, description: "Letters, digits, dots, dashes and underscores", default: owner}
+  - {name: admin_email, title: Email, description: "Of the admin account", required: true}
+  - {name: admin_password, title: Password, description: "Of the admin account", required: true, secret: true}
+  - {name: secret_key, title: Secret key, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "ghcr.io/manyfold3d/manyfold:${version}"
+    labels: {template: manyfold}
+    env:
+      SECRET_KEY_BASE: "${secret_key}"
+      PUBLIC_HOSTNAME: "${domain}"
+      HTTPS_ONLY: enabled
+      MULTIUSER: enabled
+      PUID: "1000"
+      PGID: "1000"
+      DATABASE_ADAPTER: postgresql
+      WEB_CONCURRENCY: "1"
+      DEFAULT_WORKER_CONCURRENCY: "2"
+      # Read by the release command only.
+      SETUP_USER: "${admin_user}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+    databases:
+      - db: "${name}-db"
+        env: MANYFOLD_DB_URL
+        env_parts:
+          host: DATABASE_HOST
+          port: DATABASE_PORT
+          user: DATABASE_USER
+          password: DATABASE_PASSWORD
+          database: DATABASE_NAME
+      - {db: "${name}-redis", env: REDIS_URL}
+    # Manyfold signs the first visitor in as its admin: the release makes the
+    # account and the library on the volume before.
+    release:
+      - |-
+        set -e
+        cd /usr/src/app
+        mkdir -p /models
+        bundle exec rails db:prepare:with_data
+        cat > /tmp/setup.rb <<'RUBY'
+        if User.with_role(:administrator).empty?
+          User.transaction do
+            user = User.create!(username: ENV["SETUP_USER"], email: ENV["SETUP_EMAIL"], password: ENV["SETUP_PASSWORD"], password_confirmation: ENV["SETUP_PASSWORD"])
+            user.add_role :administrator
+            SiteSettings.default_library = Library.create!(name: "Models", path: "/models").id if Library.none?
+          end
+          puts "made the admin account"
+        end
+        RUBY
+        MIN_PASSWORD_SCORE=0 bundle exec rails runner /tmp/setup.rb
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        # The image's entrypoint starts every service of it: the release needs a shell.
+        entrypoint: [sh, -c]
+        command: ["exec /init"]
+        port: 3214
+        domains: ["${domain}"]
+        # One instance: the models are on a volume.
+        count: 1
+        health_path: /health
+        start_timeout: 10m
+        memory_mb: 2048
+        volumes: [{name: models, path: /models, uid: 1000}]

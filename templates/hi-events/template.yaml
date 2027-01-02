@@ -1,0 +1,96 @@
+name: hi-events
+title: Hi.Events
+version: "1.0.0"
+description: Event ticketing for conferences, concerts and meetups, with event pages, free and paid tickets, questions for guests, a check-in app with QR codes and a ticket widget for other sites; the admin made before the first start, with PostgreSQL and Redis.
+notes: "Open https://${domain}/auth/login and sign in with the email and password. Sign-up is closed: invite people in the account's settings. Tickets and order confirmations go by email: set MAIL_MAILER=smtp, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION (tls) and MAIL_FROM_ADDRESS in the app's environment. Card payments need the Stripe keys VITE_STRIPE_PUBLISHABLE_KEY, STRIPE_PUBLIC_KEY, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET there."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. tickets.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the daveearley/hi.events-all-in-one image", default: "v2.3.0"}
+  - {name: admin_name, title: Name, description: "First name of the admin", default: Admin}
+  - {name: admin_email, title: Email, description: "Of the admin account", required: true}
+  - {name: admin_password, title: Password, description: "At least 8 characters", required: true, secret: true}
+  - {name: currency, title: Currency, description: "Default currency of new events", default: EUR}
+  - {name: timezone, title: Time zone, description: "E.g. Europe/Bratislava", default: UTC}
+  - {name: app_key, title: App key, description: "Encrypts data in the database; generated if empty", secret: true, length: 32}
+  - {name: jwt_secret, title: JWT secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+databases:
+  "${name}-db":
+    kind: postgres
+    version: "17-alpine"
+    backup: {schedule: "0 3 * * *"}
+  "${name}-redis":
+    kind: redis
+apps:
+  "${name}":
+    image: "daveearley/hi.events-all-in-one:${version}"
+    labels: {template: hi-events}
+    env:
+      APP_KEY: "${app_key}"
+      JWT_SECRET: "${jwt_secret}"
+      APP_FRONTEND_URL: "https://${domain}"
+      APP_CDN_URL: "https://${domain}/storage"
+      APP_DISABLE_REGISTRATION: "true"
+      APP_SAAS_MODE_ENABLED: "false"
+      APP_TRUSTED_PROXIES: "127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      VITE_FRONTEND_URL: "https://${domain}"
+      VITE_API_URL_CLIENT: "https://${domain}/api"
+      VITE_API_URL_SERVER: http://localhost:80/api
+      VITE_STRIPE_PUBLISHABLE_KEY: ""
+      VITE_APP_NAME: Hi.Events
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      QUEUE_CONNECTION: redis
+      WEBHOOK_QUEUE_NAME: webhook-queue
+      FILESYSTEM_PUBLIC_DISK: public
+      FILESYSTEM_PRIVATE_DISK: local
+      MAIL_MAILER: log
+      MAIL_FROM_ADDRESS: "${admin_email}"
+      MAIL_FROM_NAME: Hi.Events
+      DB_CONNECTION: pgsql
+      # Read by the release command only.
+      SETUP_NAME: "${admin_name}"
+      SETUP_EMAIL: "${admin_email}"
+      SETUP_PASSWORD: "${admin_password}"
+      SETUP_CURRENCY: "${currency}"
+      SETUP_TIMEZONE: "${timezone}"
+    databases:
+      - {db: "${name}-db", env: DATABASE_URL}
+      - {db: "${name}-redis", env: HIEVENTS_REDIS_URL, env_parts: {host: REDIS_HOST, port: REDIS_PORT, password: REDIS_PASSWORD}}
+    # The admin is made in an empty database, before anybody can reach it.
+    release:
+      - sh
+      - -c
+      - |-
+        set -e
+        cd /app/backend
+        php artisan migrate --force
+        cat > /tmp/admin.php <<'PHP'
+        <?php
+        require "/app/backend/vendor/autoload.php";
+        $app = require "/app/backend/bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        use Illuminate\Support\Facades\DB;
+        if (DB::table("users")->count() > 0) { echo "there are accounts already\n"; exit(0); }
+        config(["app.disable_registration" => false]);
+        if (strlen(getenv("SETUP_PASSWORD")) < 8) { fwrite(STDERR, "admin_password: at least 8 characters\n"); exit(1); }
+        DB::transaction(function () use ($app) {
+            $app->make(HiEvents\Services\Application\Handlers\Account\CreateAccountHandler::class)->handle(
+                new HiEvents\Services\Application\Handlers\Account\DTO\CreateAccountDTO(
+                    email: getenv("SETUP_EMAIL"), password: getenv("SETUP_PASSWORD"), first_name: getenv("SETUP_NAME"), locale: "en",
+                    timezone: getenv("SETUP_TIMEZONE"), currency_code: strtoupper(getenv("SETUP_CURRENCY")), email_verified: true));
+            DB::table("account_users")->update(["role" => "SUPERADMIN"]);
+        });
+        echo "made the admin account\n";
+        PHP
+        php /tmp/admin.php
+    backup: {kind: volumes, schedule: "30 3 * * *"}
+    services:
+      - name: web
+        port: 80
+        domains: ["${domain}"]
+        # One instance: the images are on a volume and the scheduler runs in it.
+        count: 1
+        health_path: /auth/login
+        start_timeout: 10m
+        memory_mb: 1024
+        volumes: [{name: storage, path: /app/backend/storage/app}]

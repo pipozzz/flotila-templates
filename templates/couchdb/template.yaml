@@ -1,0 +1,56 @@
+name: couchdb
+title: CouchDB
+version: "1.0.0"
+description: Document database with an HTTP API and replication, set up so that Obsidian can keep its vaults in sync through it with the Self-hosted LiveSync plugin; every request needs the password, the data is backed up daily.
+notes: "For Obsidian: install the plugin Self-hosted LiveSync, choose CouchDB and give it https://${domain}, the user name, the password and a database name such as obsidian (it makes the database). Turn on its end-to-end encryption. The admin page is https://${domain}/_utils/."
+params:
+  - {name: domain, title: Domain, description: "Public domain, e.g. couchdb.example.com", required: true}
+  - {name: version, title: Version, description: "Tag of the couchdb image", default: "3.5.4"}
+  - {name: admin_user, title: User name, description: "Of the server's admin", default: admin}
+  - {name: admin_password, title: Password, description: "Of the server's admin", required: true, secret: true}
+  - {name: cors_origins, title: CORS origins, description: "Who may call it from a browser; the default is the Obsidian apps", default: "app://obsidian.md,capacitor://localhost,http://localhost"}
+  - {name: cookie_secret, title: Cookie secret, description: "Signs sessions; generated if empty", secret: true, length: 64}
+  - {name: server_id, title: Server ID, description: "Replication remembers how far it got by it; generated if empty", secret: true, length: 32}
+apps:
+  "${name}":
+    image: "couchdb:${version}"
+    labels: {template: couchdb}
+    env:
+      COUCHDB_USER: "${admin_user}"
+      COUCHDB_PASSWORD: "${admin_password}"
+      COUCHDB_SECRET: "${cookie_secret}"
+      SERVER_ID: "${server_id}"
+      CORS_ORIGINS: "${cors_origins}"
+    backup: {kind: volumes, schedule: "0 3 * * *"}
+    services:
+      - name: web
+        entrypoint: [sh, -c]
+        command:
+          - |-
+            set -e
+            cat > /opt/couchdb/etc/local.d/flotila.ini <<EOF
+            [couchdb]
+            single_node = true
+            uuid = $SERVER_ID
+            max_document_size = 50000000
+            [chttpd]
+            require_valid_user_except_for_up = true
+            max_http_request_size = 4294967296
+            enable_cors = true
+            [httpd]
+            WWW-Authenticate = Basic realm="couchdb"
+            [cors]
+            origins = $CORS_ORIGINS
+            credentials = true
+            headers = accept, authorization, content-type, origin, referer
+            methods = GET, PUT, POST, HEAD, DELETE
+            max_age = 3600
+            EOF
+            exec tini -- /docker-entrypoint.sh /opt/couchdb/bin/couchdb
+        port: 5984
+        domains: ["${domain}"]
+        # One instance: the databases are on a volume.
+        count: 1
+        health_path: /_up
+        memory_mb: 512
+        volumes: [{name: data, path: /opt/couchdb/data}]

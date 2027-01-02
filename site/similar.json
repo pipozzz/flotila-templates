@@ -64,6 +64,7 @@
   ["calibre-web", "bookorbit", "kavita", "komga", "audiobookshelf"],
   ["photoprism", "lychee"],
   ["jellyfin", "navidrome", "audiobookshelf"],
+  ["navidrome", "koel"],
   ["peertube", "owncast"],
   ["metube", "pinchflat"],
   ["actual", "firefly-iii", "sure", "ezbookkeeping"],
