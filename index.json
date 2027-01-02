@@ -106,6 +106,14 @@
       "sha256": "b449de048cf93e2b4fb09703a958730e5de9bee17141bae4a417489484aff959"
     },
     {
+      "name": "beaver-habits",
+      "version": "1.0.0",
+      "title": "Beaver Habits",
+      "description": "Habit tracker without goals, with streaks, notes and a calendar for each habit, on the phone and the computer; the account made before the first start, everything on a volume backed up daily.",
+      "path": "templates/beaver-habits/template.yaml",
+      "sha256": "53abbd0d7d856e8bf189f5ecf4b9f7f142e8807eee28fc03fdeaf7b30efed253"
+    },
+    {
       "name": "bentopdf",
       "version": "1.0.0",
       "title": "BentoPDF",
@@ -282,6 +290,14 @@
       "sha256": "3a3a68e619677694a4b82c6c64247bd24e09297b29c3f45b0d5687a65461efc8"
     },
     {
+      "name": "dagu",
+      "version": "1.0.0",
+      "title": "Dagu",
+      "description": "Workflow scheduler, a visual replacement for cron, with steps written in YAML, retries, run history and logs in the browser; the administrator made on the first start, workflows and history on a volume backed up daily.",
+      "path": "templates/dagu/template.yaml",
+      "sha256": "16afc9e74c9264b475ead389e2b53cb4621d22dab6030f2e25740dcbbaeebd66"
+    },
+    {
       "name": "dashy",
       "version": "1.0.0",
       "title": "Dashy",
@@ -418,6 +434,14 @@
       "sha256": "35250c1fe67b3d284a1c6084bbb7c2f47ec24e49d21091387000125b8e2d2d81"
     },
     {
+      "name": "endurain",
+      "version": "1.0.0",
+      "title": "Endurain",
+      "description": "Your own Strava, with activities from GPX, TCX and FIT files, maps, charts, gear, goals, weight and sleep, and followers; the administrator made before the first start, files on a volume backed up daily, a PostgreSQL database.",
+      "path": "templates/endurain/template.yaml",
+      "sha256": "377bc86bd3d4fd8606b7d7ba052e0e54c705e1a6c6770fe85c5887529c752cae"
+    },
+    {
       "name": "espocrm",
       "version": "1.0.0",
       "title": "EspoCRM",
@@ -464,6 +488,14 @@
       "description": "Personal finance manager for budgets, accounts and transactions, with a PostgreSQL database backed up daily. Needs flotila 0.24.1 or newer (secret length).",
       "path": "templates/firefly-iii/template.yaml",
       "sha256": "a7155c416ff4a355b85e88da84747ba7c8dcd5a9697f00083167260913623312"
+    },
+    {
+      "name": "flagsmith",
+      "version": "1.0.0",
+      "title": "Flagsmith",
+      "description": "Feature flags, remote config and segments for apps and sites, with SDKs for most languages; the administrator and the organisation made before the first start, a PostgreSQL database backed up daily.",
+      "path": "templates/flagsmith/template.yaml",
+      "sha256": "b8aba6874e68a90d74104300e5334492ba4be75ac10b8823203e9100f64d0e78"
     },
     {
       "name": "flarum",
@@ -992,6 +1024,14 @@
       "description": "Federated link aggregator and discussion forum (a Reddit alternative on ActivityPub), with the backend, the web UI, pict-rs for images and a small Caddy router that splits fediverse and API traffic from the UI, PostgreSQL backed up daily, and the admin account from params. Needs flotila 0.33 or newer (service addresses, config files).",
       "path": "templates/lemmy/template.yaml",
       "sha256": "986bef2bea4c82a78083ffd5a3558b6d795a4f1e2325ccfc4411567f2f42a221"
+    },
+    {
+      "name": "librebooking",
+      "version": "1.0.0",
+      "title": "LibreBooking",
+      "description": "Booking of rooms, equipment and other resources, with a schedule, quotas, approvals, waiting lists and reminders; the database and the administrator made before the first start, attachments on a volume backed up daily, a MariaDB database.",
+      "path": "templates/librebooking/template.yaml",
+      "sha256": "90252eb3161da534f23f15998b13922a60b0eade919e05e8a18a07dd2b69fe2c"
     },
     {
       "name": "librechat",
@@ -1760,6 +1800,14 @@
       "description": "PDF toolbox in the browser (merge, split, convert, OCR, sign); stateless.",
       "path": "templates/stirling-pdf/template.yaml",
       "sha256": "76ecb477704d42035a3d2066c9c89591ca7320850a5f35e27ee4404eb9ba61d0"
+    },
+    {
+      "name": "stump",
+      "version": "1.0.0",
+      "title": "Stump",
+      "description": "Server for comics, manga and books with a reader in the browser and OPDS for reading apps; the owner made before anything is served, the library and the progress on volumes backed up daily.",
+      "path": "templates/stump/template.yaml",
+      "sha256": "a8909a8d1210859785aa44885ba5eb043b974cdac60081642b0d66176caf88ab"
     },
     {
       "name": "superset",
